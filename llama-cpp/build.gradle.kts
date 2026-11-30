@@ -3,6 +3,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// CI ships arm64-v8a only. Compiling llama.cpp for x86_64 as well roughly doubles
+// the native build, which is the longest pole in the pipeline, for a .so that no
+// CI artifact contains. Local builds keep both ABIs (emulator/dev use x86_64);
+// CI passes -PpureAbi=arm64-v8a — see .github/workflows/build.yml.
+val ciAbi = providers.gradleProperty("pureAbi").orNull
+val ciAbis = ciAbi?.let { listOf(it) } ?: listOf("arm64-v8a", "x86_64")
+
 android {
     namespace = "me.rerere.llamacpp"
     compileSdk = 37
@@ -12,7 +19,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            abiFilters += ciAbis
         }
 
         externalNativeBuild {
