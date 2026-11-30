@@ -29,31 +29,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Fast independent job: AI unit tests (seconds, no APK needed)
+  # Independent: AI tests (no submodules, minimal setup, ~5 seconds)
   ai-tests:
     name: AI tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      ANDROID_USE_CCACHE: '1'
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: false
+          sparse-checkout: |
+            ai
+            build-logic
+            gradle
+            gradlew
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools'
-          accept-android-sdk-licenses: true
-      - run: sudo apt-get install -y -qq ccache
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :ai:testDebugUnitTest --stacktrace
+      - run: |
+          export ANDROID_HOME=$HOME/android-sdk
+          mkdir -p $ANDROID_HOME
+          curl -sL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/sdk.zip
+          unzip -q /tmp/sdk.zip -d $ANDROID_HOME
+          yes | $ANDROID_HOME/cmdline-tools/bin/sdkmanager --licenses > /dev/null 2>&1
+          $ANDROID_HOME/cmdline-tools/bin/sdkmanager --sdk_root=$ANDROID_HOME "platform-tools" "platforms;android-35" > /dev/null 2>&1
+      - run: ./gradlew :ai:testDebugUnitTest --stacktrace --configuration-cache --quiet
 
-  # Long pole: APK assembly (includes all module builds + native compile)
-  apk-assembly:
-    name: APK assembly
+  # Long pole: APK assembly + app tests (same daemon, no restart, ~10-15 min)
+  apk:
+    name: APK + tests
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -88,14 +93,13 @@ jobs:
           version: 10
       - uses: gradle/actions/setup-gradle@v4
       - working-directory: web-ui
-        run: |
-          [ -f bun.lock ] || bun install
+        run: '[ -f bun.lock ] || bun install'
       - env:
           SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
         run: |
           FLAGS=""
           [ "$SKIP_LINT" = "true" ] && FLAGS="-PskipLintVital"
-          ./gradlew :app:assemblePure $FLAGS --stacktrace
+          ./gradlew :app:assemblePure :app:testPureUnitTest $FLAGS --stacktrace --configuration-cache
       - run: ls -la app/build/outputs/apk/pure/*.apk || true
       - run: ccache -s || true
       - uses: actions/upload-artifact@v4
@@ -104,53 +108,11 @@ jobs:
           path: app/build/outputs/apk/pure/*.apk
           if-no-files-found: error
           retention-days: 14
-
-  # Depends on APK: app unit tests (runs after assembly, same daemon)
-  app-tests:
-    name: App tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: apk-assembly
-    env:
-      ANDROID_USE_CCACHE: '1'
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools'
-          accept-android-sdk-licenses: true
-      - run: sudo apt-get install -y -qq ccache
-      - uses: actions/cache@v4
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ccache-${{ runner.os }}-${{ hashFiles('llama-cpp/native/llama.cpp/**', 'llama-cpp/src/main/cpp/**', 'workspace/src/main/cpp/**') }}
-          restore-keys: ccache-${{ runner.os }}-
-      - uses: actions/cache@v4
-        with:
-          path: web-ui/node_modules
-          key: webui-${{ runner.os }}-${{ hashFiles('web-ui/bun.lock', 'web-ui/pnpm-lock.yaml') }}
-          restore-keys: webui-${{ runner.os }}-
-      - uses: oven-sh/setup-bun@v2
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-      - uses: gradle/actions/setup-gradle@v4
-      - env:
-          SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
-        run: |
-          FLAGS=""
-          [ "$SKIP_LINT" = "true" ] && FLAGS="-PskipLintVital"
-          ./gradlew :app:testPureUnitTest $FLAGS --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: unit-test-report
-          path: app/build/reports/tests/
+          path: |
+            app/build/reports/tests/
+            ai/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 14
