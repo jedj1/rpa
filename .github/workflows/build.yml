@@ -29,14 +29,22 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # Only arm64 is built in CI (see llama-cpp/build.gradle.kts). This is the
+  # single biggest lever: the native llama.cpp compile was happening twice.
+  PURE_ABI: arm64-v8a
+  # NDK >= r23 reads this and, when ccache is on PATH, routes the C/C++
+  # toolchain through it. A warm ccache turns a full native compile into a
+  # near-noop.
   ANDROID_USE_CCACHE: '1'
   CCACHE_DIR: ${{ github.workspace }}/.ccache
+  # Without this the CMake generator builds with no job limit in some setups and
+  # the llama.cpp compile serialises on a 4-vCPU runner.
+  CMAKE_BUILD_PARALLEL_LEVEL: '4'
 
 jobs:
-  # Lane A: AI unit tests. Runs concurrently with the APK lane and finishes in
-  # seconds. Needs submodules because settings.gradle.kts includes :material3,
-  # whose sources live in the material-color-utilities submodule — configuration
-  # fails without it even though we only run :ai tests.
+  # Lane A: AI unit tests. Concurrent with the APK lane, finishes in seconds.
+  # Needs submodules: settings.gradle.kts includes :material3, whose sources
+  # come from the material-color-utilities submodule.
   ai-tests:
     name: ai tests
     runs-on: ubuntu-latest
@@ -62,8 +70,8 @@ jobs:
         env:
           SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
         run: |
-          FLAGS=""
-          [ "$SKIP_LINT" = "true" ] && FLAGS="-PskipLintVital"
+          FLAGS="-PpureAbi=$PURE_ABI"
+          [ "$SKIP_LINT" = "true" ] && FLAGS="$FLAGS -PskipLintVital"
           ./gradlew :ai:testDebugUnitTest $FLAGS --stacktrace
 
       - name: Upload ai test report
@@ -76,13 +84,12 @@ jobs:
           retention-days: 14
 
   # Lane B: the long pole. assemblePure then testPureUnitTest in ONE Gradle
-  # invocation so the daemon, configuration phase and warm build cache are reused
-  # (a separate test job would pay full setup + configuration again).
+  # invocation so the daemon, configuration phase and warm build cache are
+  # reused — a separate test job would pay full setup + configuration again.
   apk:
     name: assemblePure + app tests
     runs-on: ubuntu-latest
-    # 150 min: native llama.cpp is the long pole on a cold ccache.
-    timeout-minutes: 150
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -105,13 +112,18 @@ jobs:
             sudo apt-get install -y -qq ccache
           }
           ccache --version | head -1
+          ccache --max-size=3G
 
+      # Keyed on the llama.cpp submodule pin, not a hash of every source file:
+      # the submodule only changes when its gitlink does, so the key stays
+      # stable across normal source edits and the cache actually hits.
       - name: Cache ccache (native build)
         uses: actions/cache@v4
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-${{ runner.os }}-${{ hashFiles('llama-cpp/native/llama.cpp/**', 'llama-cpp/src/main/cpp/**', 'workspace/src/main/cpp/**') }}
+          key: ccache-${{ runner.os }}-${{ env.PURE_ABI }}-${{ hashFiles('llama-cpp/src/main/cpp/**', 'workspace/src/main/cpp/**') }}-${{ github.sha }}
           restore-keys: |
+            ccache-${{ runner.os }}-${{ env.PURE_ABI }}-
             ccache-${{ runner.os }}-
 
       - name: Cache web-ui node_modules
@@ -140,21 +152,24 @@ jobs:
             bun install
           fi
 
+      - name: ccache stats before
+        run: ccache -s || true
+
       - name: Assemble pure APK + app unit tests
         env:
           SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
         run: |
-          FLAGS=""
+          FLAGS="-PpureAbi=$PURE_ABI"
           if [ "$SKIP_LINT" = "true" ]; then
             echo "fast lane: -PskipLintVital"
-            FLAGS="-PskipLintVital"
+            FLAGS="$FLAGS -PskipLintVital"
           fi
           ./gradlew :app:assemblePure :app:testPureUnitTest $FLAGS --stacktrace
 
       - name: Show pure APK sizes
         run: ls -la app/build/outputs/apk/pure/*.apk || true
 
-      - name: Show ccache stats
+      - name: ccache stats after
         if: always()
         run: ccache -s -v || true
 
