@@ -29,126 +29,128 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  assemble:
-    name: assemblePure + unit tests
+  # Fast independent job: AI unit tests (seconds, no APK needed)
+  ai-tests:
+    name: AI tests
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 10
     env:
       ANDROID_USE_CCACHE: '1'
       CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
-      - name: Checkout with submodules
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
           accept-android-sdk-licenses: true
+      - run: sudo apt-get install -y -qq ccache
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :ai:testDebugUnitTest --stacktrace
 
-      - name: Install ccache
-        run: |
-          sudo apt-get install -y -qq ccache > /dev/null 2>&1 || {
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq ccache
-          }
-          ccache --version | head -1
-
-      - name: Cache ccache (native build)
-        uses: actions/cache@v4
+  # Long pole: APK assembly (includes all module builds + native compile)
+  apk-assembly:
+    name: APK assembly
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ANDROID_USE_CCACHE: '1'
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+          accept-android-sdk-licenses: true
+      - run: sudo apt-get install -y -qq ccache
+      - uses: actions/cache@v4
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-${{ runner.os }}-${{ hashFiles('llama-cpp/native/llama.cpp/**', 'llama-cpp/src/main/cpp/**', 'workspace/src/main/cpp/**') }}
-          restore-keys: |
-            ccache-${{ runner.os }}-
-
-      - name: Cache web-ui node_modules
-        uses: actions/cache@v4
+          restore-keys: ccache-${{ runner.os }}-
+      - uses: actions/cache@v4
         with:
           path: web-ui/node_modules
           key: webui-${{ runner.os }}-${{ hashFiles('web-ui/bun.lock', 'web-ui/pnpm-lock.yaml') }}
-          restore-keys: |
-            webui-${{ runner.os }}-
-
-      - name: Android SDK inventory
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | timeout 180 sdkmanager --licenses > /dev/null 2>&1 || true
-          for d in platforms build-tools ndk cmake; do
-            echo "--- $d"
-            ls "$ANDROID_HOME/$d" 2>/dev/null || echo "(none)"
-          done
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+          restore-keys: webui-${{ runner.os }}-
+      - uses: oven-sh/setup-bun@v2
+      - uses: pnpm/action-setup@v4
         with:
           version: 10
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Show toolchain versions
+      - uses: gradle/actions/setup-gradle@v4
+      - working-directory: web-ui
         run: |
-          java -version
-          bun --version
-          pnpm --version
-          echo "--- ccache ---"
-          which ccache && ccache --version && ccache -s || echo "ccache NOT installed"
-
-      - name: Bootstrap web-ui lockfile
-        working-directory: web-ui
-        run: |
-          if [ -f bun.lock ]; then
-            echo "bun.lock present"
-          else
-            echo "bun.lock missing -> generating from pnpm-lock.yaml pins"
-            bun install
-          fi
-
-      - name: Assemble pure APK + unit tests
-        env:
+          [ -f bun.lock ] || bun install
+      - env:
           SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
         run: |
           FLAGS=""
-          if [ "$SKIP_LINT" = "true" ]; then
-            echo "fast lane: -PskipLintVital"
-            FLAGS="-PskipLintVital"
-          fi
-          ./gradlew :app:assemblePure :app:testPureUnitTest :ai:testDebugUnitTest $FLAGS --stacktrace
-
-      - name: Show pure APK sizes
-        run: ls -la app/build/outputs/apk/pure/*.apk || true
-
-      - name: Show ccache stats
-        if: always()
-        run: ccache -s -v || true
-
-      - name: Upload pure APK
-        uses: actions/upload-artifact@v4
+          [ "$SKIP_LINT" = "true" ] && FLAGS="-PskipLintVital"
+          ./gradlew :app:assemblePure $FLAGS --stacktrace
+      - run: ls -la app/build/outputs/apk/pure/*.apk || true
+      - run: ccache -s || true
+      - uses: actions/upload-artifact@v4
         with:
           name: apk-pure
           path: app/build/outputs/apk/pure/*.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload unit test report
-        if: always()
-        uses: actions/upload-artifact@v4
+  # Depends on APK: app unit tests (runs after assembly, same daemon)
+  app-tests:
+    name: App tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: apk-assembly
+    env:
+      ANDROID_USE_CCACHE: '1'
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+          accept-android-sdk-licenses: true
+      - run: sudo apt-get install -y -qq ccache
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ runner.os }}-${{ hashFiles('llama-cpp/native/llama.cpp/**', 'llama-cpp/src/main/cpp/**', 'workspace/src/main/cpp/**') }}
+          restore-keys: ccache-${{ runner.os }}-
+      - uses: actions/cache@v4
+        with:
+          path: web-ui/node_modules
+          key: webui-${{ runner.os }}-${{ hashFiles('web-ui/bun.lock', 'web-ui/pnpm-lock.yaml') }}
+          restore-keys: webui-${{ runner.os }}-
+      - uses: oven-sh/setup-bun@v2
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: gradle/actions/setup-gradle@v4
+      - env:
+          SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
+        run: |
+          FLAGS=""
+          [ "$SKIP_LINT" = "true" ] && FLAGS="-PskipLintVital"
+          ./gradlew :app:testPureUnitTest $FLAGS --stacktrace
+      - uses: actions/upload-artifact@v4
         with:
           name: unit-test-report
-          path: |
-            app/build/reports/tests/
-            ai/build/reports/tests/
+          path: app/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 14
