@@ -7,19 +7,32 @@ import android.webkit.MimeTypeMap
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.Screen
+import me.rerere.rikkahub.data.model.TemporaryChatRegistry
 import me.rerere.rikkahub.ui.context.Navigator
 import kotlin.uuid.Uuid
 
 private const val TAG = "ChatUtil"
 
+/**
+ * Open a chat page.
+ *
+ * When [temporary] is true the conversation id is registered in
+ * [TemporaryChatRegistry] *before* navigation, so the first persistence attempt of the very
+ * first turn is already suppressed. The chat then behaves normally in memory and is discarded
+ * when the user leaves it — see [me.rerere.rikkahub.data.repository.ConversationRepository].
+ */
 fun navigateToChatPage(
     navigator: Navigator,
     chatId: Uuid = Uuid.random(),
     initText: String? = null,
     initFiles: List<Uri> = emptyList(),
     nodeId: Uuid? = null,
+    temporary: Boolean = false,
 ) {
-    Log.i(TAG, "navigateToChatPage: navigate to $chatId")
+    if (temporary) {
+        TemporaryChatRegistry.register(chatId)
+    }
+    Log.i(TAG, "navigateToChatPage: navigate to $chatId (temporary=$temporary)")
     navigator.clearAndNavigate(
         Screen.Chat(
             id = chatId.toString(),
@@ -102,10 +115,8 @@ fun classifyChatAttachment(fileName: String, mime: String): ChatAttachmentKind {
     return when (ext) {
         "png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "avif", "bmp", "svg" ->
             ChatAttachmentKind.IMAGE
-        "mp4", "mkv", "webm", "mov", "m4v", "avi", "3gp" ->
-            ChatAttachmentKind.VIDEO
-        "mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "amr" ->
-            ChatAttachmentKind.AUDIO
+        "mp4", "mkv", "webm", "mov", "m4v", "avi", "3gp" -> ChatAttachmentKind.VIDEO
+        "mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "amr" -> ChatAttachmentKind.AUDIO
         else -> ChatAttachmentKind.DOCUMENT
     }
 }
