@@ -27,6 +27,7 @@ import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.ConversationCompaction
 import me.rerere.rikkahub.data.model.MessageNode
+import me.rerere.rikkahub.data.model.TemporaryChatRegistry
 import me.rerere.rikkahub.utils.JsonInstant
 import java.time.Instant
 import kotlin.uuid.Uuid
@@ -44,6 +45,18 @@ class ConversationRepository(
         private const val TAG = "ConversationRepository"
         private const val PAGE_SIZE = 20
         private const val INITIAL_LOAD_SIZE = 40
+
+        /**
+         * Whether [conversationId] belongs to a temporary chat and must never be written.
+         *
+         * Temporary chats run entirely in memory: the generation loop, tool calls, compaction
+         * and streaming updates all still work because they mutate the in-memory session, but
+         * every write that would reach the database is dropped here. Guarding the repository
+         * rather than [me.rerere.rikkahub.service.ChatService] keeps the turn loop untouched —
+         * there is no generated-chat code path that has to know about this feature.
+         */
+        fun isTemporary(conversationId: Uuid): Boolean =
+            TemporaryChatRegistry.isTemporary(conversationId)
     }
 
     suspend fun hasFileReference(fileUrl: String): Boolean =
@@ -312,6 +325,8 @@ class ConversationRepository(
         }
 
     suspend fun upsertCompaction(compaction: ConversationCompaction) {
+        // Temporary chats have no row, so a compaction row would dangle forever.
+        if (isTemporary(compaction.conversationId)) return
         conversationCompactionDAO.upsert(
             ConversationCompactionEntity(
                 conversationId = compaction.conversationId.toString(),
@@ -327,6 +342,7 @@ class ConversationRepository(
     }
 
     suspend fun clearCompaction(conversationId: Uuid) {
+        if (isTemporary(conversationId)) return
         conversationCompactionDAO.deleteByConversationId(conversationId.toString())
     }
 
@@ -340,6 +356,7 @@ class ConversationRepository(
         conversation: Conversation,
         updateSearchIndex: Boolean = true,
     ) {
+        if (isTemporary(conversation.id)) return
         database.withTransaction {
             conversationDAO.insert(
                 conversationToConversationEntity(conversation)
@@ -355,6 +372,7 @@ class ConversationRepository(
         conversation: Conversation,
         updateSearchIndex: Boolean = true,
     ) {
+        if (isTemporary(conversation.id)) return
         database.withTransaction {
             conversationDAO.update(
                 conversationToConversationEntity(conversation)
@@ -375,17 +393,21 @@ class ConversationRepository(
         } else {
             conversation
         }
-        database.withTransaction {
-            // message_node 会通过 CASCADE 自动删除
-            conversationDAO.delete(
-                conversationToConversationEntity(conversation)
-            )
+        if (!isTemporary(conversation.id)) {
+            database.withTransaction {
+                // message_node 会通过 CASCADE 自动删除
+                conversationDAO.delete(
+                    conversationToConversationEntity(conversation)
+                )
+            }
+            // message_fts is a derived index over the same rows: only touch it after the
+            // authoritative delete has committed, so a failed/rolled-back transaction can't
+            // leave the conversation still present but unsearchable (matches insert/update,
+            // which already index only after their transaction completes).
+            messageFtsManager.deleteConversation(conversation.id.toString())
         }
-        // message_fts is a derived index over the same rows: only touch it after the
-        // authoritative delete has committed, so a failed/rolled-back transaction can't
-        // leave the conversation still present but unsearchable (matches insert/update,
-        // which already index only after their transaction completes).
-        messageFtsManager.deleteConversation(conversation.id.toString())
+        // Attachments are real files on disk even for a temporary chat — the user picked them
+        // this session — so they are still cleaned up when the chat is discarded.
         filesManager.deleteChatFiles(fullConversation.files)
     }
 
@@ -487,6 +509,7 @@ class ConversationRepository(
     }
 
     suspend fun togglePinStatus(conversationId: Uuid) {
+        if (isTemporary(conversationId)) return
         // Single atomic UPDATE: avoids the read->write TOCTOU that existed when
         // we read isPinned with getConversationById() and then flipped it.
         conversationDAO.togglePinStatus(conversationId.toString())
@@ -496,6 +519,7 @@ class ConversationRepository(
      * 单列更新会话的文件夹归属，folderId 为 null 表示移出文件夹（未归类）。
      */
     suspend fun updateConversationFolderId(conversationId: Uuid, folderId: Uuid?) {
+        if (isTemporary(conversationId)) return
         conversationDAO.updateFolderId(
             id = conversationId.toString(),
             folderId = folderId?.toString() ?: ""
@@ -506,7 +530,7 @@ class ConversationRepository(
      * 批量更新会话的文件夹归属，folderId 为 null 表示移出文件夹（未归类）。
      */
     suspend fun updateConversationsFolderId(conversationIds: Collection<Uuid>, folderId: Uuid?) {
-        val ids = conversationIds.map { it.toString() }.distinct()
+        val ids = conversationIds.filterNot(::isTemporary).map { it.toString() }.distinct()
         if (ids.isEmpty()) return
         val folder = folderId?.toString() ?: ""
         // SQLite 默认最多 999 个绑定变量；folderId 占 1 个，按 500 分批避免大批量 IN 失败。
@@ -521,6 +545,7 @@ class ConversationRepository(
      * 会把消息节点全部删除重建，等于清空聊天记录。
      */
     suspend fun renameConversation(conversationId: Uuid, title: String) {
+        if (isTemporary(conversationId)) return
         conversationDAO.updateTitle(conversationId.toString(), title)
         messageFtsManager.updateConversationTitle(conversationId.toString(), title)
     }
