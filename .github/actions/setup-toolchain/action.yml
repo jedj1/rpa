@@ -6,6 +6,14 @@ inputs:
     description: 'Restore ccache for native builds'
     required: false
     default: 'false'
+  android-sdk:
+    description: 'Install Android SDK'
+    required: false
+    default: 'true'
+  ccache:
+    description: 'Install ccache'
+    required: false
+    default: 'true'
 
 runs:
   using: 'composite'
@@ -17,12 +25,14 @@ runs:
         java-version: '17'
 
     - name: Set up Android SDK
+      if: inputs.android-sdk == 'true'
       shell: bash
       run: |
         echo "ANDROID_HOME=$ANDROID_HOME"
         yes | timeout 180 sdkmanager --licenses > /dev/null 2>&1 || true
 
     - name: Install ccache
+      if: inputs.ccache == 'true'
       shell: bash
       run: |
         sudo apt-get install -y -qq ccache > /dev/null 2>&1 || {
@@ -67,5 +77,5 @@ runs:
           echo "bun.lock present"
         else
           echo "bun.lock missing -> generating from pnpm-lock.yaml pins"
-          bun install
+          bun install --frozen-lockfile
         fi
