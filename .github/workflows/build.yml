@@ -5,8 +5,6 @@ on:
     branches:
       - master
       - 'feat/**'
-      # Maintenance branches (CI tweaks, dependency bumps, docs) build too — they
-      # are still code that will be merged, so they deserve the same gate.
       - 'chore/**'
     paths-ignore:
       - '**/*.md'
@@ -59,6 +57,7 @@ jobs:
           nproc
           echo "--- ccache ---"
           which ccache && ccache --version && ccache -s || echo "ccache NOT installed"
+
       - name: Assemble pure APK
         env:
           SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
@@ -69,6 +68,7 @@ jobs:
             FLAGS="-PskipLintVital"
           fi
           ./gradlew :app:assemblePure $FLAGS --stacktrace --parallel --build-cache
+
       - name: Show pure APK sizes
         run: ls -la app/build/outputs/apk/pure/*.apk || true
 
@@ -76,9 +76,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: apk-pure
-          # arm64-v8a only — the old `*.apk` glob packed all three ABI APKs into
-          # the artifact (~171MB) for a download you pay mobile data on. This is
-          # the upload path only; assemblePure still emits all three.
           path: app/build/outputs/apk/pure/*arm64-v8a*.apk
           if-no-files-found: error
           retention-days: 14
@@ -87,26 +84,22 @@ jobs:
         if: always()
         run: ccache -s -v || true
 
-  tests:
-    name: unit tests
+  tests-app:
+    name: app tests
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
-      - name: Checkout with submodules
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
+        # no submodules — JVM tests don't need llama.cpp or material-color-utilities
 
       - name: Set up toolchain
         uses: ./.github/actions/setup-toolchain
+        with:
+          android-sdk: 'false'
+          ccache: 'false'
 
-      - name: Show toolchain versions
-        run: |
-          java -version
-          bun --version
-          pnpm --version
-          nproc
-      - name: Run unit tests
+      - name: Run app tests
         env:
           SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
         run: |
@@ -114,15 +107,47 @@ jobs:
           if [ "$SKIP_LINT" = "true" ]; then
             FLAGS="-PskipLintVital"
           fi
-          ./gradlew :app:testPureUnitTest :ai:testDebugUnitTest $FLAGS \
-            --stacktrace --parallel --build-cache
-      - name: Upload unit test report
+          ./gradlew :app:testPureUnitTest $FLAGS --stacktrace --parallel --build-cache
+
+      - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: unit-test-report
-          path: |
-            app/build/reports/tests/
-            ai/build/reports/tests/
+          name: test-report-app
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  tests-ai:
+    name: ai tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        # no submodules
+
+      - name: Set up toolchain
+        uses: ./.github/actions/setup-toolchain
+        with:
+          android-sdk: 'false'
+          ccache: 'false'
+
+      - name: Run ai tests
+        env:
+          SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
+        run: |
+          FLAGS=""
+          if [ "$SKIP_LINT" = "true" ]; then
+            FLAGS="-PskipLintVital"
+          fi
+          ./gradlew :ai:testDebugUnitTest $FLAGS --stacktrace --parallel --build-cache
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-ai
+          path: ai/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 14
