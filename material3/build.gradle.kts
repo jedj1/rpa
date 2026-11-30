@@ -15,6 +15,5 @@ android {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.material3)
-    implementation(project(":material3:material-color-utilities"))
     testImplementation(libs.junit)
 }
