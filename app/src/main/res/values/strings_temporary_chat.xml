@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings for the temporary-chat feature (long-press the new-chat button).
+  Kept in their own file so the feature does not need to touch the main strings.xml.
+-->
+<resources>
+    <string name="temporary_chat_new_label">Temporary chat</string>
+    <string name="temporary_chat_started">Temporary chat — this conversation won\'t be saved</string>
+    <string name="temporary_chat_banner">Temporary chat · not saved</string>
+    <string name="temporary_chat_banner_description">This conversation is kept in memory only. Leaving the chat discards it.</string>
+</resources>
