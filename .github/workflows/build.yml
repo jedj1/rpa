@@ -28,91 +28,149 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  # Independent: AI tests (no submodules, minimal setup, ~5 seconds)
-  ai-tests:
-    name: AI tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: false
-          sparse-checkout: |
-            ai
-            build-logic
-            gradle
-            gradlew
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - run: |
-          export ANDROID_HOME=$HOME/android-sdk
-          mkdir -p $ANDROID_HOME
-          curl -sL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/sdk.zip
-          unzip -q /tmp/sdk.zip -d $ANDROID_HOME
-          yes | $ANDROID_HOME/cmdline-tools/bin/sdkmanager --licenses > /dev/null 2>&1
-          $ANDROID_HOME/cmdline-tools/bin/sdkmanager --sdk_root=$ANDROID_HOME "platform-tools" "platforms;android-35" > /dev/null 2>&1
-      - run: ./gradlew :ai:testDebugUnitTest --stacktrace --configuration-cache --quiet
+env:
+  ANDROID_USE_CCACHE: '1'
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
 
-  # Long pole: APK assembly + app tests (same daemon, no restart, ~10-15 min)
-  apk:
-    name: APK + tests
+jobs:
+  # Lane A: AI unit tests. Runs concurrently with the APK lane and finishes in
+  # seconds. Needs submodules because settings.gradle.kts includes :material3,
+  # whose sources live in the material-color-utilities submodule — configuration
+  # fails without it even though we only run :ai tests.
+  ai-tests:
+    name: ai tests
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      ANDROID_USE_CCACHE: '1'
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
           accept-android-sdk-licenses: true
-      - run: sudo apt-get install -y -qq ccache
-      - uses: actions/cache@v4
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ccache-${{ runner.os }}-${{ hashFiles('llama-cpp/native/llama.cpp/**', 'llama-cpp/src/main/cpp/**', 'workspace/src/main/cpp/**') }}
-          restore-keys: ccache-${{ runner.os }}-
-      - uses: actions/cache@v4
-        with:
-          path: web-ui/node_modules
-          key: webui-${{ runner.os }}-${{ hashFiles('web-ui/bun.lock', 'web-ui/pnpm-lock.yaml') }}
-          restore-keys: webui-${{ runner.os }}-
-      - uses: oven-sh/setup-bun@v2
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
+
       - uses: gradle/actions/setup-gradle@v4
-      - working-directory: web-ui
-        run: '[ -f bun.lock ] || bun install'
-      - env:
+
+      - name: Run ai unit tests
+        env:
           SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
         run: |
           FLAGS=""
           [ "$SKIP_LINT" = "true" ] && FLAGS="-PskipLintVital"
-          ./gradlew :app:assemblePure :app:testPureUnitTest $FLAGS --stacktrace --configuration-cache
-      - run: ls -la app/build/outputs/apk/pure/*.apk || true
-      - run: ccache -s || true
-      - uses: actions/upload-artifact@v4
+          ./gradlew :ai:testDebugUnitTest $FLAGS --stacktrace
+
+      - name: Upload ai test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report-ai
+          path: ai/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Lane B: the long pole. assemblePure then testPureUnitTest in ONE Gradle
+  # invocation so the daemon, configuration phase and warm build cache are reused
+  # (a separate test job would pay full setup + configuration again).
+  apk:
+    name: assemblePure + app tests
+    runs-on: ubuntu-latest
+    # 150 min: native llama.cpp is the long pole on a cold ccache.
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+          accept-android-sdk-licenses: true
+
+      - name: Install ccache
+        run: |
+          sudo apt-get install -y -qq ccache > /dev/null 2>&1 || {
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ccache
+          }
+          ccache --version | head -1
+
+      - name: Cache ccache (native build)
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ runner.os }}-${{ hashFiles('llama-cpp/native/llama.cpp/**', 'llama-cpp/src/main/cpp/**', 'workspace/src/main/cpp/**') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-
+
+      - name: Cache web-ui node_modules
+        uses: actions/cache@v4
+        with:
+          path: web-ui/node_modules
+          key: webui-${{ runner.os }}-${{ hashFiles('web-ui/bun.lock', 'web-ui/pnpm-lock.yaml') }}
+          restore-keys: |
+            webui-${{ runner.os }}-
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Bootstrap web-ui lockfile
+        working-directory: web-ui
+        run: |
+          if [ -f bun.lock ]; then
+            echo "bun.lock present"
+          else
+            echo "bun.lock missing -> generating from pnpm-lock.yaml pins"
+            bun install
+          fi
+
+      - name: Assemble pure APK + app unit tests
+        env:
+          SKIP_LINT: ${{ github.event_name == 'push' && github.ref != 'refs/heads/master' }}
+        run: |
+          FLAGS=""
+          if [ "$SKIP_LINT" = "true" ]; then
+            echo "fast lane: -PskipLintVital"
+            FLAGS="-PskipLintVital"
+          fi
+          ./gradlew :app:assemblePure :app:testPureUnitTest $FLAGS --stacktrace
+
+      - name: Show pure APK sizes
+        run: ls -la app/build/outputs/apk/pure/*.apk || true
+
+      - name: Show ccache stats
+        if: always()
+        run: ccache -s -v || true
+
+      - name: Upload pure APK
+        uses: actions/upload-artifact@v4
         with:
           name: apk-pure
-          path: app/build/outputs/apk/pure/*.apk
+          path: app/build/outputs/apk/pure/*arm64-v8a*.apk
           if-no-files-found: error
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload app test report
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: unit-test-report
-          path: |
-            app/build/reports/tests/
-            ai/build/reports/tests/
+          name: test-report-app
+          path: app/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 14
