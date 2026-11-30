@@ -33,14 +33,11 @@ env:
   CCACHE_DIR: ${{ github.workspace }}/.ccache
 
 jobs:
-  # Stage 0: Shared bootstrap (cache keys, tooling)
+  # Stage 0: Shared bootstrap (caches, tooling)
   bootstrap:
-    name: bootstrap & cache keys
+    name: bootstrap
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      gradle-cache-key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
-      ccache-key: ${{ steps.ccache-cache.outputs.cache-primary-key }}
+    timeout-minutes: 20
     steps:
       - name: Checkout with submodules
         uses: actions/checkout@v4
@@ -77,11 +74,9 @@ jobs:
 
       - name: Set up Gradle (wires Actions cache backend)
         uses: gradle/actions/setup-gradle@v4
-        id: gradle-cache
 
       - name: Cache ccache (native build)
         uses: actions/cache@v4
-        id: ccache-cache
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-${{ runner.os }}-${{ hashFiles('llama-cpp/native/llama.cpp/**', 'llama-cpp/src/main/cpp/**', 'workspace/src/main/cpp/**') }}
@@ -110,7 +105,7 @@ jobs:
   build-leaves:
     name: build leaf modules
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: bootstrap
     strategy:
       fail-fast: false
@@ -144,7 +139,7 @@ jobs:
   build-mid:
     name: build mid-tier modules
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     needs: [bootstrap, build-leaves]
     strategy:
       fail-fast: false
@@ -193,8 +188,11 @@ jobs:
   build-llama:
     name: build llama-cpp (native)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     needs: [bootstrap, build-mid]
+    env:
+      ANDROID_USE_CCACHE: '1'
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
       - name: Checkout with submodules
         uses: actions/checkout@v4
@@ -238,8 +236,11 @@ jobs:
   assemble-app:
     name: assemble pure APK + unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     needs: [bootstrap, build-llama]
+    env:
+      ANDROID_USE_CCACHE: '1'
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
     steps:
       - name: Checkout with submodules
         uses: actions/checkout@v4
@@ -276,19 +277,12 @@ jobs:
       - name: Restore Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
       - name: Show toolchain versions
         run: |
           java -version
           bun --version
           pnpm --version
+          echo "--- ccache ---"
           which ccache && ccache --version && ccache -s || echo "ccache NOT installed"
 
       - name: Assemble pure APK + unit tests
