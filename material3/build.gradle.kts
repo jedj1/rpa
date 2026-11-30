@@ -7,7 +7,7 @@ android {
     sourceSets {
         named("main") {
             kotlin.srcDir("material-color-utilities/kotlin")
-            kotlin.srcDir("material-color-utilities/java")
+            java.srcDir("material-color-utilities/java")
         }
     }
 }
@@ -15,5 +15,6 @@ android {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.material3)
+    implementation(project(":material3:material-color-utilities"))
     testImplementation(libs.junit)
 }
