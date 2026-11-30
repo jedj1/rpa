@@ -6,8 +6,8 @@ android {
     namespace = "me.rerere.material3"
     sourceSets {
         named("main") {
-            kotlin.srcDir("material-color-utilities/kotlin")
-            java.srcDir("material-color-utilities/java")
+            kotlin.srcDir("material-color-utilities/src")
+            java.srcDir("material-color-utilities/src")
         }
     }
 }
