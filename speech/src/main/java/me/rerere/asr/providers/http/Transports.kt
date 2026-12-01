@@ -173,11 +173,12 @@ internal class DeepgramTransport(
             .build()
 
         return http.execute(req, "Deepgram ASR") { resp ->
+            // Shape: results.channels[0].alternatives[0].transcript
             JSONObject(resp)
                 .optJSONObject("results")
                 ?.optJSONArray("channels")
                 ?.optJSONObject(0)
-                ?.optJSONObject("alternatives")
+                ?.optJSONArray("alternatives")
                 ?.optJSONObject(0)
                 ?.optString("transcript")
                 ?.trim()
