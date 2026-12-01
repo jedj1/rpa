@@ -238,10 +238,15 @@ fun ChatMessage(
 
         // 被插话打断的前半保持 finishedAt == null：它“话还没说完”，不出操作栏，
         // 避免在同一个回合中间出现“这条回复已结束”的视觉断裂。
+        // finishedAt is only stamped on assistant messages (GenerationLoop), so keying the
+        // row on it alone hid every user message's actions the moment a newer message
+        // arrived. A user message is atomic - there is no streaming state to wait out -
+        // so it qualifies as soon as it has content.
         val showActions = if (lastMessage) {
             !loading
         } else {
-            message.parts.isEmptyUIMessage().not() && message.finishedAt != null
+            message.parts.isEmptyUIMessage().not() &&
+                (message.finishedAt != null || message.role == MessageRole.USER)
         }
 
         AnimatedVisibility(
