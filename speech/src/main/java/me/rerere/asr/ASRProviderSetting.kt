@@ -208,6 +208,238 @@ sealed class ASRProviderSetting {
         }
     }
 
+    /**
+     * Cloudflare Workers AI (Whisper).
+     *
+     * Form-encoded POST to the account-scoped run endpoint. Both the account id and the
+     * model id are configuration because neither can be derived from an API token.
+     */
+    @Serializable
+    @SerialName("cloudflare")
+    data class Cloudflare(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Cloudflare Workers AI",
+        val apiKey: String = "",
+        val accountId: String = "",
+        val model: String = "@cf/openai/whisper-large-v3-turbo",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** 60db (Garuda STT). Multipart POST, `transcription` in the reply. */
+    @Serializable
+    @SerialName("60db")
+    data class SixtyDb(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "60db",
+        val apiKey: String = "",
+        val baseUrl: String = "https://api.60db.ai",
+        // auto | en | zh | ... ; blank lets the service detect
+        val language: String = "auto",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** Groq Whisper. OpenAI-compatible /audio/transcriptions. */
+    @Serializable
+    @SerialName("groq")
+    data class Groq(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Groq",
+        val apiKey: String = "",
+        val baseUrl: String = "https://api.groq.com/openai/v1",
+        val model: String = "whisper-large-v3-turbo",
+        val language: String = "",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** Deepgram Nova. One-shot /v1/listen with inline base64 audio. */
+    @Serializable
+    @SerialName("deepgram")
+    data class Deepgram(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Deepgram",
+        val apiKey: String = "",
+        val model: String = "nova-3",
+        // blank = auto-detect
+        val language: String = "",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** AssemblyAI. Upload -> create -> poll, per segment. */
+    @Serializable
+    @SerialName("assemblyai")
+    data class AssemblyAi(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "AssemblyAI",
+        val apiKey: String = "",
+        val baseUrl: String = "https://api.assemblyai.com",
+        // en / es / ... ; blank = auto-detect on supported models
+        val language: String = "",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** Gladia. Upload -> create pre-recorded job -> poll. */
+    @Serializable
+    @SerialName("gladia")
+    data class Gladia(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Gladia",
+        val apiKey: String = "",
+        val baseUrl: String = "https://api.gladia.io",
+        val language: String = "",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** Speechmatics batch. multipart `config` + `data_file`, then poll. */
+    @Serializable
+    @SerialName("speechmatics")
+    data class Speechmatics(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Speechmatics",
+        val apiKey: String = "",
+        val baseUrl: String = "https://asr.api.speechmatics.com",
+        val language: String = "en",
+        val operatingPoint: String = "enhanced",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** Soniox async. Upload file -> create transcription -> poll. */
+    @Serializable
+    @SerialName("soniox")
+    data class Soniox(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Soniox",
+        val apiKey: String = "",
+        val baseUrl: String = "https://api.soniox.com",
+        // blank = auto-detect
+        val language: String = "",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** Rev AI. Submit job -> poll -> read plain-text transcript. */
+    @Serializable
+    @SerialName("revai")
+    data class RevAi(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Rev AI",
+        val apiKey: String = "",
+        val baseUrl: String = "https://api.rev.ai",
+        val language: String = "en",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /**
+     * Telnyx. Its transcription endpoint is OpenAI-compatible, so this reuses the
+     * Bearer + multipart path; the extra `transcription_engine` field is Telnyx-specific.
+     */
+    @Serializable
+    @SerialName("telnyx")
+    data class Telnyx(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Telnyx",
+        val apiKey: String = "",
+        val baseUrl: String = "https://api.telnyx.com",
+        val model: String = "Telnyx",
+        val language: String = "en",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** Google Cloud Speech-to-Text. API key in the query string. */
+    @Serializable
+    @SerialName("google_cloud_stt")
+    data class GoogleCloudStt(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Google Cloud STT",
+        val apiKey: String = "",
+        val language: String = "en-US",
+        // blank = default recognizer; e.g. "latest_short", "chirp_2"
+        val model: String = "",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /**
+     * Microsoft Azure Speech.
+     *
+     * Region is part of the host (`<region>.stt.speech.microsoft.com`) so it must be set
+     * alongside the key.
+     */
+    @Serializable
+    @SerialName("azure_speech")
+    data class AzureSpeech(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "Azure Speech",
+        val apiKey: String = "",
+        val region: String = "eastus",
+        val language: String = "en-US",
+        // raw | masked | removed
+        val profanity: String = "masked",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
+    /** ElevenLabs Scribe. Multipart with `xi-api-key` header. */
+    @Serializable
+    @SerialName("elevenlabs_asr")
+    data class ElevenLabsAsr(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "ElevenLabs",
+        val apiKey: String = "",
+        val model: String = "scribe_v1",
+        // ISO-639-1; blank = auto-detect
+        val language: String = "",
+        val sampleRate: Int = 16000,
+        val segmentDurationSec: Int = 30,
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
     companion object {
         val Types by lazy {
             listOf(
@@ -217,6 +449,19 @@ sealed class ASRProviderSetting {
                 Volcengine::class,
                 MiMo::class,
                 Step::class,
+                Cloudflare::class,
+                SixtyDb::class,
+                Groq::class,
+                Deepgram::class,
+                AssemblyAi::class,
+                Gladia::class,
+                Speechmatics::class,
+                Soniox::class,
+                RevAi::class,
+                Telnyx::class,
+                GoogleCloudStt::class,
+                AzureSpeech::class,
+                ElevenLabsAsr::class,
             )
         }
     }
