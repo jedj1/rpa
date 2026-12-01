@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings for the non-streaming ASR providers (Cloudflare, 60db, Groq, Deepgram,
+  AssemblyAI, Gladia, Speechmatics, Soniox, Rev AI, Telnyx, Google Cloud STT,
+  Azure Speech, ElevenLabs).
+
+  Kept in their own file so adding a provider never has to touch the main strings.xml.
+  The generic keys (api key / base url / model / language / segment duration) reuse the
+  existing setting_asr_configure_* strings; only provider-specific extras live here.
+-->
+<resources>
+    <!-- Cloudflare Workers AI -->
+    <string name="setting_asr_configure_cloudflare_account">Account ID</string>
+    <string name="setting_asr_configure_cloudflare_account_desc">Your Cloudflare account id. It is part of the request path, so it cannot be derived from the token.</string>
+
+    <!-- Speechmatics -->
+    <string name="setting_asr_configure_operating_point">Operating point</string>
+    <string name="setting_asr_configure_operating_point_desc">Accuracy/speed tradeoff: standard, enhanced or ultra.</string>
+
+    <!-- Google Cloud STT -->
+    <string name="setting_asr_configure_google_model_desc">Optional recognizer id (latest_short, chirp_2, …). Leave blank for the default.</string>
+
+    <!-- Azure Speech -->
+    <string name="setting_asr_configure_azure_region">Region</string>
+    <string name="setting_asr_configure_azure_region_desc">Azure region, e.g. eastus. It is part of the endpoint host.</string>
+    <string name="setting_asr_configure_profanity">Profanity filter</string>
+    <string name="setting_asr_configure_profanity_desc">raw, masked or removed.</string>
+    <!-- Generic field help shared by the non-streaming providers -->
+    <string name="setting_asr_configure_api_key_desc">API key issued by this provider.</string>
+    <string name="setting_asr_configure_base_url_desc">API host. Change only if you use a proxy or a regional endpoint.</string>
+    <string name="setting_asr_configure_language_desc">Language hint (en, zh, …). Leave blank to auto-detect.</string>
+    <string name="setting_asr_configure_segment_duration_desc">Seconds of audio per request. Smaller values return text sooner; 0 sends everything when you stop.</string>
+</resources>

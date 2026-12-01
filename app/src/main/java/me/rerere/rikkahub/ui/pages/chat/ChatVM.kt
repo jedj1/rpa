@@ -46,6 +46,7 @@ import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Avatar
 import me.rerere.rikkahub.data.model.Conversation
+import me.rerere.rikkahub.data.model.TemporaryChatRegistry
 import me.rerere.rikkahub.data.model.MessageNode
 import me.rerere.rikkahub.data.model.NodeFavoriteTarget
 import me.rerere.rikkahub.data.repository.ConversationRepository
@@ -178,8 +179,20 @@ class ChatVM(
     override fun onCleared() {
         voiceSession.stop()
         super.onCleared()
-        // 移除对话引用
-        chatService.removeConversationReference(_conversationId)
+        if (TemporaryChatRegistry.isTemporary(_conversationId)) {
+            // A temporary chat never reached the database, so leaving it ends its whole
+            // lifetime. dropSession() cancels the generation job and clears the in-memory
+            // session (ConversationSession.cleanup -> cancelJobs), which is all the teardown
+            // needed. Then drop the attachments picked during this session and forget the id
+            // so a recycled id can never be treated as temporary by accident.
+            val files = conversation.value.files
+            chatService.dropSession(_conversationId)
+            runCatching { filesManager.deleteChatFiles(files) }
+            TemporaryChatRegistry.forget(_conversationId)
+        } else {
+            // 移除对话引用
+            chatService.removeConversationReference(_conversationId)
+        }
     }
 
     // 用户设置

@@ -2,7 +2,9 @@ package me.rerere.rikkahub.ui.pages.chat
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -75,6 +79,7 @@ internal fun CleanTopBar(
     previewMode: Boolean,
     onClickMenu: () -> Unit,
     onNewChat: () -> Unit,
+    onNewTemporaryChat: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val toaster = LocalToaster.current
@@ -163,12 +168,32 @@ internal fun CleanTopBar(
                         modifier = Modifier.size(CLEAN_TOP_BAR_ICON_DP.dp),
                     )
                 }
-                IconButton(onClick = onNewChat, modifier = Modifier.size(CLEAN_TOP_BAR_BUTTON_DP.dp)) {
-                    Icon(
-                        HugeIcons.MessageAdd01,
-                        stringResource(R.string.chat_page_new_message),
-                        modifier = Modifier.size(CLEAN_TOP_BAR_ICON_DP.dp),
-                    )
+                // Tap = normal chat, long press = temporary chat (memory only, never saved).
+                // A bare Surface owns the whole gesture. An IconButton applies its own clickable,
+                // which wins gesture arbitration against combinedClickable on the same node and
+                // swallows the long press — so this must not be an IconButton.
+                val haptics = LocalHapticFeedback.current
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier
+                        .size(CLEAN_TOP_BAR_BUTTON_DP.dp)
+                        .combinedClickable(
+                            onClick = onNewChat,
+                            onLongClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onNewTemporaryChat()
+                            },
+                        ),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            HugeIcons.MessageAdd01,
+                            stringResource(R.string.chat_page_new_message),
+                            modifier = Modifier.size(CLEAN_TOP_BAR_ICON_DP.dp),
+                        )
+                    }
                 }
             }
         },

@@ -21,6 +21,19 @@ import me.rerere.asr.providers.MiMoASRController
 import me.rerere.asr.providers.OpenAIRealtimeASRController
 import me.rerere.asr.providers.StepASRController
 import me.rerere.asr.providers.VolcengineASRController
+import me.rerere.asr.providers.http.AssemblyAiTransport
+import me.rerere.asr.providers.http.AzureSpeechTransport
+import me.rerere.asr.providers.http.CloudflareTransport
+import me.rerere.asr.providers.http.DeepgramTransport
+import me.rerere.asr.providers.http.ElevenLabsTransport
+import me.rerere.asr.providers.http.GladiaTransport
+import me.rerere.asr.providers.http.GoogleCloudSttTransport
+import me.rerere.asr.providers.http.HttpASRController
+import me.rerere.asr.providers.http.OpenAiCompatibleTransport
+import me.rerere.asr.providers.http.RevAiTransport
+import me.rerere.asr.providers.http.SixtyDbTransport
+import me.rerere.asr.providers.http.SonioxTransport
+import me.rerere.asr.providers.http.SpeechmaticsTransport
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.getSelectedASRProvider
 import okhttp3.OkHttpClient
@@ -136,6 +149,158 @@ private class CustomAsrStateImpl(
                 if (provider.apiKey.isBlank()) return null
                 DashScopeStreamingASRController(context, httpClient, provider)
             }
+
+            // ── Non-streaming HTTP providers ─────────────────────────────────────
+            // These share HttpASRController (capture + segmentation + accumulation);
+            // only the wire format differs, so each branch just builds its transport.
+            is ASRProviderSetting.Cloudflare -> {
+                if (provider.apiKey.isBlank() || provider.accountId.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "CloudflareASR") {
+                    CloudflareTransport(httpClient, provider.apiKey, provider.accountId, provider.model)
+                }
+            }
+
+            is ASRProviderSetting.SixtyDb -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "60dbASR") {
+                    SixtyDbTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
+                }
+            }
+
+            is ASRProviderSetting.Groq -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "GroqASR") {
+                    OpenAiCompatibleTransport(
+                        http = httpClient,
+                        tag = "GroqASR",
+                        apiKey = provider.apiKey,
+                        url = "${provider.baseUrl.trimEnd('/')}/audio/transcriptions",
+                        model = provider.model,
+                        language = provider.language,
+                    )
+                }
+            }
+
+            is ASRProviderSetting.Deepgram -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "DeepgramASR") {
+                    DeepgramTransport(httpClient, provider.apiKey, provider.model, provider.language)
+                }
+            }
+
+            is ASRProviderSetting.AssemblyAi -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "AssemblyAiASR") {
+                    AssemblyAiTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
+                }
+            }
+
+            is ASRProviderSetting.Gladia -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "GladiaASR") {
+                    GladiaTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
+                }
+            }
+
+            is ASRProviderSetting.Speechmatics -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "SpeechmaticsASR") {
+                    SpeechmaticsTransport(
+                        http = httpClient,
+                        apiKey = provider.apiKey,
+                        baseUrl = provider.baseUrl,
+                        language = provider.language,
+                        operatingPoint = provider.operatingPoint,
+                    )
+                }
+            }
+
+            is ASRProviderSetting.Soniox -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "SonioxASR") {
+                    SonioxTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
+                }
+            }
+
+            is ASRProviderSetting.RevAi -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "RevAiASR") {
+                    RevAiTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
+                }
+            }
+
+            is ASRProviderSetting.Telnyx -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "TelnyxASR") {
+                    OpenAiCompatibleTransport(
+                        http = httpClient,
+                        tag = "TelnyxASR",
+                        apiKey = provider.apiKey,
+                        url = "${provider.baseUrl.trimEnd('/')}/v2/audio/transcriptions",
+                        model = provider.model,
+                        language = provider.language,
+                        extraHeaders = mapOf("transcription_engine" to provider.model),
+                    )
+                }
+            }
+
+            is ASRProviderSetting.GoogleCloudStt -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "GoogleSttASR") {
+                    GoogleCloudSttTransport(
+                        http = httpClient,
+                        apiKey = provider.apiKey,
+                        language = provider.language,
+                        model = provider.model,
+                    )
+                }
+            }
+
+            is ASRProviderSetting.AzureSpeech -> {
+                if (provider.apiKey.isBlank() || provider.region.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "AzureSpeechASR") {
+                    AzureSpeechTransport(
+                        http = httpClient,
+                        apiKey = provider.apiKey,
+                        region = provider.region,
+                        language = provider.language,
+                        profanity = provider.profanity,
+                    )
+                }
+            }
+
+            is ASRProviderSetting.ElevenLabsAsr -> {
+                if (provider.apiKey.isBlank()) return null
+                httpController(provider.sampleRate, provider.segmentDurationSec, "ElevenLabsASR") {
+                    ElevenLabsTransport(
+                        http = httpClient,
+                        apiKey = provider.apiKey,
+                        model = provider.model,
+                        language = provider.language,
+                    )
+                }
+            }
         }
     }
+
+    /**
+     * Builds the shared segmented-HTTP controller.
+     *
+     * [transport] is a lambda so the transport is only constructed once the provider has
+     * passed its credential check, matching the early-return style of the branches above.
+     */
+    private fun httpController(
+        sampleRate: Int,
+        segmentDurationSec: Int,
+        tag: String,
+        transport: () -> HttpASRTransport,
+    ): ASRController = HttpASRController(
+        context = context,
+        httpClient = httpClient,
+        sampleRate = sampleRate,
+        segmentDurationSec = segmentDurationSec,
+        maxSegmentBytes = HttpASRController.DEFAULT_MAX_SEGMENT_BYTES,
+        tag = tag,
+        transport = transport(),
+    )
 }

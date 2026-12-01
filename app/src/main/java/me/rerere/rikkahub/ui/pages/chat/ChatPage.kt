@@ -5,9 +5,12 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,7 +48,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
@@ -94,6 +100,8 @@ import me.rerere.rikkahub.data.datastore.resolveChatModel
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Conversation
+import me.rerere.rikkahub.data.model.TemporaryChatRegistry
+import me.rerere.hugeicons.stroke.ViewOff
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.ChatError
 import me.rerere.rikkahub.ui.components.ai.ChatAttachmentPickerActions
@@ -395,6 +403,11 @@ private fun ChatPageContent(
     onDismissError: (Uuid) -> Unit,
     onClearAllErrors: () -> Unit,
 ) {
+    // Temporary-ness is a property of the id, held in an in-memory registry rather than on
+    // Conversation: a persisted flag would resurrect the chat after a process restart.
+    val isTemporary = remember(conversation.id) {
+        TemporaryChatRegistry.isTemporary(conversation.id)
+    }
     val scope = rememberCoroutineScope()
     val toaster = LocalToaster.current
     val context = LocalContext.current
@@ -601,6 +614,21 @@ private fun ChatPageContent(
             )
 
             Box(modifier = Modifier.fillMaxSize()) {
+                // Claude-style temporary-chat watermark: first child of the Box, so the whole
+                // message list renders on top of it. It answers "will this be saved?" even when
+                // the top chip scrolls out of reach, and disappears with the conversation.
+                if (isTemporary) {
+                    Icon(
+                        imageVector = HugeIcons.ViewOff,
+                        contentDescription = stringResource(R.string.temporary_chat_banner_description),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(120.dp)
+                            .alpha(0.06f),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+
                 ChatList(
                     innerPadding = listInset,
                     conversation = conversation,
@@ -702,6 +730,16 @@ private fun ChatPageContent(
                 val fadeColor = MaterialTheme.colorScheme.background
                 val cleanLayout = setting.displaySetting.cleanLayout
 
+                // A temporary chat looks exactly like a normal one, so this chip is the only
+                // signal that it will not be saved. Non-interactive; it vanishes with the chat.
+                if (isTemporary) {
+                    TemporaryChatBadge(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = listInset.calculateTopPadding() + 6.dp),
+                    )
+                }
+
                 // Top dissolve: extends below the title bar so incoming/outgoing messages
                 // fade in/out smoothly instead of clipping abruptly at the bar's bottom edge.
                 // The clean layout has a real panel up there (CleanTopBarPanel) with an edge and a
@@ -766,6 +804,9 @@ private fun ChatPageContent(
                                 previewMode = previewMode,
                                 onClickMenu = { previewMode = !previewMode },
                                 onNewChat = { navigateToChatPage(navController) },
+                                onNewTemporaryChat = {
+                                    navigateToChatPage(navController, temporary = true)
+                                },
                             )
                         }
                     } else TopBar(
@@ -776,8 +817,12 @@ private fun ChatPageContent(
                         drawerState = drawerState,
                         hazeState = hazeState,
                         previewMode = previewMode,
+                        isTemporary = isTemporary,
                         onNewChat = {
                             navigateToChatPage(navController)
+                        },
+                        onNewTemporaryChat = {
+                            navigateToChatPage(navController, temporary = true)
                         },
                         onClickMenu = {
                             previewMode = !previewMode
@@ -892,8 +937,10 @@ private fun TopBar(
     hazeState: HazeState,
     bigScreen: Boolean,
     previewMode: Boolean,
+    isTemporary: Boolean,
     onClickMenu: () -> Unit,
     onNewChat: () -> Unit,
+    onNewTemporaryChat: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val toaster = LocalToaster.current
@@ -1003,11 +1050,14 @@ private fun TopBar(
                 Icon(if (previewMode) HugeIcons.Cancel01 else HugeIcons.LeftToRightListBullet, stringResource(R.string.accessibility_chat_options))
             }
 
+            // Tap opens a normal chat; long press opens a temporary one (memory only,
+            // never written to the database — see ConversationRepository).
             GlassTopBarButton(
                 onClick = {
                     onNewChat()
                 },
                 hazeState = hazeState,
+                onLongClick = onNewTemporaryChat,
             ) {
                 Icon(HugeIcons.MessageAdd01, stringResource(R.string.chat_page_new_message))
             }
@@ -1023,15 +1073,27 @@ private fun TopBar(
 private fun GlassTopBarButton(
     onClick: () -> Unit,
     hazeState: HazeState,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val glassStyle = rikkaGlassStyle(CircleShape, blurRadius = 12.dp, depth = 0.4f)
+    // Surface(onClick) is tap-only, so this owns its gesture handling; combinedClickable
+    // gives the tap back and adds the long press, with haptics to mark the different action.
+    val haptics = LocalHapticFeedback.current
     Surface(
-        onClick = onClick,
         modifier = Modifier
             .padding(horizontal = 4.dp)
             .size(40.dp)
             .clip(CircleShape)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick?.let {
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        it()
+                    }
+                },
+            )
             .hazeGlass(
                 input = HazeInput.Sources(hazeState),
                 style = glassStyle,
@@ -1107,6 +1169,39 @@ private fun TopBarSubtitleLine(
         layout(width, height) {
             name.placeRelative(0, (height - name.height) / 2)
             token.placeRelative(name.width, (height - token.height) / 2)
+        }
+    }
+}
+
+/**
+ * The "temporary chat" marker shown while a disposable conversation is open.
+ *
+ * Deliberately small and non-interactive: it answers one question ("will this be saved?") and
+ * nothing else, because the chat is otherwise identical to a normal one.
+ */
+@Composable
+private fun TemporaryChatBadge(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(percent = 50),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        tonalElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = HugeIcons.ViewOff,
+                contentDescription = null,
+                modifier = Modifier.size(12.dp),
+            )
+            Text(
+                text = stringResource(R.string.temporary_chat_banner),
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
     }
 }
