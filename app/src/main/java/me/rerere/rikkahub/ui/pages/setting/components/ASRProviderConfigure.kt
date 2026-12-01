@@ -653,6 +653,7 @@ private fun DashScopeStreamingASRConfiguration(
     }
 }
 
+@Composable
 private fun CloudflareASRConfiguration(
     setting: ASRProviderSetting.Cloudflare,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -710,6 +711,7 @@ private fun CloudflareASRConfiguration(
     }
 }
 
+@Composable
 private fun SixtyDbASRConfiguration(
     setting: ASRProviderSetting.SixtyDb,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -767,6 +769,7 @@ private fun SixtyDbASRConfiguration(
     }
 }
 
+@Composable
 private fun GroqASRConfiguration(
     setting: ASRProviderSetting.Groq,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -836,6 +839,7 @@ private fun GroqASRConfiguration(
     }
 }
 
+@Composable
 private fun DeepgramASRConfiguration(
     setting: ASRProviderSetting.Deepgram,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -893,6 +897,7 @@ private fun DeepgramASRConfiguration(
     }
 }
 
+@Composable
 private fun AssemblyAiASRConfiguration(
     setting: ASRProviderSetting.AssemblyAi,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -950,6 +955,7 @@ private fun AssemblyAiASRConfiguration(
     }
 }
 
+@Composable
 private fun GladiaASRConfiguration(
     setting: ASRProviderSetting.Gladia,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -1007,6 +1013,7 @@ private fun GladiaASRConfiguration(
     }
 }
 
+@Composable
 private fun SpeechmaticsASRConfiguration(
     setting: ASRProviderSetting.Speechmatics,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -1076,6 +1083,7 @@ private fun SpeechmaticsASRConfiguration(
     }
 }
 
+@Composable
 private fun SonioxASRConfiguration(
     setting: ASRProviderSetting.Soniox,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -1133,6 +1141,7 @@ private fun SonioxASRConfiguration(
     }
 }
 
+@Composable
 private fun RevAiASRConfiguration(
     setting: ASRProviderSetting.RevAi,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -1190,6 +1199,7 @@ private fun RevAiASRConfiguration(
     }
 }
 
+@Composable
 private fun TelnyxASRConfiguration(
     setting: ASRProviderSetting.Telnyx,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -1259,6 +1269,7 @@ private fun TelnyxASRConfiguration(
     }
 }
 
+@Composable
 private fun GoogleCloudSttASRConfiguration(
     setting: ASRProviderSetting.GoogleCloudStt,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -1316,6 +1327,7 @@ private fun GoogleCloudSttASRConfiguration(
     }
 }
 
+@Composable
 private fun AzureSpeechASRConfiguration(
     setting: ASRProviderSetting.AzureSpeech,
     onValueChange: (ASRProviderSetting) -> Unit
@@ -1385,6 +1397,7 @@ private fun AzureSpeechASRConfiguration(
     }
 }
 
+@Composable
 private fun ElevenLabsASRConfiguration(
     setting: ASRProviderSetting.ElevenLabsAsr,
     onValueChange: (ASRProviderSetting) -> Unit

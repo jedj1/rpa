@@ -29,6 +29,7 @@ import me.rerere.asr.providers.http.ElevenLabsTransport
 import me.rerere.asr.providers.http.GladiaTransport
 import me.rerere.asr.providers.http.GoogleCloudSttTransport
 import me.rerere.asr.providers.http.HttpASRController
+import me.rerere.asr.providers.http.HttpASRTransport
 import me.rerere.asr.providers.http.OpenAiCompatibleTransport
 import me.rerere.asr.providers.http.RevAiTransport
 import me.rerere.asr.providers.http.SixtyDbTransport

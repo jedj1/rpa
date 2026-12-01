@@ -848,6 +848,19 @@ private fun ASRProviderItem(
                             is ASRProviderSetting.MiMo -> "MiMo"
                             is ASRProviderSetting.Step -> "Step"
                             is ASRProviderSetting.DashScopeStreaming -> "DashScope Streaming"
+                            is ASRProviderSetting.Cloudflare -> "Cloudflare Workers AI"
+                            is ASRProviderSetting.SixtyDb -> "60db"
+                            is ASRProviderSetting.Groq -> "Groq"
+                            is ASRProviderSetting.Deepgram -> "Deepgram"
+                            is ASRProviderSetting.AssemblyAi -> "AssemblyAI"
+                            is ASRProviderSetting.Gladia -> "Gladia"
+                            is ASRProviderSetting.Speechmatics -> "Speechmatics"
+                            is ASRProviderSetting.Soniox -> "Soniox"
+                            is ASRProviderSetting.RevAi -> "Rev AI"
+                            is ASRProviderSetting.Telnyx -> "Telnyx"
+                            is ASRProviderSetting.GoogleCloudStt -> "Google Cloud STT"
+                            is ASRProviderSetting.AzureSpeech -> "Azure Speech"
+                            is ASRProviderSetting.ElevenLabsAsr -> "ElevenLabs"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
