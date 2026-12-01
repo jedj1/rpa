@@ -587,6 +587,97 @@ private fun AddASRProviderButton(onAdd: (ASRProviderSetting) -> Unit) {
                         showBottomSheet = true
                     },
                 ),
+                AppMenuEntry(
+                    text = "Cloudflare Workers AI",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.Cloudflare()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "60db",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.SixtyDb()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "Groq",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.Groq()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "Deepgram",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.Deepgram()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "AssemblyAI",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.AssemblyAi()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "Gladia",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.Gladia()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "Speechmatics",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.Speechmatics()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "Soniox",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.Soniox()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "Rev AI",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.RevAi()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "Telnyx",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.Telnyx()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "Google Cloud STT",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.GoogleCloudStt()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "Azure Speech",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.AzureSpeech()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
+                    text = "ElevenLabs",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.ElevenLabsAsr()
+                        showBottomSheet = true
+                    },
+                ),
             ),
         )
     }
