@@ -48,7 +48,7 @@ internal fun openAiStyleText(body: String): String =
     }.getOrElse { throw IOException("Response is not valid JSON: $body") }
 
 /** Groq, Telnyx and ElevenLabs all speak OpenAI's /audio/transcriptions. */
-internal class OpenAiCompatibleTransport(
+class OpenAiCompatibleTransport(
     private val http: OkHttpClient,
     private val tag: String,
     private val apiKey: String,
@@ -83,7 +83,7 @@ internal class OpenAiCompatibleTransport(
  * The account id is part of the path and the model is a "@cf/..." id, so both are
  * configurable rather than baked in. Form-encoded, not multipart.
  */
-internal class CloudflareTransport(
+class CloudflareTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val accountId: String,
@@ -118,7 +118,7 @@ internal class CloudflareTransport(
  * Multipart POST to /v1/transcribe; the reply carries `transcription` (plus optional
  * speaker segments, which this adapter does not consume).
  */
-internal class SixtyDbTransport(
+class SixtyDbTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val baseUrl: String,
@@ -152,7 +152,7 @@ internal class SixtyDbTransport(
  * One-shot /v1/listen with the audio inline as base64; `punctuate` and `utterances` are
  * off by default because this adapter only needs the plain transcript.
  */
-internal class DeepgramTransport(
+class DeepgramTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val model: String,
@@ -193,7 +193,7 @@ internal class DeepgramTransport(
  * Three calls per segment: upload the bytes, create a transcript from the returned URL,
  * then poll until it is completed. Slow, but it is the only shape AssemblyAI offers.
  */
-internal class AssemblyAiTransport(
+class AssemblyAiTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val baseUrl: String,
@@ -257,7 +257,7 @@ internal class AssemblyAiTransport(
  * The API key travels in the query string (the documented path for public clients), and
  * the segment is inlined as base64 `audio.content`.
  */
-internal class GoogleCloudSttTransport(
+class GoogleCloudSttTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val language: String,
@@ -299,7 +299,7 @@ internal class GoogleCloudSttTransport(
  * `Ocp-Apim-Subscription-Key` header auth, `definition` JSON body, text at
  * `NBest[0].display`. The region is part of the host, so it is configurable.
  */
-internal class AzureSpeechTransport(
+class AzureSpeechTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val region: String,
@@ -339,7 +339,7 @@ internal class AzureSpeechTransport(
  * Multipart, `Authorization: xi-api-key`, model id like "scribe_v1". Timestamps and
  * diarization are left off; only the plain text is read back.
  */
-internal class ElevenLabsTransport(
+class ElevenLabsTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val model: String,
@@ -370,7 +370,7 @@ internal class ElevenLabsTransport(
  * Two steps: upload the file, then create a transcription against the returned id and
  * poll until `completed`. `text` arrives as a single string on the finished job.
  */
-internal class SonioxTransport(
+class SonioxTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val baseUrl: String,
@@ -434,7 +434,7 @@ internal class SonioxTransport(
  * Async job: submit the media, poll the job, then read the transcript as plain text
  * (`?source=transcript` avoids parsing the JSON shape).
  */
-internal class RevAiTransport(
+class RevAiTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val baseUrl: String,
@@ -495,7 +495,7 @@ internal class RevAiTransport(
  * multipart with a `config` JSON part plus the data file; the job is then polled and the
  * text read from `results[].alternatives[0].content` joined in order.
  */
-internal class SpeechmaticsTransport(
+class SpeechmaticsTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val baseUrl: String,
@@ -574,7 +574,7 @@ internal class SpeechmaticsTransport(
  * Gladia v2 only accepts a URL, so the segment is uploaded first to get a short-lived
  * audio_url, then a job is created against it and polled.
  */
-internal class GladiaTransport(
+class GladiaTransport(
     private val http: OkHttpClient,
     private val apiKey: String,
     private val baseUrl: String,

@@ -36,7 +36,7 @@ import java.io.ByteArrayOutputStream
  * POST it somewhere, pull the text out of the reply — so the whole capture/segment/flush
  * lifecycle lives here once and a provider only supplies [transcribe].
  */
-internal interface HttpASRTransport {
+interface HttpASRTransport {
     /**
      * @param pcmWav one segment already wrapped as a RIFF/WAVE PCM16 mono file
      * @return the recognised text, or "" when the segment produced nothing
@@ -57,7 +57,7 @@ internal interface HttpASRTransport {
  * Only one flush runs at a time: a slow network must never let segment N+1 overtake N,
  * or the transcript would come back out of order.
  */
-internal class HttpASRController(
+class HttpASRController(
     private val context: Context,
     httpClient: OkHttpClient,
     private val sampleRate: Int,
