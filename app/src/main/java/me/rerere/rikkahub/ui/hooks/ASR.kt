@@ -21,6 +21,8 @@ import me.rerere.asr.providers.MiMoASRController
 import me.rerere.asr.providers.OpenAIRealtimeASRController
 import me.rerere.asr.providers.StepASRController
 import me.rerere.asr.providers.VolcengineASRController
+import android.speech.SpeechRecognizer
+import me.rerere.asr.providers.SystemSTTController
 import me.rerere.asr.providers.http.AssemblyAiTransport
 import me.rerere.asr.providers.http.AzureSpeechTransport
 import me.rerere.asr.providers.http.CloudflareTransport
@@ -154,6 +156,12 @@ private class CustomAsrStateImpl(
             // ── Non-streaming HTTP providers ─────────────────────────────────────
             // These share HttpASRController (capture + segmentation + accumulation);
             // only the wire format differs, so each branch just builds its transport.
+            is ASRProviderSetting.SystemSTT -> {
+                // No credentials: availability is decided by the system engine.
+                if (!SpeechRecognizer.isRecognitionAvailable(context)) return null
+                SystemSTTController(context, provider)
+            }
+
             is ASRProviderSetting.Cloudflare -> {
                 if (provider.apiKey.isBlank() || provider.accountId.isBlank()) return null
                 httpController(provider.sampleRate, provider.segmentDurationSec, "CloudflareASR") {
@@ -237,10 +245,9 @@ private class CustomAsrStateImpl(
                         http = httpClient,
                         tag = "TelnyxASR",
                         apiKey = provider.apiKey,
-                        url = "${provider.baseUrl.trimEnd('/')}/v2/audio/transcriptions",
+                        url = "${provider.baseUrl.trimEnd('/')}/v2/ai/audio/transcriptions",
                         model = provider.model,
                         language = provider.language,
-                        extraHeaders = mapOf("transcription_engine" to provider.model),
                     )
                 }
             }
@@ -253,6 +260,7 @@ private class CustomAsrStateImpl(
                         apiKey = provider.apiKey,
                         language = provider.language,
                         model = provider.model,
+                        sampleRate = provider.sampleRate,
                     )
                 }
             }
@@ -266,6 +274,7 @@ private class CustomAsrStateImpl(
                         region = provider.region,
                         language = provider.language,
                         profanity = provider.profanity,
+                        sampleRate = provider.sampleRate,
                     )
                 }
             }

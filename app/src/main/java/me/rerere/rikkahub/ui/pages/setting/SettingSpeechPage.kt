@@ -658,6 +658,13 @@ private fun AddASRProviderButton(onAdd: (ASRProviderSetting) -> Unit) {
                     },
                 ),
                 AppMenuEntry(
+                    text = "System STT",
+                    onClick = {
+                        currentProvider = ASRProviderSetting.SystemSTT()
+                        showBottomSheet = true
+                    },
+                ),
+                AppMenuEntry(
                     text = "Google Cloud STT",
                     onClick = {
                         currentProvider = ASRProviderSetting.GoogleCloudStt()
@@ -952,6 +959,7 @@ private fun ASRProviderItem(
                             is ASRProviderSetting.GoogleCloudStt -> "Google Cloud STT"
                             is ASRProviderSetting.AzureSpeech -> "Azure Speech"
                             is ASRProviderSetting.ElevenLabsAsr -> "ElevenLabs"
+                            is ASRProviderSetting.SystemSTT -> "System STT"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

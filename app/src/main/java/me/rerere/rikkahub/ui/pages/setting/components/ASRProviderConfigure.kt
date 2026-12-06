@@ -51,6 +51,7 @@ fun ASRProviderConfigure(
                     is ASRProviderSetting.GoogleCloudStt -> "Google Cloud STT"
                     is ASRProviderSetting.AzureSpeech -> "Azure Speech"
                     is ASRProviderSetting.ElevenLabsAsr -> "ElevenLabs"
+                    is ASRProviderSetting.SystemSTT -> "System STT"
                 },
                 onValueChange = {},
                 readOnly = true,
@@ -90,6 +91,7 @@ fun ASRProviderConfigure(
             is ASRProviderSetting.GoogleCloudStt -> GoogleCloudSttASRConfiguration(setting, onValueChange)
             is ASRProviderSetting.AzureSpeech -> AzureSpeechASRConfiguration(setting, onValueChange)
             is ASRProviderSetting.ElevenLabsAsr -> ElevenLabsASRConfiguration(setting, onValueChange)
+            is ASRProviderSetting.SystemSTT -> SystemSTTASRConfiguration(setting, onValueChange)
         }
     }
 }
@@ -1113,6 +1115,18 @@ private fun SonioxASRConfiguration(
     }
 
     FormItem(
+        label = { Text("Model") },
+        description = { Text("Soniox async model id, e.g. stt-async-preview") }
+    ) {
+        OutlinedTextField(
+            value = setting.model,
+            onValueChange = { onValueChange(setting.copy(model = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("stt-async-preview") }
+        )
+    }
+
+    FormItem(
         label = { Text(stringResource(R.string.setting_asr_configure_language)) },
         description = { Text(stringResource(R.string.setting_asr_configure_language_desc)) }
     ) {
@@ -1451,6 +1465,25 @@ private fun ElevenLabsASRConfiguration(
             },
             modifier = Modifier.fillMaxWidth(),
             label = "Segment Duration (s)"
+        )
+    }
+}
+
+
+@Composable
+private fun SystemSTTASRConfiguration(
+    setting: ASRProviderSetting.SystemSTT,
+    onValueChange: (ASRProviderSetting) -> Unit
+) {
+    FormItem(
+        label = { Text("Language") },
+        description = { Text("BCP-47 tag, e.g. en-US. Leave empty to use the device default. Uses the system speech engine - no API key needed.") }
+    ) {
+        OutlinedTextField(
+            value = setting.language,
+            onValueChange = { onValueChange(setting.copy(language = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("en-US") }
         )
     }
 }
