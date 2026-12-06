@@ -338,6 +338,8 @@ sealed class ASRProviderSetting {
         override val name: String = "Soniox",
         val apiKey: String = "",
         val baseUrl: String = "https://api.soniox.com",
+        // Required by POST /v1/transcriptions (per the official openapi.yaml)
+        val model: String = "stt-async-preview",
         // blank = auto-detect
         val language: String = "",
         val sampleRate: Int = 16000,
@@ -374,7 +376,8 @@ sealed class ASRProviderSetting {
         override val name: String = "Telnyx",
         val apiKey: String = "",
         val baseUrl: String = "https://api.telnyx.com",
-        val model: String = "Telnyx",
+        // Must be an engine-qualified id, e.g. openai/whisper-large-v3-turbo
+        val model: String = "openai/whisper-large-v3-turbo",
         val language: String = "en",
         val sampleRate: Int = 16000,
         val segmentDurationSec: Int = 30,
@@ -440,6 +443,24 @@ sealed class ASRProviderSetting {
             this.copy(id = id, name = name)
     }
 
+    /**
+     * The device's built-in speech recognition (android.speech.SpeechRecognizer) - the
+     * engine the keyboard/Assistant uses. No key, no HTTP. Endpointing is the engine's
+     * own: it emits a final result per phrase, so finals accumulate and partials preview
+     * the phrase in flight.
+     */
+    @Serializable
+    @SerialName("system_stt")
+    data class SystemSTT(
+        override val id: Uuid = Uuid.random(),
+        override val name: String = "System STT",
+        // BCP-47 tag, e.g. "en-US"; blank = engine default
+        val language: String = "",
+    ) : ASRProviderSetting() {
+        override fun copyProvider(id: Uuid, name: String): ASRProviderSetting =
+            this.copy(id = id, name = name)
+    }
+
     companion object {
         val Types by lazy {
             listOf(
@@ -462,6 +483,7 @@ sealed class ASRProviderSetting {
                 GoogleCloudStt::class,
                 AzureSpeech::class,
                 ElevenLabsAsr::class,
+                SystemSTT::class,
             )
         }
     }

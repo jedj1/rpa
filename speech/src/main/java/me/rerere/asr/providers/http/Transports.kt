@@ -35,16 +35,21 @@ internal suspend fun <T> OkHttpClient.execute(request: Request, tag: String, blo
         }
     }
 
-/** Pull `choices[0].message.content` — the shape OpenAI-compatible vendors return. */
+/**
+ * Pull the transcript from an OpenAI-compatible /audio/transcriptions reply.
+ * The transcription shape is a flat `{"text": "..."}` (NOT chat-style choices[]);
+ * Telnyx wraps it in `data`. choices[] stays as a harmless last-resort fallback.
+ */
 internal fun openAiStyleText(body: String): String =
     runCatching {
-        JSONObject(body)
-            .optJSONArray("choices")
-            ?.optJSONObject(0)
-            ?.optJSONObject("message")
-            ?.optString("content")
-            ?.trim()
-            .orEmpty()
+        val json = JSONObject(body)
+        json.optString("text")
+            .ifBlank { json.optJSONObject("data")?.optString("text").orEmpty() }
+            .ifBlank {
+                json.optJSONArray("choices")?.optJSONObject(0)
+                    ?.optJSONObject("message")?.optString("content").orEmpty()
+            }
+            .trim()
     }.getOrElse { throw IOException("Response is not valid JSON: $body") }
 
 /** Groq, Telnyx and ElevenLabs all speak OpenAI's /audio/transcriptions. */
@@ -90,13 +95,13 @@ class CloudflareTransport(
     private val model: String,
 ) : HttpASRTransport {
     override suspend fun transcribe(pcmWav: ByteArray): String {
-        val form = okhttp3.FormBody.Builder()
-            .add("audio", Base64.encodeToString(pcmWav, Base64.NO_WRAP))
-            .build()
+        // /ai/run accepts the raw audio bytes as the body (or a JSON array of ints) -
+        // form-urlencoded base64 is rejected.
         val req = Request.Builder()
             .url("https://api.cloudflare.com/client/v4/accounts/$accountId/ai/run/$model")
             .addHeader("Authorization", "Bearer $apiKey")
-            .post(form)
+            .addHeader("Content-Type", "audio/wav")
+            .post(pcmWav.toRequestBody(WAV))
             .build()
 
         return http.execute(req, "Cloudflare ASR") { body ->
@@ -164,12 +169,13 @@ class DeepgramTransport(
             append("&punctuate=true")
             if (language.isNotBlank()) append("&language=").append(language)
         }
-        val body = JSONObject().put("audio", Base64.encodeToString(pcmWav, Base64.NO_WRAP))
+        // /v1/listen takes the RAW audio bytes as the body with an audio Content-Type;
+        // there is no base64 JSON envelope (a JSON body gets a 400).
         val req = Request.Builder()
             .url("https://api.deepgram.com/v1/listen?$params")
             .addHeader("Authorization", "Token $apiKey")
-            .addHeader("Content-Type", "application/json")
-            .post(body.toString().toRequestBody(JSON))
+            .addHeader("Content-Type", "audio/wav")
+            .post(pcmWav.toRequestBody(WAV))
             .build()
 
         return http.execute(req, "Deepgram ASR") { resp ->
@@ -262,10 +268,11 @@ class GoogleCloudSttTransport(
     private val apiKey: String,
     private val language: String,
     private val model: String,
+    private val sampleRate: Int = 16000,
 ) : HttpASRTransport {
     override suspend fun transcribe(pcmWav: ByteArray): String {
         val encoding = JSONObject().put("encoding", "LINEAR16")
-            .put("sampleRateHertz", 16000)
+            .put("sampleRateHertz", sampleRate)
             .put("languageCode", language.ifBlank { "en-US" })
         if (model.isNotBlank()) encoding.put("model", model)
 
@@ -305,30 +312,29 @@ class AzureSpeechTransport(
     private val region: String,
     private val language: String,
     private val profanity: String,
+    private val sampleRate: Int = 16000,
 ) : HttpASRTransport {
     override suspend fun transcribe(pcmWav: ByteArray): String {
-        val definition = JSONObject()
-            .put("format", "detailed")
-            .put("profanity", profanity)
-            .put(
-                "localLanguages",
-                JSONArray().put(JSONObject().put("language", language.ifBlank { "en-US" }))
-            )
-
-        val body = JSONObject().put("audio", Base64.encodeToString(pcmWav, Base64.NO_WRAP))
-            .put("definition", definition)
+        // Short-audio REST: the body is the RAW audio bytes with an audio Content-Type;
+        // language/profanity travel as query params. A JSON envelope gets a 4xx.
+        val lang = language.ifBlank { "en-US" }
+        val url = "https://$region.stt.speech.microsoft.com" +
+            "/speech/recognition/conversation/cognitiveservices/v1" +
+            "?language=$lang&profanity=$profanity&format=detailed"
 
         val req = Request.Builder()
-            .url("https://$region.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1")
+            .url(url)
             .addHeader("Ocp-Apim-Subscription-Key", apiKey)
-            .addHeader("Content-Type", "application/json")
+            .addHeader("Content-Type", "audio/wav; codecs=audio/pcm; samplerate=$sampleRate")
             .addHeader("Accept", "application/json")
-            .post(body.toString().toRequestBody(JSON))
+            .post(pcmWav.toRequestBody(WAV))
             .build()
 
         return http.execute(req, "Azure Speech") { resp ->
-            val nBest = JSONObject(resp).optJSONArray("NBest") ?: JSONArray()
-            nBest.optJSONObject(0)?.optString("display")?.trim().orEmpty()
+            val json = JSONObject(resp)
+            json.optJSONArray("NBest")?.optJSONObject(0)?.optString("display")?.trim()
+                ?.ifEmpty { json.optString("DisplayText").trim() }
+                ?: json.optString("DisplayText").trim()
         }
     }
 }
@@ -375,6 +381,7 @@ class SonioxTransport(
     private val apiKey: String,
     private val baseUrl: String,
     private val language: String,
+    private val model: String = "stt-async-preview",
 ) : HttpASRTransport {
     override suspend fun transcribe(pcmWav: ByteArray): String {
         val root = baseUrl.trimEnd('/')
@@ -389,7 +396,8 @@ class SonioxTransport(
         }
         if (fileId.isBlank()) throw IOException("Soniox upload returned no file id")
 
-        val create = JSONObject().put("file_id", fileId).apply {
+        // model is required; language_hints optional
+        val create = JSONObject().put("file_id", fileId).put("model", model).apply {
             if (language.isNotBlank()) put("language_hints", JSONArray().put(language))
         }
         val createReq = Request.Builder()
@@ -408,16 +416,25 @@ class SonioxTransport(
                 .addHeader("Authorization", "Bearer $apiKey")
                 .get()
                 .build()
-            val text = http.execute(pollReq, "Soniox poll") { body ->
+            val (status, error) = http.execute(pollReq, "Soniox poll") { body ->
                 val json = JSONObject(body)
-                when (json.optString("status")) {
-                    "completed" -> json.optString("text").trim()
-                    "error" -> throw IOException("Soniox error: ${json.optString("error_message")}")
-                    else -> null
-                }
+                json.optString("status") to json.optString("error_message")
             }
-            if (text != null) return text
-            delay(SONIOX_POLL_MS * (attempt + 1))
+            when (status) {
+                "completed" -> {
+                    // The job object carries no text; the transcript is its own call.
+                    val textReq = Request.Builder()
+                        .url("$root/v1/transcriptions/$id/transcript")
+                        .addHeader("Authorization", "Bearer $apiKey")
+                        .get()
+                        .build()
+                    return http.execute(textReq, "Soniox text") { body ->
+                        JSONObject(body).optString("text").trim()
+                    }
+                }
+                "error" -> throw IOException("Soniox error: $error")
+                else -> delay(SONIOX_POLL_MS * (attempt + 1))
+            }
         }
         throw IOException("Soniox transcription timed out")
     }
@@ -470,7 +487,8 @@ class RevAiTransport(
             when (status) {
                 "transcribed" -> {
                     val textReq = Request.Builder()
-                        .url("$root/v1/transcriptions/$id?source=transcript")
+                        // Documented plain-text endpoint (text/plain)
+                        .url("$root/v1/transcriptions/$id/transcript")
                         .addHeader("Authorization", "Bearer $apiKey")
                         .get()
                         .build()
@@ -538,26 +556,22 @@ class SpeechmaticsTransport(
                 .addHeader("Authorization", "Bearer $apiKey")
                 .get()
                 .build()
-            val text = http.execute(pollReq, "Speechmatics poll") { json ->
-                val obj = JSONObject(json)
-                when (obj.optString("status")) {
-                    "done" -> {
-                        val results = obj.optJSONArray("results") ?: JSONArray()
-                        val sb = StringBuilder()
-                        for (i in 0 until results.length()) {
-                            val alts = results.optJSONObject(i)?.optJSONArray("alternatives")
-                            val content = alts?.optJSONObject(0)?.optString("content").orEmpty()
-                            if (sb.isNotEmpty() && content.isNotEmpty()) sb.append(' ')
-                            sb.append(content)
-                        }
-                        sb.toString().trim()
-                    }
-                    "failed" -> throw IOException("Speechmatics job $id failed")
-                    else -> null
-                }
+            val status = http.execute(pollReq, "Speechmatics poll") { json ->
+                JSONObject(json).optJSONObject("job").optString("status")
             }
-            if (text != null) return text
-            delay(SPEECHMATICS_POLL_MS * (attempt + 1))
+            when (status) {
+                "done" -> {
+                    // The job endpoint returns metadata only; the transcript is its own call.
+                    val textReq = Request.Builder()
+                        .url("$root/v2/jobs/$id/transcript?format=txt")
+                        .addHeader("Authorization", "Bearer $apiKey")
+                        .get()
+                        .build()
+                    return http.execute(textReq, "Speechmatics text") { it.trim() }
+                }
+                "rejected", "expired", "deleted" -> throw IOException("Speechmatics job $id: $status")
+                else -> delay(SPEECHMATICS_POLL_MS * (attempt + 1))
+            }
         }
         throw IOException("Speechmatics transcription timed out")
     }
@@ -600,7 +614,8 @@ class GladiaTransport(
         val create = JSONObject().put("audio_url", audioUrl).apply {
             if (language.isNotBlank()) {
                 put("detect_language", false)
-                put("language", language)
+                // v2 wants language_config.languages (an array), not a "language" string
+                put("language_config", JSONObject().put("languages", JSONArray().put(language)))
             }
         }
         val createReq = Request.Builder()
@@ -622,8 +637,10 @@ class GladiaTransport(
             val text = http.execute(pollReq, "Gladia poll") { body ->
                 val json = JSONObject(body)
                 when (json.optString("status")) {
-                    "done" -> json.optString("transcription")
-                        .ifBlank { json.optString("text") }
+                    "done" -> json.optJSONObject("result")
+                        ?.optJSONObject("transcription")
+                        ?.optString("full_transcript")
+                        .orEmpty()
                         .trim()
                     "error" -> throw IOException("Gladia error: ${json.optString("error_message")}")
                     else -> null
