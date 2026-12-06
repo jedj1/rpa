@@ -441,15 +441,15 @@ fun ChatInput(
 
                                 if (cleanLayout) moreButton()
 
-                                // One slot, two faces: the send arrow while there is something to send, the
-                                // microphone when the draft is empty and speech input is available. While
-                                // recording the microphone stays (the transcript itself would otherwise
-                                // flip the slot to "send" and strand the recording).
-                                val voiceAvailable =
-                                    !voiceState.isActive && (asrState.isAvailable || asrState.isRecording)
-                                when {
-                                    asrState.isRecording -> AsrButton(state = asrState, onClick = onAsrClick)
+                                // Dedicated speech-to-text (dictation) button: writes the
+                                // transcript into the draft. It keeps its own slot so the
+                                // send arrow never has to become a microphone. Hidden while
+                                // a voice-mode (STT+TTS) session owns the audio focus.
+                                if (!voiceState.isActive && (asrState.isAvailable || asrState.isRecording)) {
+                                    AsrButton(state = asrState, onClick = onAsrClick)
+                                }
 
+                                when {
                                     loading && state.isEmpty() -> SendButton(
                                         loading = true,
                                         empty = true,
@@ -463,8 +463,6 @@ fun ChatInput(
                                         onClick = { sendMessage() },
                                         onLongClick = { sendMessageWithoutAnswer() },
                                     )
-
-                                    voiceAvailable -> AsrButton(state = asrState, onClick = onAsrClick)
 
                                     else -> SendButton(
                                         loading = false,
