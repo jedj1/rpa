@@ -2983,6 +2983,7 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="chat_page_voice_paused">Paused</string>
   <string name="chat_page_voice_retry">Retry</string>
   <string name="chat_page_voice_end">End</string>
+  <string name="chat_page_voice_muted">Muted</string>
   <string name="chat_page_voice_configure_asr">Configure ASR in speech settings first</string>
   <string name="chat_page_voice_unsupported_asr">This ASR provider does not support server-side speech endpointing. Use OpenAI Realtime, DashScope, or Volcengine.</string>
   <string name="chat_page_voice_select_model">Select a chat model first</string>

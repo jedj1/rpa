@@ -31,6 +31,8 @@ data class VoiceSessionState(
     val transcript: String = "",
     val error: String? = null,
     val pendingReplies: Int = 0,
+    val lastReply: String? = null,
+    val muted: Boolean = false,
 ) {
     val isActive: Boolean get() = phase != VoicePhase.Off && phase != VoicePhase.Error
 }
@@ -113,6 +115,14 @@ class VoiceSessionController(
                     delay(300) // Let the loudspeaker's tail decay before opening the microphone.
                     continue
                 }
+                if (mutableState.value.muted) {
+                    // Muted: keep the mic closed. TTS may keep finishing its sentence.
+                    capture?.cancelAndJoin()
+                    capture = null
+                    asr = null
+                    delay(200)
+                    continue
+                }
                 if (capture == null) {
                     mutableState.update { it.copy(phase = VoicePhase.Connecting, transcript = "") }
                     val recorder = createAsr()
@@ -138,7 +148,9 @@ class VoiceSessionController(
                         }
                     }
                     is Event.Reply -> {
-                        mutableState.update { it.copy(pendingReplies = (it.pendingReplies - 1).coerceAtLeast(0)) }
+                        mutableState.update {
+                            it.copy(pendingReplies = (it.pendingReplies - 1).coerceAtLeast(0), lastReply = event.text ?: it.lastReply)
+                        }
                         event.text?.takeIf { speak != null && it.isNotBlank() }?.let { replies.addLast(it) }
                     }
                     is Event.Failed -> throw event.error
@@ -186,5 +198,10 @@ class VoiceSessionController(
     fun stop() {
         job?.cancel()
         mutableState.value = VoiceSessionState()
+    }
+
+    /** Mute closes the microphone but keeps the session (and the model replies) alive. */
+    fun setMuted(muted: Boolean) {
+        mutableState.update { it.copy(muted = muted) }
     }
 }

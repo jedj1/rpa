@@ -1,0 +1,254 @@
+package me.rerere.rikkahub.ui.components.ai
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.hugeicons.stroke.Mic01
+import me.rerere.hugeicons.stroke.Voice
+import me.rerere.rikkahub.R
+import me.rerere.rikkahub.ui.pages.chat.VoicePhase
+import me.rerere.rikkahub.ui.pages.chat.VoiceSessionState
+
+/**
+ * ChatGPT-style full-screen voice conversation: dark scrim, breathing orb with ripple rings,
+ * live transcript, the model's reply while it is being spoken, and End + Mute controls.
+ */
+@Composable
+internal fun VoiceConversationOverlay(
+    state: VoiceSessionState,
+    onEnd: () -> Unit,
+    onToggleMute: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.94f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
+        ) {
+            VoiceOrb(phase = state.phase, modifier = Modifier.size(180.dp))
+
+            Text(
+                text = if (state.muted) stringResource(R.string.chat_page_voice_muted) else phaseLabel(state.phase),
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.65f),
+            )
+
+            if (state.transcript.isNotBlank()) {
+                Text(
+                    text = state.transcript,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            val reply = state.lastReply
+            if (reply != null && (state.phase == VoicePhase.Speaking || state.phase == VoicePhase.Listening)) {
+                Text(
+                    text = reply,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(36.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                Surface(
+                    onClick = onToggleMute,
+                    shape = CircleShape,
+                    color = if (state.muted) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.14f),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp)) {
+                        Icon(
+                            imageVector = HugeIcons.Mic01,
+                            contentDescription = stringResource(R.string.chat_page_voice_muted),
+                            tint = if (state.muted) MaterialTheme.colorScheme.error else Color.White,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                Surface(
+                    onClick = onEnd,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.error,
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(68.dp)) {
+                        Icon(
+                            imageVector = HugeIcons.Cancel01,
+                            contentDescription = stringResource(R.string.chat_page_voice_end),
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Entry button for the voice conversation. Idle it breathes softly; while a session is live it
+ * grows into a colored orb with expanding ripple rings.
+ */
+@Composable
+internal fun VoiceModeButton(
+    isActive: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val transition = rememberInfiniteTransition(label = "voice_mode_button")
+    val breathe by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.1f,
+        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "breathe",
+    )
+    Box(contentAlignment = Alignment.Center, modifier = modifier.size(36.dp)) {
+        if (isActive) {
+            repeat(2) { ring ->
+                val ripple by transition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        tween(1600, delayMillis = ring * 800, easing = LinearEasing),
+                    ),
+                    label = "ripple_$ring",
+                )
+                Box(
+                    modifier = Modifier
+                        .size(lerp(20.dp, 40.dp, ripple))
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = (1f - ripple) * 0.3f)),
+                )
+            }
+        }
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            tonalElevation = if (isActive) 2.dp else 0.dp,
+            color = if (isActive) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    imageVector = HugeIcons.Voice,
+                    contentDescription = stringResource(R.string.chat_page_voice_title),
+                    tint = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer else LocalContentColor.current,
+                    modifier = Modifier.size(if (isActive) 18.dp else 18.dp * breathe),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceOrb(phase: VoicePhase, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "voice_orb")
+    val pulse by transition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            tween(
+                durationMillis = if (phase == VoicePhase.Speaking) 700 else 1400,
+                easing = FastOutSlowInEasing,
+            ),
+            RepeatMode.Reverse,
+        ),
+        label = "orb_pulse",
+    )
+    val rippleActive = phase == VoicePhase.Listening || phase == VoicePhase.Speaking
+    val color = when (phase) {
+        VoicePhase.Connecting -> MaterialTheme.colorScheme.outline
+        VoicePhase.Transcribing -> MaterialTheme.colorScheme.tertiary
+        VoicePhase.Speaking -> MaterialTheme.colorScheme.secondary
+        VoicePhase.Error -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        if (rippleActive) {
+            repeat(3) { ring ->
+                val ripple by transition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        tween(2000, delayMillis = ring * 650, easing = LinearEasing),
+                    ),
+                    label = "orb_ripple_$ring",
+                )
+                Box(
+                    modifier = Modifier
+                        .size(lerp(96.dp, 180.dp, ripple))
+                        .clip(CircleShape)
+                        .background(color.copy(alpha = (1f - ripple) * 0.18f)),
+                )
+            }
+        }
+        Surface(
+            shape = CircleShape,
+            color = color.copy(alpha = 0.22f),
+            modifier = Modifier.size(130.dp * pulse),
+        ) {}
+        Surface(shape = CircleShape, color = color, modifier = Modifier.size(92.dp * pulse)) {}
+        Icon(
+            imageVector = HugeIcons.Voice,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(34.dp),
+        )
+    }
+}
+
+@Composable
+private fun phaseLabel(phase: VoicePhase): String = when (phase) {
+    VoicePhase.Off -> ""
+    VoicePhase.Connecting -> stringResource(R.string.chat_page_voice_connecting)
+    VoicePhase.Listening -> stringResource(R.string.chat_page_voice_listening)
+    VoicePhase.Transcribing -> stringResource(R.string.chat_page_voice_transcribing)
+    VoicePhase.Speaking -> stringResource(R.string.chat_page_voice_speaking)
+    VoicePhase.Error -> stringResource(R.string.chat_page_voice_paused)
+}

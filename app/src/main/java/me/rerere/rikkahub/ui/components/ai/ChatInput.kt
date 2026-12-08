@@ -441,22 +441,17 @@ fun ChatInput(
 
                                 if (cleanLayout) moreButton()
 
-                                // Dedicated dictation microphone, beside the send arrow. It only
-                                // shows while the draft already has text - that is exactly when
-                                // the two-faced slot below has become an arrow, so the user can
-                                // still tap-to-talk instead of typing. Idle face only: while a
-                                // recording is live the slot below carries the active state.
-                                if (!voiceState.isActive && !asrState.isRecording &&
-                                    asrState.isAvailable && !state.isEmpty()
-                                ) {
+                                // Dedicated dictation microphone, always visible: tap to talk,
+                                // the transcript lands in the draft. The two-faced slot next to
+                                // it is the voice-conversation entry (or the send arrow).
+                                if (!voiceState.isActive && (asrState.isAvailable || asrState.isRecording)) {
                                     AsrButton(state = asrState, onClick = onAsrClick)
                                 }
 
-                                // Original two-faced slot, restored: the send arrow while there is
-                                // something to send, the microphone when the draft is empty and
-                                // speech input is available. While recording the microphone stays
-                                // (the transcript itself would otherwise flip the slot to "send"
-                                // and strand the recording).
+                                // Two-faced slot: the voice-conversation entry while the draft is
+                                // empty, the send arrow once there is something to send. While a
+                                // dictation recording is live the microphone stays (the transcript
+                                // itself would otherwise flip the slot to "send" and strand it).
                                 val voiceAvailable =
                                     !voiceState.isActive && (asrState.isAvailable || asrState.isRecording)
                                 when {
@@ -476,7 +471,8 @@ fun ChatInput(
                                         onLongClick = { sendMessageWithoutAnswer() },
                                     )
 
-                                    voiceAvailable -> AsrButton(state = asrState, onClick = onAsrClick)
+                                    voiceAvailable && onStartVoiceMode != null ->
+                                        VoiceModeButton(isActive = false, onClick = onStartVoiceMode)
 
                                     else -> SendButton(
                                         loading = false,

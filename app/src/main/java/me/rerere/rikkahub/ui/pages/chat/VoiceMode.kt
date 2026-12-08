@@ -19,13 +19,16 @@ import kotlinx.coroutines.flow.first
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.asr.ASRController
 import me.rerere.asr.ASRProviderSetting
+import me.rerere.asr.LocalVadASRController
 import me.rerere.asr.providers.DashScopeASRController
 import me.rerere.asr.providers.VolcengineASRController
 import me.rerere.asr.providers.OpenAIRealtimeASRController
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.getSelectedASRProvider
 import me.rerere.rikkahub.data.datastore.getSelectedTTSProvider
+import me.rerere.rikkahub.ui.components.ai.VoiceConversationOverlay
 import me.rerere.rikkahub.ui.components.ui.permission.PermissionManager
+import me.rerere.rikkahub.ui.hooks.createController
 import me.rerere.rikkahub.ui.components.ui.permission.PermissionRecordAudio
 import me.rerere.rikkahub.ui.components.ui.permission.rememberPermissionState
 import me.rerere.rikkahub.ui.context.LocalASRState
@@ -66,7 +69,6 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
     val start: () -> Unit = {
         val blocked = when {
             provider == null -> context.getString(R.string.chat_page_voice_configure_asr)
-            !provider.supportsServerVadVoiceMode -> context.getString(R.string.chat_page_voice_unsupported_asr)
             vm.currentChatModel.value == null -> context.getString(R.string.chat_page_voice_select_model)
             asr.state.value.isRecording -> context.getString(R.string.chat_page_voice_finish_dictation)
             vm.messageQueue.value.paused && vm.messageQueue.value.messages.isNotEmpty() ->
@@ -114,6 +116,12 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
             view.keepScreenOn = true
             onDispose { view.keepScreenOn = previous }
         }
+        // Full-screen conversation UI (ChatGPT-style): orb, live transcript, reply, End + Mute.
+        VoiceConversationOverlay(
+            state = state,
+            onEnd = { voice.stop() },
+            onToggleMute = { voice.setMuted(!state.muted) },
+        )
     }
     return start
 }
@@ -132,7 +140,13 @@ private fun createVoiceAsr(context: Context, client: OkHttpClient, provider: ASR
             check(provider.apiKey.isNotBlank()) { context.getString(R.string.chat_page_voice_configure_key) }
             VolcengineASRController(context, client, provider)
         }
-        else -> error(context.getString(R.string.chat_page_voice_no_endpointing))
+        else -> {
+            // REST providers have no server endpointing: LocalVadASRController supplies
+            // client-side end-of-speech, so every configured provider can drive the session.
+            val base = createController(context, client, provider)
+                ?: error(context.getString(R.string.chat_page_voice_configure_asr))
+            LocalVadASRController(base)
+        }
     }
     val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)

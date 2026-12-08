@@ -97,7 +97,7 @@ private class CustomAsrStateImpl(
 
     fun updateProvider(provider: ASRProviderSetting?) {
         controller?.dispose()
-        controller = provider?.let { createController(it) }
+        controller = provider?.let { createController(context, httpClient, it) }
         if (controller == null) {
             idleState.value = ASRState()
         }
@@ -120,197 +120,203 @@ private class CustomAsrStateImpl(
         controller = null
         audioManager.abandonAudioFocusRequest(audioFocusRequest)
     }
+}
 
-    private fun createController(provider: ASRProviderSetting): ASRController? {
-        return when (provider) {
-            is ASRProviderSetting.OpenAIRealtime -> {
-                if (provider.apiKey.isBlank()) return null
-                OpenAIRealtimeASRController(context, httpClient, provider)
+internal fun createController(
+    context: Context,
+    httpClient: OkHttpClient,
+    provider: ASRProviderSetting,
+): ASRController? {
+    return when (provider) {
+        is ASRProviderSetting.OpenAIRealtime -> {
+            if (provider.apiKey.isBlank()) return null
+            OpenAIRealtimeASRController(context, httpClient, provider)
+        }
+
+        is ASRProviderSetting.DashScope -> {
+            if (provider.apiKey.isBlank()) return null
+            DashScopeASRController(context, httpClient, provider)
+        }
+
+        is ASRProviderSetting.Volcengine -> {
+            if (provider.apiKey.isBlank()) return null
+            VolcengineASRController(context, httpClient, provider)
+        }
+
+        is ASRProviderSetting.MiMo -> {
+            if (provider.apiKey.isBlank()) return null
+            MiMoASRController(context, httpClient, provider)
+        }
+
+        is ASRProviderSetting.Step -> {
+            if (provider.apiKey.isBlank()) return null
+            StepASRController(context, httpClient, provider)
+        }
+
+        is ASRProviderSetting.DashScopeStreaming -> {
+            if (provider.apiKey.isBlank()) return null
+            DashScopeStreamingASRController(context, httpClient, provider)
+        }
+
+        // ── Non-streaming HTTP providers ─────────────────────────────────────
+        // These share HttpASRController (capture + segmentation + accumulation);
+        // only the wire format differs, so each branch just builds its transport.
+        is ASRProviderSetting.SystemSTT -> {
+            // No credentials: availability is decided by the system engine.
+            if (!SpeechRecognizer.isRecognitionAvailable(context)) return null
+            SystemSTTController(context, provider)
+        }
+
+        is ASRProviderSetting.Cloudflare -> {
+            if (provider.apiKey.isBlank() || provider.accountId.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "CloudflareASR") {
+                CloudflareTransport(httpClient, provider.apiKey, provider.accountId, provider.model)
             }
+        }
 
-            is ASRProviderSetting.DashScope -> {
-                if (provider.apiKey.isBlank()) return null
-                DashScopeASRController(context, httpClient, provider)
+        is ASRProviderSetting.SixtyDb -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "60dbASR") {
+                SixtyDbTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
             }
+        }
 
-            is ASRProviderSetting.Volcengine -> {
-                if (provider.apiKey.isBlank()) return null
-                VolcengineASRController(context, httpClient, provider)
+        is ASRProviderSetting.Groq -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "GroqASR") {
+                OpenAiCompatibleTransport(
+                    http = httpClient,
+                    tag = "GroqASR",
+                    apiKey = provider.apiKey,
+                    url = "${provider.baseUrl.trimEnd('/')}/audio/transcriptions",
+                    model = provider.model,
+                    language = provider.language,
+                )
             }
+        }
 
-            is ASRProviderSetting.MiMo -> {
-                if (provider.apiKey.isBlank()) return null
-                MiMoASRController(context, httpClient, provider)
+        is ASRProviderSetting.Deepgram -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "DeepgramASR") {
+                DeepgramTransport(httpClient, provider.apiKey, provider.model, provider.language)
             }
+        }
 
-            is ASRProviderSetting.Step -> {
-                if (provider.apiKey.isBlank()) return null
-                StepASRController(context, httpClient, provider)
+        is ASRProviderSetting.AssemblyAi -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "AssemblyAiASR") {
+                AssemblyAiTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
             }
+        }
 
-            is ASRProviderSetting.DashScopeStreaming -> {
-                if (provider.apiKey.isBlank()) return null
-                DashScopeStreamingASRController(context, httpClient, provider)
+        is ASRProviderSetting.Gladia -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "GladiaASR") {
+                GladiaTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
             }
+        }
 
-            // ── Non-streaming HTTP providers ─────────────────────────────────────
-            // These share HttpASRController (capture + segmentation + accumulation);
-            // only the wire format differs, so each branch just builds its transport.
-            is ASRProviderSetting.SystemSTT -> {
-                // No credentials: availability is decided by the system engine.
-                if (!SpeechRecognizer.isRecognitionAvailable(context)) return null
-                SystemSTTController(context, provider)
+        is ASRProviderSetting.Speechmatics -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "SpeechmaticsASR") {
+                SpeechmaticsTransport(
+                    http = httpClient,
+                    apiKey = provider.apiKey,
+                    baseUrl = provider.baseUrl,
+                    language = provider.language,
+                    operatingPoint = provider.operatingPoint,
+                )
             }
+        }
 
-            is ASRProviderSetting.Cloudflare -> {
-                if (provider.apiKey.isBlank() || provider.accountId.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "CloudflareASR") {
-                    CloudflareTransport(httpClient, provider.apiKey, provider.accountId, provider.model)
-                }
+        is ASRProviderSetting.Soniox -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "SonioxASR") {
+                SonioxTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
             }
+        }
 
-            is ASRProviderSetting.SixtyDb -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "60dbASR") {
-                    SixtyDbTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
-                }
+        is ASRProviderSetting.RevAi -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "RevAiASR") {
+                RevAiTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
             }
+        }
 
-            is ASRProviderSetting.Groq -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "GroqASR") {
-                    OpenAiCompatibleTransport(
-                        http = httpClient,
-                        tag = "GroqASR",
-                        apiKey = provider.apiKey,
-                        url = "${provider.baseUrl.trimEnd('/')}/audio/transcriptions",
-                        model = provider.model,
-                        language = provider.language,
-                    )
-                }
+        is ASRProviderSetting.Telnyx -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "TelnyxASR") {
+                OpenAiCompatibleTransport(
+                    http = httpClient,
+                    tag = "TelnyxASR",
+                    apiKey = provider.apiKey,
+                    url = "${provider.baseUrl.trimEnd('/')}/v2/ai/audio/transcriptions",
+                    model = provider.model,
+                    language = provider.language,
+                )
             }
+        }
 
-            is ASRProviderSetting.Deepgram -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "DeepgramASR") {
-                    DeepgramTransport(httpClient, provider.apiKey, provider.model, provider.language)
-                }
+        is ASRProviderSetting.GoogleCloudStt -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "GoogleSttASR") {
+                GoogleCloudSttTransport(
+                    http = httpClient,
+                    apiKey = provider.apiKey,
+                    language = provider.language,
+                    model = provider.model,
+                    sampleRate = provider.sampleRate,
+                )
             }
+        }
 
-            is ASRProviderSetting.AssemblyAi -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "AssemblyAiASR") {
-                    AssemblyAiTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
-                }
+        is ASRProviderSetting.AzureSpeech -> {
+            if (provider.apiKey.isBlank() || provider.region.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "AzureSpeechASR") {
+                AzureSpeechTransport(
+                    http = httpClient,
+                    apiKey = provider.apiKey,
+                    region = provider.region,
+                    language = provider.language,
+                    profanity = provider.profanity,
+                    sampleRate = provider.sampleRate,
+                )
             }
+        }
 
-            is ASRProviderSetting.Gladia -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "GladiaASR") {
-                    GladiaTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
-                }
-            }
-
-            is ASRProviderSetting.Speechmatics -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "SpeechmaticsASR") {
-                    SpeechmaticsTransport(
-                        http = httpClient,
-                        apiKey = provider.apiKey,
-                        baseUrl = provider.baseUrl,
-                        language = provider.language,
-                        operatingPoint = provider.operatingPoint,
-                    )
-                }
-            }
-
-            is ASRProviderSetting.Soniox -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "SonioxASR") {
-                    SonioxTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
-                }
-            }
-
-            is ASRProviderSetting.RevAi -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "RevAiASR") {
-                    RevAiTransport(httpClient, provider.apiKey, provider.baseUrl, provider.language)
-                }
-            }
-
-            is ASRProviderSetting.Telnyx -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "TelnyxASR") {
-                    OpenAiCompatibleTransport(
-                        http = httpClient,
-                        tag = "TelnyxASR",
-                        apiKey = provider.apiKey,
-                        url = "${provider.baseUrl.trimEnd('/')}/v2/ai/audio/transcriptions",
-                        model = provider.model,
-                        language = provider.language,
-                    )
-                }
-            }
-
-            is ASRProviderSetting.GoogleCloudStt -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "GoogleSttASR") {
-                    GoogleCloudSttTransport(
-                        http = httpClient,
-                        apiKey = provider.apiKey,
-                        language = provider.language,
-                        model = provider.model,
-                        sampleRate = provider.sampleRate,
-                    )
-                }
-            }
-
-            is ASRProviderSetting.AzureSpeech -> {
-                if (provider.apiKey.isBlank() || provider.region.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "AzureSpeechASR") {
-                    AzureSpeechTransport(
-                        http = httpClient,
-                        apiKey = provider.apiKey,
-                        region = provider.region,
-                        language = provider.language,
-                        profanity = provider.profanity,
-                        sampleRate = provider.sampleRate,
-                    )
-                }
-            }
-
-            is ASRProviderSetting.ElevenLabsAsr -> {
-                if (provider.apiKey.isBlank()) return null
-                httpController(provider.sampleRate, provider.segmentDurationSec, "ElevenLabsASR") {
-                    ElevenLabsTransport(
-                        http = httpClient,
-                        apiKey = provider.apiKey,
-                        model = provider.model,
-                        language = provider.language,
-                    )
-                }
+        is ASRProviderSetting.ElevenLabsAsr -> {
+            if (provider.apiKey.isBlank()) return null
+            httpController(context, httpClient, provider.sampleRate, provider.segmentDurationSec, "ElevenLabsASR") {
+                ElevenLabsTransport(
+                    http = httpClient,
+                    apiKey = provider.apiKey,
+                    model = provider.model,
+                    language = provider.language,
+                )
             }
         }
     }
-
-    /**
-     * Builds the shared segmented-HTTP controller.
-     *
-     * [transport] is a lambda so the transport is only constructed once the provider has
-     * passed its credential check, matching the early-return style of the branches above.
-     */
-    private fun httpController(
-        sampleRate: Int,
-        segmentDurationSec: Int,
-        tag: String,
-        transport: () -> HttpASRTransport,
-    ): ASRController = HttpASRController(
-        context = context,
-        httpClient = httpClient,
-        sampleRate = sampleRate,
-        segmentDurationSec = segmentDurationSec,
-        maxSegmentBytes = HttpASRController.DEFAULT_MAX_SEGMENT_BYTES,
-        tag = tag,
-        transport = transport(),
-    )
 }
+
+/**
+ * Builds the shared segmented-HTTP controller.
+ *
+ * [transport] is a lambda so the transport is only constructed once the provider has
+ * passed its credential check, matching the early-return style of the branches above.
+ */
+private fun httpController(
+    context: Context,
+    httpClient: OkHttpClient,
+    sampleRate: Int,
+    segmentDurationSec: Int,
+    tag: String,
+    transport: () -> HttpASRTransport,
+): ASRController = HttpASRController(
+    context = context,
+    httpClient = httpClient,
+    sampleRate = sampleRate,
+    segmentDurationSec = segmentDurationSec,
+    maxSegmentBytes = HttpASRController.DEFAULT_MAX_SEGMENT_BYTES,
+    tag = tag,
+    transport = transport(),
+)
