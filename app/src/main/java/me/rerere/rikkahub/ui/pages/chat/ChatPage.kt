@@ -107,6 +107,7 @@ import me.rerere.rikkahub.service.ChatError
 import me.rerere.rikkahub.ui.components.ai.ChatAttachmentPickerActions
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.ui.components.ai.ChatInput
+import me.rerere.rikkahub.ui.components.ai.VoiceConversationOverlay
 import me.rerere.rikkahub.ui.components.ai.FilesPicker
 import me.rerere.rikkahub.ui.components.ai.SearchMode
 import me.rerere.rikkahub.ui.components.ai.completion.WorkspaceCompletionProvider
@@ -345,6 +346,17 @@ fun ChatPage(id: Uuid, text: String?, files: List<Uri>, nodeId: Uuid? = null) {
                 scope.launch { drawerState.close() }
             }
         }
+    }
+
+    // Full-screen voice conversation UI. Emitted after the drawer tree so it draws on top of
+    // everything (the old in-starter emission landed underneath the drawers).
+    val voiceSessionState by vm.voiceSession.state.collectAsStateWithLifecycle()
+    if (voiceSessionState.isActive) {
+        VoiceConversationOverlay(
+            state = voiceSessionState,
+            onEnd = { vm.voiceSession.stop() },
+            onToggleMute = { vm.voiceSession.setMuted(!voiceSessionState.muted) },
+        )
     }
 }
 

@@ -116,12 +116,6 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
             view.keepScreenOn = true
             onDispose { view.keepScreenOn = previous }
         }
-        // Full-screen conversation UI (ChatGPT-style): orb, live transcript, reply, End + Mute.
-        VoiceConversationOverlay(
-            state = state,
-            onEnd = { voice.stop() },
-            onToggleMute = { voice.setMuted(!state.muted) },
-        )
     }
     return start
 }
