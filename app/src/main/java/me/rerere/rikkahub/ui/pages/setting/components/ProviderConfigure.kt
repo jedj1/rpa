@@ -54,6 +54,7 @@ import androidx.compose.material3.HorizontalDivider
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.OpenRouterRouting
 import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Delete01
 import me.rerere.hugeicons.stroke.Edit01
@@ -309,6 +310,52 @@ private val OFFICIAL_PROVIDER_HOSTS = setOf(
     CLAUDE_OFFICIAL_HOST
 )
 
+/**
+ * API key editor shared by the OpenAI / Claude / Google configure forms.
+ *
+ * The stored value stays the single [ProviderSetting.apiKey] string: extra keys are
+ * separated by newlines/commas and rotated by KeyRoulette (LRU) on every request, and
+ * rate-limited / quota-exhausted requests retry on the next key (GenerationLoop). The
+ * + button appends a new line so the next paste starts a fresh entry.
+ */
+@Composable
+private fun ApiKeyFieldWithRotation(
+    apiKey: String,
+    onApiKeyChange: (String) -> Unit,
+) {
+    val keyCount = apiKey.split("[\\s,]+".toRegex()).count { it.isNotBlank() }
+    var keyVisible by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = apiKey,
+        onValueChange = onApiKeyChange,
+        label = { Text(stringResource(R.string.setting_provider_page_api_key)) },
+        modifier = Modifier.fillMaxWidth(),
+        maxLines = 5,
+        visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+        supportingText = {
+            Text(
+                if (keyCount > 1) {
+                    stringResource(R.string.setting_provider_page_api_key_rotation_active, keyCount)
+                } else {
+                    stringResource(R.string.setting_provider_page_api_key_rotation_hint)
+                }
+            )
+        },
+        trailingIcon = {
+            Row {
+                IconButton(onClick = {
+                    onApiKeyChange(if (apiKey.isBlank()) "" else apiKey.trimEnd() + "\n")
+                }) {
+                    Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.setting_provider_page_api_key_add))
+                }
+                IconButton(onClick = { keyVisible = !keyVisible }) {
+                    Icon(if (keyVisible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = stringResource(if (keyVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password))
+                }
+            }
+        },
+    )
+}
+
 @Composable
 private fun ProviderConfigureOpenAI(
     provider: ProviderSetting.OpenAI,
@@ -325,19 +372,9 @@ private fun ProviderConfigureOpenAI(
         modifier = Modifier.fillMaxWidth(),
     )
 
-    var keyVisible by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = provider.apiKey,
-        onValueChange = { onEdit(provider.copy(apiKey = it.trim())) },
-        label = { Text(stringResource(R.string.setting_provider_page_api_key)) },
-        modifier = Modifier.fillMaxWidth(),
-        maxLines = 3,
-        visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = {
-            IconButton(onClick = { keyVisible = !keyVisible }) {
-                Icon(if (keyVisible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = stringResource(if (keyVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password))
-            }
-        },
+    ApiKeyFieldWithRotation(
+        apiKey = provider.apiKey,
+        onApiKeyChange = { onEdit(provider.copy(apiKey = it.trim())) },
     )
 
     OutlinedTextField(
@@ -597,19 +634,9 @@ private fun ProviderConfigureClaude(
         maxLines = 3,
     )
 
-    var keyVisible by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = provider.apiKey,
-        onValueChange = { onEdit(provider.copy(apiKey = it.trim())) },
-        label = { Text(stringResource(R.string.setting_provider_page_api_key)) },
-        modifier = Modifier.fillMaxWidth(),
-        maxLines = 3,
-        visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = {
-            IconButton(onClick = { keyVisible = !keyVisible }) {
-                Icon(if (keyVisible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = stringResource(if (keyVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password))
-            }
-        },
+    ApiKeyFieldWithRotation(
+        apiKey = provider.apiKey,
+        onApiKeyChange = { onEdit(provider.copy(apiKey = it.trim())) },
     )
 
     OutlinedTextField(
@@ -709,19 +736,9 @@ private fun ProviderConfigureGoogle(
     )
 
     if (!(provider.vertexAI && provider.useServiceAccount)) {
-        var keyVisible by remember { mutableStateOf(false) }
-        OutlinedTextField(
-            value = provider.apiKey,
-            onValueChange = { onEdit(provider.copy(apiKey = it.trim())) },
-            label = { Text(stringResource(R.string.setting_provider_page_api_key)) },
-            modifier = Modifier.fillMaxWidth(),
-            maxLines = 3,
-            visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = {
-                IconButton(onClick = { keyVisible = !keyVisible }) {
-                    Icon(if (keyVisible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = stringResource(if (keyVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password))
-                }
-            },
+        ApiKeyFieldWithRotation(
+            apiKey = provider.apiKey,
+            onApiKeyChange = { onEdit(provider.copy(apiKey = it.trim())) },
         )
     }
 

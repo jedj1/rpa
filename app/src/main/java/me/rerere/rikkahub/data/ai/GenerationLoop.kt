@@ -147,6 +147,7 @@ internal fun shouldRetryGenerationStreamFailure(
     retryAttempt: Long,
     maxRetries: Int,
     receivedMeaningfulOutput: Boolean,
+    spareApiKeys: Boolean = false,
 ): Boolean {
     if (receivedMeaningfulOutput || retryAttempt >= maxRetries.coerceAtLeast(0).toLong()) {
         return false
@@ -158,7 +159,11 @@ internal fun shouldRetryGenerationStreamFailure(
         return false
     }
     if (isQuotaExhaustedFailure(failure)) {
-        return false
+        // A quota-blocked key is a per-key dead end, not a provider dead end: with more than
+        // one key configured, retrying rotates to the next key (KeyRoulette is LRU, so the
+        // just-failed key is always skipped). Without a spare key the retry is deterministic
+        // failure and only burns requests.
+        return spareApiKeys
     }
     // Retry provider, parsing, and local processing failures alike. Cancellation is kept
     // out of the retry loop so stop-generation and parent-scope cancellation propagate.
@@ -278,6 +283,13 @@ private val QUOTA_EXHAUSTED_MARKERS = listOf(
     "resource has been exhausted",
 )
 
+/**
+ * True when the provider carries more than one API key. KeyRoulette splits the stored
+ * key string on whitespace/commas - the same rule here, kept in sync by comment.
+ */
+internal fun hasSpareApiKeys(provider: ProviderSetting): Boolean =
+    provider.apiKey.split("[\\s,]+".toRegex()).count { it.isNotBlank() } > 1
+
 private fun isQuotaExhaustedFailure(failure: Throwable): Boolean {
     val statusCode = generateSequence(failure) { it.cause }
         .take(8)
@@ -385,6 +397,7 @@ private fun isMeaningfulStreamChunk(chunk: StreamChunk): Boolean = when (chunk) 
 
 private suspend fun <T> retryGenerationTransportRequest(
     maxRetries: Int,
+    spareApiKeys: Boolean = false,
     onRetry: (retryNumber: Long, failure: Throwable) -> Unit = { _, _ -> },
     request: suspend () -> T,
 ): T {
@@ -398,6 +411,7 @@ private suspend fun <T> retryGenerationTransportRequest(
                     retryAttempt = retryAttempt,
                     maxRetries = maxRetries,
                     receivedMeaningfulOutput = false,
+                    spareApiKeys = spareApiKeys,
                 )) {
                 throw failure
             }
@@ -1800,6 +1814,7 @@ class GenerationLoop(
                                         retryAttempt = retryAttempt,
                                         maxRetries = params.maxStreamRetries,
                                         receivedMeaningfulOutput = receivedMeaningfulOutput,
+                                        spareApiKeys = hasSpareApiKeys(provider),
                                     )
                                     if (shouldRetry) {
                                         // A new attempt is about to start collecting from scratch: reset the
@@ -1917,6 +1932,7 @@ class GenerationLoop(
                 )
                 val result = retryGenerationTransportRequest(
                     maxRetries = params.maxStreamRetries,
+                    spareApiKeys = hasSpareApiKeys(provider),
                     onRetry = { retryNumber, failure ->
                         processingStatus.value = retryStatusText(
                             context = context,

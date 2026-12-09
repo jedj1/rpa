@@ -1211,6 +1211,9 @@
   <string name="setting_provider_page_advanced_settings">Advanced Settings</string>
   <string name="setting_provider_page_api_base_url">API Base Url</string>
   <string name="setting_provider_page_api_key">API Key</string>
+  <string name="setting_provider_page_api_key_add">Add another key</string>
+  <string name="setting_provider_page_api_key_rotation_hint">Add more keys (one per line) — they rotate automatically and rate-limited requests retry on the next key.</string>
+  <string name="setting_provider_page_api_key_rotation_active">%1$d keys active — rotating automatically; rate-limited or exhausted keys are skipped on retry.</string>
   <string name="setting_provider_page_api_path">API Path</string>
   <string name="setting_provider_page_avaliable_models">Avaliable Models</string>
   <string name="setting_provider_page_balance_api_path">Balance API Path</string>
