@@ -8,6 +8,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import android.os.Build
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,7 +68,7 @@ internal fun VoiceConversationOverlay(
             verticalArrangement = Arrangement.spacedBy(18.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
         ) {
-            VoiceOrb(phase = state.phase, modifier = Modifier.size(180.dp))
+            VoiceOrb(phase = state.phase, muted = state.muted, modifier = Modifier.size(180.dp))
 
             Text(
                 text = if (state.muted) stringResource(R.string.chat_page_voice_muted) else phaseLabel(state.phase),
@@ -187,21 +192,11 @@ internal fun VoiceModeButton(
 }
 
 @Composable
-private fun VoiceOrb(phase: VoicePhase, modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "voice_orb")
-    val pulse by transition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(
-            tween(
-                durationMillis = if (phase == VoicePhase.Speaking) 700 else 1400,
-                easing = FastOutSlowInEasing,
-            ),
-            RepeatMode.Reverse,
-        ),
-        label = "orb_pulse",
-    )
-    val rippleActive = phase == VoicePhase.Listening || phase == VoicePhase.Speaking
+private fun VoiceOrb(
+    phase: VoicePhase,
+    muted: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val color = when (phase) {
         VoicePhase.Connecting -> MaterialTheme.colorScheme.outline
         VoicePhase.Transcribing -> MaterialTheme.colorScheme.tertiary
@@ -209,8 +204,73 @@ private fun VoiceOrb(phase: VoicePhase, modifier: Modifier = Modifier) {
         VoicePhase.Error -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.primary
     }
+    // Muted settles the orb: slow breathing, no ripples, dimmed - it reads as "alive but idle".
+    val settled = muted || phase == VoicePhase.Connecting
+    val active = phase == VoicePhase.Listening || phase == VoicePhase.Speaking
+    val breathePeriod = when {
+        settled -> 1900
+        phase == VoicePhase.Speaking -> 650
+        else -> 1100
+    }
+    val sweepPeriod = if (active) 5200 else 9000
+    val dim = if (settled) 0.55f else 1f
+
+    val transition = rememberInfiniteTransition(label = "voice_orb")
+    val pulse by transition.animateFloat(
+        initialValue = 0.965f,
+        targetValue = 1.045f,
+        animationSpec = infiniteRepeatable(
+            tween(breathePeriod, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse,
+        ),
+        label = "orb_pulse",
+    )
+    val sweep by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(sweepPeriod, easing = LinearEasing)),
+        label = "orb_sweep",
+    )
+    // Two out-of-phase swells inside the clipped core read as a liquid surface without shaders.
+    val swell1 by transition.animateFloat(
+        initialValue = -14f,
+        targetValue = 14f,
+        animationSpec = infiniteRepeatable(tween(1700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "orb_wave_1",
+    )
+    val swell2 by transition.animateFloat(
+        initialValue = 11f,
+        targetValue = -11f,
+        animationSpec = infiniteRepeatable(tween(2300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "orb_wave_2",
+    )
+
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        if (rippleActive) {
+        // Ambient glow: a large blurred halo behind the core lights the scrim around the orb.
+        // blur() is API 31+; older devices get stacked translucent discs, the classic glow
+        // approximation.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            Box(
+                modifier = Modifier
+                    .size(210.dp * pulse)
+                    .graphicsLayer { alpha = 0.62f * dim }
+                    .clip(CircleShape)
+                    .background(color)
+                    .blur(52.dp),
+            )
+        } else {
+            repeat(3) { layer ->
+                Box(
+                    modifier = Modifier
+                        .size((150 + layer * 26).dp * pulse)
+                        .clip(CircleShape)
+                        .background(color.copy(alpha = (0.16f - layer * 0.045f) * dim)),
+                )
+            }
+        }
+
+        // Expanding rings while the conversation is live.
+        if (active && !muted) {
             repeat(3) { ring ->
                 val ripple by transition.animateFloat(
                     initialValue = 0f,
@@ -222,24 +282,74 @@ private fun VoiceOrb(phase: VoicePhase, modifier: Modifier = Modifier) {
                 )
                 Box(
                     modifier = Modifier
-                        .size(lerp(96.dp, 180.dp, ripple))
+                        .size(lerp(104.dp, 188.dp, ripple))
                         .clip(CircleShape)
-                        .background(color.copy(alpha = (1f - ripple) * 0.18f)),
+                        .background(color.copy(alpha = (1f - ripple) * 0.14f * dim)),
                 )
             }
         }
-        Surface(
-            shape = CircleShape,
-            color = color.copy(alpha = 0.22f),
-            modifier = Modifier.size(130.dp * pulse),
-        ) {}
-        Surface(shape = CircleShape, color = color, modifier = Modifier.size(92.dp * pulse)) {}
-        Icon(
-            imageVector = HugeIcons.Voice,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(34.dp),
-        )
+
+        // Core: a radial-gradient sphere clipped to a circle. All moving layers live inside
+        // the clip so the wave and the rotating light stay inside the sphere's edge.
+        Box(
+            modifier = Modifier
+                .size(118.dp * pulse)
+                .graphicsLayer { alpha = dim }
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            color.copy(alpha = 0.95f),
+                            color.copy(alpha = 0.82f),
+                            color.copy(alpha = 0.55f),
+                        ),
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            // Rotating light sweep - the shimmer that makes the surface feel liquid.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { rotationZ = sweep }
+                    .background(
+                        Brush.sweepGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.22f),
+                                Color.Transparent,
+                                Color.Transparent,
+                                color.copy(alpha = 0.35f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            // The wave: two wide discs bobbing out of phase, clipped by the core's circle.
+            Box(
+                modifier = Modifier
+                    .offset(y = swell1.dp)
+                    .size(190.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.10f)),
+            )
+            Box(
+                modifier = Modifier
+                    .offset(y = swell2.dp)
+                    .size(150.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.42f)),
+            )
+            // Specular highlight: light catching the top-left of the material.
+            Box(
+                modifier = Modifier
+                    .offset(x = (-26).dp, y = (-30).dp)
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.30f))
+                    .let { if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) it.blur(14.dp) else it },
+            )
+        }
     }
 }
 
