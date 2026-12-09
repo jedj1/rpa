@@ -287,8 +287,17 @@ private val QUOTA_EXHAUSTED_MARKERS = listOf(
  * True when the provider carries more than one API key. KeyRoulette splits the stored
  * key string on whitespace/commas - the same rule here, kept in sync by comment.
  */
-internal fun hasSpareApiKeys(provider: ProviderSetting): Boolean =
-    provider.apiKey.split("[\\s,]+".toRegex()).count { it.isNotBlank() } > 1
+internal fun hasSpareApiKeys(provider: ProviderSetting): Boolean = when (provider) {
+    // Only these ProviderSetting types carry an API key; the rest are OAuth or on-device.
+    is ProviderSetting.OpenAI -> provider.apiKey.hasSpareKeys()
+    is ProviderSetting.Google -> provider.apiKey.hasSpareKeys()
+    is ProviderSetting.Claude -> provider.apiKey.hasSpareKeys()
+    else -> false
+}
+
+// KeyRoulette splits the stored key string on whitespace/commas - the same rule here.
+private fun String.hasSpareKeys(): Boolean =
+    split("[\\s,]+".toRegex()).count { it.isNotBlank() } > 1
 
 private fun isQuotaExhaustedFailure(failure: Throwable): Boolean {
     val statusCode = generateSequence(failure) { it.cause }

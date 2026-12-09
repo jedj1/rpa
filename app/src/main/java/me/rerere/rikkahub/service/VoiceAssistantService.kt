@@ -23,7 +23,7 @@ class VoiceAssistantSessionService : VoiceInteractionSessionService() {
 }
 
 private class VoiceAssistantSession(context: Context) : VoiceInteractionSession(context) {
-    override fun onShow(args: Bundle?, showSessionId: String) {
+    override fun onShow(args: Bundle?, showSessionId: Int) {
         context.startActivity(
             Intent(context, RouteActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

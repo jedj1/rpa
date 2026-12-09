@@ -131,7 +131,12 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
 @Composable
-fun ChatPage(id: Uuid, text: String?, files: List<Uri>, nodeId: Uuid? = null    autoStartVoiceMode: Boolean = false,
+fun ChatPage(
+    id: Uuid,
+    text: String?,
+    files: List<Uri>,
+    nodeId: Uuid? = null,
+    autoStartVoiceMode: Boolean = false,
 ) {
     val vm: ChatVM = koinViewModel(
         parameters = {
