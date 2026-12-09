@@ -323,7 +323,8 @@ private fun ApiKeyFieldWithRotation(
     apiKey: String,
     onApiKeyChange: (String) -> Unit,
 ) {
-    val keyCount = apiKey.split("[\\s,]+".toRegex()).count { it.isNotBlank() }
+    // Active keys only - '#'-prefixed entries are user-disabled (see KeyRoulette.splitKey).
+    val keyCount = apiKey.split("[\\s,]+".toRegex()).count { it.isNotBlank() && !it.startsWith("#") }
     var keyVisible by remember { mutableStateOf(false) }
     OutlinedTextField(
         value = apiKey,

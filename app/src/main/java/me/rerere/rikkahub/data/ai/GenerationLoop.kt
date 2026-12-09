@@ -295,9 +295,10 @@ internal fun hasSpareApiKeys(provider: ProviderSetting): Boolean = when (provide
     else -> false
 }
 
-// KeyRoulette splits the stored key string on whitespace/commas - the same rule here.
+// KeyRoulette splits the stored key string on whitespace/commas and treats '#'-prefixed
+// tokens as user-disabled keys - the same rule here.
 private fun String.hasSpareKeys(): Boolean =
-    split("[\\s,]+".toRegex()).count { it.isNotBlank() } > 1
+    split("[\\s,]+".toRegex()).count { it.isNotBlank() && !it.startsWith("#") } > 1
 
 private fun isQuotaExhaustedFailure(failure: Throwable): Boolean {
     val statusCode = generateSequence(failure) { it.cause }

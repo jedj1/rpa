@@ -26,10 +26,13 @@ interface KeyRoulette {
 private val SPLIT_KEY_REGEX = "[\\s,]+".toRegex() // 空格换行和逗号
 
 private fun splitKey(key: String): List<String> {
+    // A token starting with '#' is a user-disabled key (no real provider key starts with
+    // '#'): it stays in the text so the user can re-enable it by deleting the prefix.
     return key
         .split(SPLIT_KEY_REGEX)
         .map { it.trim() }
         .filter { it.isNotBlank() }
+        .filterNot { it.startsWith("#") }
         .distinct()
 }
 
