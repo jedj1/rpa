@@ -1029,6 +1029,7 @@ private fun TtsPlaybackBehaviourCard(
     settings: Settings,
     onUpdateSettings: (Settings) -> Unit,
 ) {
+    val appContext = LocalContext.current
     val displaySetting = settings.displaySetting
     var playbackSpeed by remember(settings.defaultTTSPlaybackSpeed) {
         mutableFloatStateOf(settings.defaultTTSPlaybackSpeed)
