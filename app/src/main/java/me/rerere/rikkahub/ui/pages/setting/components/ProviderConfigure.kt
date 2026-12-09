@@ -382,7 +382,6 @@ private fun ApiKeyFieldWithRotation(
                         lines[index] = if (disabled) keyText else "#$keyText"
                         onApiKeyChange(lines.joinToString("\n"))
                     },
-                    modifier = Modifier.height(28.dp),
                 )
             }
         }
