@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.ui.components.ai
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -7,10 +8,13 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import android.os.Build
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +60,8 @@ internal fun VoiceConversationOverlay(
     onEnd: () -> Unit,
     onToggleMute: () -> Unit,
     modifier: Modifier = Modifier,
+    speakChunk: Int = 0,
+    speakChunks: Int = 0,
 ) {
     Box(
         modifier = modifier
@@ -68,7 +74,13 @@ internal fun VoiceConversationOverlay(
             verticalArrangement = Arrangement.spacedBy(18.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
         ) {
-            VoiceOrb(phase = state.phase, muted = state.muted, modifier = Modifier.size(180.dp))
+            VoiceOrb(
+                phase = state.phase,
+                muted = state.muted,
+                speakChunk = speakChunk,
+                speakChunks = speakChunks,
+                modifier = Modifier.size(180.dp),
+            )
 
             Text(
                 text = if (state.muted) stringResource(R.string.chat_page_voice_muted) else phaseLabel(state.phase),
@@ -195,6 +207,8 @@ internal fun VoiceModeButton(
 private fun VoiceOrb(
     phase: VoicePhase,
     muted: Boolean,
+    speakChunk: Int,
+    speakChunks: Int,
     modifier: Modifier = Modifier,
 ) {
     val color = when (phase) {
@@ -246,6 +260,29 @@ private fun VoiceOrb(
     )
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        // Speaking progress: a thin ring around the core fills as TTS chunks complete.
+        // totalChunks is the REMAINING queue including the current chunk, so the done
+        // fraction is chunk / (chunk + remaining).
+        val spokenTotal = if (speakChunks > 0) speakChunk + speakChunks else 0
+        val ringTarget = if (phase == VoicePhase.Speaking && spokenTotal > 1) {
+            (speakChunk.toFloat() / spokenTotal).coerceIn(0f, 1f)
+        } else 0f
+        val ringFraction by animateFloatAsState(
+            targetValue = ringTarget,
+            animationSpec = tween(400, easing = FastOutSlowInEasing),
+            label = "voice_ring",
+        )
+        if (ringFraction > 0f) {
+            Canvas(modifier = Modifier.size(150.dp)) {
+                drawArc(
+                    color = color.copy(alpha = 0.9f),
+                    startAngle = -90f,
+                    sweepAngle = 360f * ringFraction,
+                    useCenter = false,
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+        }
         // Ambient glow: a large blurred halo behind the core lights the scrim around the orb.
         // blur() is API 31+; older devices get stacked translucent discs, the classic glow
         // approximation.

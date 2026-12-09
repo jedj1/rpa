@@ -367,9 +367,15 @@ fun ChatPage(
     // Full-screen voice conversation UI. Emitted after the drawer tree so it draws on top of
     // everything (the old in-starter emission landed underneath the drawers).
     val voiceSessionState by vm.voiceSession.state.collectAsStateWithLifecycle()
+    // TTS chunk progress, surfaced as a thin ring on the voice orb while it speaks.
+    val ttsState = LocalTTSState.current
+    val speakChunk by ttsState.currentChunk.collectAsStateWithLifecycle()
+    val speakChunks by ttsState.totalChunks.collectAsStateWithLifecycle()
     if (voiceSessionState.isActive) {
         VoiceConversationOverlay(
             state = voiceSessionState,
+            speakChunk = speakChunk,
+            speakChunks = speakChunks,
             onEnd = { vm.voiceSession.stop() },
             onToggleMute = { vm.voiceSession.setMuted(!voiceSessionState.muted) },
         )
