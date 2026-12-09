@@ -131,7 +131,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
 @Composable
-fun ChatPage(id: Uuid, text: String?, files: List<Uri>, nodeId: Uuid? = null) {
+fun ChatPage(id: Uuid, text: String?, files: List<Uri>, nodeId: Uuid? = null    autoStartVoiceMode: Boolean = false,
+) {
     val vm: ChatVM = koinViewModel(
         parameters = {
             parametersOf(id.toString())
@@ -203,6 +204,16 @@ fun ChatPage(id: Uuid, text: String?, files: List<Uri>, nodeId: Uuid? = null) {
     }
 
     val startVoiceMode = rememberVoiceModeStarter(vm, setting)
+
+    // Assistant entry point (long-press power / corner swipe with RikkaHub picked as the
+    // default assistant): this fresh conversation opens straight into voice mode. The delay
+    // lets the nav transition settle and the permission hooks bind before the mic opens.
+    LaunchedEffect(autoStartVoiceMode) {
+        if (autoStartVoiceMode) {
+            delay(600)
+            startVoiceMode()
+        }
+    }
 
     val inputState = vm.inputState
 

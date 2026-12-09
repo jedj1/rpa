@@ -157,6 +157,7 @@ private const val ACTION_TRANSLATE = "me.rerere.rikkahub.action.TRANSLATE"
 
 class RouteActivity : ComponentActivity() {
     companion object {
+        const val EXTRA_START_VOICE_MODE = "me.rerere.rikkahub.START_VOICE_MODE"
         const val EXTRA_OPEN_CODEX_SETTINGS = "open_codex_settings"
         const val EXTRA_OPEN_GEMINI_SETTINGS = "open_gemini_settings"
 
@@ -242,6 +243,12 @@ class RouteActivity : ComponentActivity() {
         val backStack = navStack ?: run {
             // Compose hasn't created the nav back stack yet; process once it's ready.
             pendingIntents.addLast(intent)
+            return
+        }
+        // Assistant gesture: a fresh conversation in voice mode, regardless of what is on screen.
+        if (intent.getBooleanExtra(EXTRA_START_VOICE_MODE, false)) {
+            intent.removeExtra(EXTRA_START_VOICE_MODE)
+            backStack.add(Screen.Chat(id = Uuid.random().toString(), startVoiceMode = true))
             return
         }
         if (intent.getBooleanExtra(EXTRA_OPEN_CODEX_SETTINGS, false)) {
@@ -392,7 +399,8 @@ class RouteActivity : ComponentActivity() {
                                     id = Uuid.parse(key.id),
                                     text = key.text,
                                     files = key.files.map { it.toUri() },
-                                    nodeId = key.nodeId?.let { Uuid.parse(it) }
+                                    nodeId = key.nodeId?.let { Uuid.parse(it) },
+                                    autoStartVoiceMode = key.startVoiceMode,
                                 )
                             }
 
@@ -733,7 +741,9 @@ sealed interface Screen : NavKey {
         val id: String,
         val text: String? = null,
         val files: List<String> = emptyList(),
-        val nodeId: String? = null
+        val nodeId: String? = null,
+        // Set by the assistant entry point (VoiceAssistantSession): open straight into voice mode.
+        val startVoiceMode: Boolean = false,
     ) : Screen
 
     @Serializable

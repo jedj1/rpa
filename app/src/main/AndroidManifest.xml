@@ -163,6 +163,24 @@
     <meta-data
       android:name="android.game_mode_config"
       android:resource="@xml/game_mode_config" />
+
+    <!-- Default digital assistant (system picker). Wakes into voice mode; see
+         VoiceAssistantService and res/xml/voice_interaction_service.xml. -->
+    <service
+      android:name=".service.VoiceAssistantService"
+      android:exported="true"
+      android:permission="android.permission.BIND_VOICE_INTERACTION">
+      <intent-filter>
+        <action android:name="android.service.voice.VoiceInteractionService" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.voice"
+        android:resource="@xml/voice_interaction_service" />
+    </service>
+    <service
+      android:name=".service.VoiceAssistantSessionService"
+      android:exported="true"
+      android:permission="android.permission.BIND_VOICE_INTERACTION" />
     <activity
       android:name=".ui.activity.SafeModeActivity"
       android:exported="false"
