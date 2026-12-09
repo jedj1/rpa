@@ -199,6 +199,40 @@ class GenerationHandlerTransportRetryTest {
     }
 
     @Test
+    fun `retries a 429 resource exhausted quota error when a spare api key exists`() {
+        // Multi-key providers: the LRU roulette skips the just-failed key on the retry,
+        // so a quota-blocked key no longer kills the generation.
+        assertTrue(
+            shouldRetryGenerationStreamFailure(
+                failure = HttpException(
+                    "RESOURCE_EXHAUSTED: Quota exceeded",
+                    statusCode = 429,
+                ),
+                retryAttempt = 0,
+                maxRetries = 5,
+                receivedMeaningfulOutput = false,
+                spareApiKeys = true,
+            )
+        )
+    }
+
+    @Test
+    fun `a quota-exhausted retry still yields to max-retries`() {
+        assertFalse(
+            shouldRetryGenerationStreamFailure(
+                failure = HttpException(
+                    "RESOURCE_EXHAUSTED: Quota exceeded",
+                    statusCode = 429,
+                ),
+                retryAttempt = 5,
+                maxRetries = 5,
+                receivedMeaningfulOutput = false,
+                spareApiKeys = true,
+            )
+        )
+    }
+
+    @Test
     fun `still retries a plain 429 rate limit message`() {
         assertTrue(
             shouldRetryGenerationStreamFailure(
