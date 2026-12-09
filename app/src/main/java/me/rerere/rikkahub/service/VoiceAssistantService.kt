@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.service.voice.VoiceInteractionService
+import android.service.voice.VoiceInteractionSessionService
 import android.service.voice.VoiceInteractionSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

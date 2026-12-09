@@ -303,7 +303,7 @@ private fun TTSProviderList(
     onEdit: (TTSProviderSetting) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
+    val appContext = LocalContext.current
     val lazyListState = rememberLazyListState()
     // The list owns a non-draggable header (the playback-behaviour card) at index 0, so the
     // reorder callback's LazyList indices are shifted by one relative to `settings.ttsProviders`.
@@ -1129,7 +1129,7 @@ private fun TtsPlaybackBehaviourCard(
             headlineContent = { Text(stringResource(R.string.setting_assistant_open_system_title)) },
             supportingContent = { Text(stringResource(R.string.setting_assistant_open_system_desc)) },
             onClick = {
-                context.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS))
+                appContext.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS))
             },
         )
     }
