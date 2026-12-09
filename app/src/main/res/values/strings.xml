@@ -1212,6 +1212,12 @@
   <string name="setting_provider_page_api_base_url">API Base Url</string>
   <string name="setting_provider_page_api_key">API Key</string>
   <string name="setting_provider_page_api_key_add">Add another key</string>
+  <string name="setting_assistant_enable_title">Digital assistant</string>
+  <string name="setting_assistant_enable_desc">Respond when the system assistant gesture is used (long-press power / corner swipe). Requires selecting the app in system settings.</string>
+  <string name="setting_assistant_auto_voice_title">Wake into voice mode</string>
+  <string name="setting_assistant_auto_voice_desc">When on, the assistant gesture opens a new chat already in voice conversation. When off it opens a normal new chat.</string>
+  <string name="setting_assistant_open_system_title">Set as digital assistant</string>
+  <string name="setting_assistant_open_system_desc">Open the system screen where the default assistant app is chosen.</string>
   <string name="setting_provider_page_api_key_rotation_hint">Add more keys (one per line) — they rotate automatically and rate-limited requests retry on the next key.</string>
   <string name="setting_provider_page_api_key_rotation_active">%1$d keys active — rotating automatically; rate-limited or exhausted keys are skipped on retry.</string>
   <string name="setting_provider_page_api_path">API Path</string>

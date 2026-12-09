@@ -217,8 +217,8 @@ private fun VoiceOrb(
 
     val transition = rememberInfiniteTransition(label = "voice_orb")
     val pulse by transition.animateFloat(
-        initialValue = 0.965f,
-        targetValue = 1.045f,
+        initialValue = 0.94f,
+        targetValue = 1.06f,
         animationSpec = infiniteRepeatable(
             tween(breathePeriod, easing = FastOutSlowInEasing),
             RepeatMode.Reverse,
@@ -233,14 +233,14 @@ private fun VoiceOrb(
     )
     // Two out-of-phase swells inside the clipped core read as a liquid surface without shaders.
     val swell1 by transition.animateFloat(
-        initialValue = -14f,
-        targetValue = 14f,
+        initialValue = -16f,
+        targetValue = 16f,
         animationSpec = infiniteRepeatable(tween(1700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "orb_wave_1",
     )
     val swell2 by transition.animateFloat(
-        initialValue = 11f,
-        targetValue = -11f,
+        initialValue = 14f,
+        targetValue = -14f,
         animationSpec = infiniteRepeatable(tween(2300, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "orb_wave_2",
     )
@@ -316,7 +316,7 @@ private fun VoiceOrb(
                         Brush.sweepGradient(
                             listOf(
                                 Color.Transparent,
-                                Color.White.copy(alpha = 0.22f),
+                                Color.White.copy(alpha = 0.30f),
                                 Color.Transparent,
                                 Color.Transparent,
                                 color.copy(alpha = 0.35f),
@@ -325,20 +325,22 @@ private fun VoiceOrb(
                         ),
                     ),
             )
-            // The wave: two wide discs bobbing out of phase, clipped by the core's circle.
+            // The wave: two wide discs whose TOP edges ride across the core's middle,
+            // bobbing out of phase - clipped by the core's circle, they read as a liquid
+            // surface with a moving horizon instead of static fills.
             Box(
                 modifier = Modifier
-                    .offset(y = swell1.dp)
-                    .size(190.dp)
+                    .offset(y = (-61f + swell1).dp)
+                    .size(240.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.10f)),
+                    .background(Color.White.copy(alpha = 0.16f)),
             )
             Box(
                 modifier = Modifier
-                    .offset(y = swell2.dp)
-                    .size(150.dp)
+                    .offset(y = (-61f + swell2).dp)
+                    .size(200.dp)
                     .clip(CircleShape)
-                    .background(color.copy(alpha = 0.42f)),
+                    .background(color.copy(alpha = 0.50f)),
             )
             // Specular highlight: light catching the top-left of the material.
             Box(

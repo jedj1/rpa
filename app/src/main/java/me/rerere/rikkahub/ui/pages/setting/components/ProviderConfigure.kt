@@ -374,7 +374,7 @@ private fun ProviderConfigureOpenAI(
 
     ApiKeyFieldWithRotation(
         apiKey = provider.apiKey,
-        onApiKeyChange = { onEdit(provider.copy(apiKey = it.trim())) },
+        onApiKeyChange = { onEdit(provider.copy(apiKey = it)) },
     )
 
     OutlinedTextField(
@@ -636,7 +636,7 @@ private fun ProviderConfigureClaude(
 
     ApiKeyFieldWithRotation(
         apiKey = provider.apiKey,
-        onApiKeyChange = { onEdit(provider.copy(apiKey = it.trim())) },
+        onApiKeyChange = { onEdit(provider.copy(apiKey = it)) },
     )
 
     OutlinedTextField(
@@ -738,7 +738,7 @@ private fun ProviderConfigureGoogle(
     if (!(provider.vertexAI && provider.useServiceAccount)) {
         ApiKeyFieldWithRotation(
             apiKey = provider.apiKey,
-            onApiKeyChange = { onEdit(provider.copy(apiKey = it.trim())) },
+            onApiKeyChange = { onEdit(provider.copy(apiKey = it)) },
         )
     }
 

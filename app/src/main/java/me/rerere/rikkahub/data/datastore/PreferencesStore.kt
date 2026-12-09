@@ -1221,6 +1221,10 @@ data class DisplaySetting(
     val cleanLayout: Boolean = false,
     // 简洁布局输入框液态玻璃材质。关时为扁平单色卡片。默认开。
     val cleanLayoutGlass: Boolean = true,
+    // Digital-assistant wake (long-press power / corner swipe): whether the session opens
+    // the app at all, and whether it lands in voice mode or a plain new chat.
+    val assistantEnabled: Boolean = true,
+    val assistantAutoStartVoice: Boolean = true,
     // 简洁布局顶栏面板浓度：0 = 完全透明（只剩描边），1 = 材质默认浓度。默认 1。
     val cleanLayoutTopOpacity: Float = 1f,
     // 简洁布局输入框面板浓度，语义同 cleanLayoutTopOpacity。

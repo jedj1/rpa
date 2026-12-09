@@ -1,5 +1,7 @@
 package me.rerere.rikkahub.ui.pages.setting
 
+import android.content.Intent
+
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Tick01
 import me.rerere.hugeicons.stroke.StopCircle
@@ -52,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -300,6 +303,7 @@ private fun TTSProviderList(
     onEdit: (TTSProviderSetting) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val lazyListState = rememberLazyListState()
     // The list owns a non-draggable header (the playback-behaviour card) at index 0, so the
     // reorder callback's LazyList indices are shifted by one relative to `settings.ttsProviders`.
@@ -1093,6 +1097,39 @@ private fun TtsPlaybackBehaviourCard(
                         onUpdateSettings(settings.copy(displaySetting = displaySetting.copy(autoPlayTTSAfterGeneration = it)))
                     }
                 )
+            },
+        )
+        // Digital assistant (long-press power / corner swipe): configure the wake behaviour
+        // in-app and jump straight to the system picker where the app is selected.
+        item(
+            headlineContent = { Text(stringResource(R.string.setting_assistant_enable_title)) },
+            supportingContent = { Text(stringResource(R.string.setting_assistant_enable_desc)) },
+            trailingContent = {
+                Switch(
+                    checked = displaySetting.assistantEnabled,
+                    onCheckedChange = {
+                        onUpdateSettings(settings.copy(displaySetting = displaySetting.copy(assistantEnabled = it)))
+                    }
+                )
+            },
+        )
+        item(
+            headlineContent = { Text(stringResource(R.string.setting_assistant_auto_voice_title)) },
+            supportingContent = { Text(stringResource(R.string.setting_assistant_auto_voice_desc)) },
+            trailingContent = {
+                Switch(
+                    checked = displaySetting.assistantAutoStartVoice,
+                    onCheckedChange = {
+                        onUpdateSettings(settings.copy(displaySetting = displaySetting.copy(assistantAutoStartVoice = it)))
+                    }
+                )
+            },
+        )
+        item(
+            headlineContent = { Text(stringResource(R.string.setting_assistant_open_system_title)) },
+            supportingContent = { Text(stringResource(R.string.setting_assistant_open_system_desc)) },
+            onClick = {
+                context.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS))
             },
         )
     }
