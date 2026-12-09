@@ -106,11 +106,7 @@ class VoiceSessionController(
         try {
             while (isActive) {
                 // Finish any sentence already in progress before giving TTS the microphone pause.
-                // Gate on "no utterance in flight", NOT "no utterance ever": voiceTurn keeps
-                // its itemId after the turn completes, so checking itemId == null here made
-                // every reply after the first one skip TTS and pile up unspoken.
-                val voiceTurn = asr?.state?.value?.voiceTurn
-                if (speak != null && replies.isNotEmpty() && (voiceTurn == null || voiceTurn.isComplete)) {
+                if (speak != null && replies.isNotEmpty() && asr?.state?.value?.voiceTurn?.itemId == null) {
                     capture?.cancelAndJoin()
                     capture = null
                     asr = null
