@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import me.rerere.asr.ASRController
 import me.rerere.asr.ASRProviderSetting
+import me.rerere.asr.ASRVoiceTurn
 import me.rerere.asr.ASRState
 import me.rerere.asr.ASRStatus
 
@@ -43,7 +44,12 @@ class SystemSTTController(
             return
         }
         finished.clear()
-        _state.value = _state.value.copy(status = ASRStatus.Listening, errorMessage = null, transcript = "")
+        _state.value = _state.value.copy(
+            status = ASRStatus.Listening,
+            errorMessage = null,
+            transcript = "",
+            voiceTurn = ASRVoiceTurn(),
+        )
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             if (provider.language.isNotBlank()) putExtra(RecognizerIntent.EXTRA_LANGUAGE, provider.language)
@@ -56,10 +62,15 @@ class SystemSTTController(
         }
     }
 
-    private fun emit(partial: String?) {
-        val text = (if (finished.isNotEmpty()) finished.toString() + " " else "") + (partial ?: "")
-        _state.value = _state.value.copy(transcript = text.trim())
-        onTranscriptChange?.invoke(text.trim())
+    private fun emit(partial: String?, endTurn: Boolean = false) {
+        val text = ((if (finished.isNotEmpty()) finished.toString() + " " else "") + (partial ?: "")).trim()
+        _state.value = _state.value.copy(
+            transcript = text,
+            // The engine does its own endpointing: a results callback ends the turn, and the
+            // voice-session protocol reads the final transcript from voiceTurn.
+            voiceTurn = if (endTurn) ASRVoiceTurn(speechEnded = true, finalText = text) else _state.value.voiceTurn,
+        )
+        onTranscriptChange?.invoke(text)
     }
 
     private val listener = object : RecognitionListener {
@@ -70,7 +81,7 @@ class SystemSTTController(
                 if (finished.isNotEmpty()) finished.append(' ')
                 finished.append(text)
             }
-            emit(null)
+            emit(null, endTurn = true)
         }
 
         override fun onPartialResults(partialResults: Bundle) {
@@ -81,14 +92,21 @@ class SystemSTTController(
         }
 
         override fun onError(error: Int) {
-            // Keep the accumulated text; surface the failure without wiping what was said.
-            val message = when (error) {
+            when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-                    "No speech detected"
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Missing RECORD_AUDIO permission"
-                else -> "Speech recognizer error $error"
+                    // Silence is not a failure: complete the turn with whatever was said
+                    // (possibly nothing) so the voice session simply re-listens instead of
+                    // dying with "Speech recognition failed".
+                    emit(null, endTurn = true)
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                    _state.value = _state.value.copy(
+                        status = ASRStatus.Error, errorMessage = "Missing RECORD_AUDIO permission",
+                    )
+                else ->
+                    _state.value = _state.value.copy(
+                        status = ASRStatus.Error, errorMessage = "Speech recognizer error $error",
+                    )
             }
-            _state.value = _state.value.copy(status = ASRStatus.Error, errorMessage = message)
         }
 
         override fun onReadyForSpeech(params: Bundle?) {
@@ -96,7 +114,9 @@ class SystemSTTController(
         }
 
         override fun onEndOfSpeech() {
-            _state.value = _state.value.copy(status = ASRStatus.Stopping)
+            // Keep reporting Listening: the engine's end-of-speech is immediately followed by
+            // the results callback, and the voice-session protocol only accepts
+            // Listening-or-complete (surfacing Stopping here reads as a dropped connection).
         }
 
         override fun onBeginningOfSpeech() {}

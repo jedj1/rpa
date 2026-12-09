@@ -15,6 +15,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.first
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.asr.ASRController
@@ -23,6 +24,7 @@ import me.rerere.asr.LocalVadASRController
 import me.rerere.asr.providers.DashScopeASRController
 import me.rerere.asr.providers.VolcengineASRController
 import me.rerere.asr.providers.OpenAIRealtimeASRController
+import me.rerere.asr.providers.SystemSTTController
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.data.datastore.getSelectedASRProvider
 import me.rerere.rikkahub.data.datastore.getSelectedTTSProvider
@@ -95,8 +97,19 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
                         text = text.stripMarkdown()
                         if (text.isNotBlank()) {
                             tts.speak(text)
-                            // playbackState.Ended is also emitted between chunks. isSpeaking
-                            // remains true until the entire synthesis/playback queue finishes.
+                            // Network TTS has a synthesis gap: isSpeaking stays false until
+                            // playback starts, so "already false" here would return instantly
+                            // and reopen the microphone before a word was heard. Wait for
+                            // speaking to BEGIN (capped, a silent synthesis failure must not
+                            // wedge the session), then for it to END. playbackState.Ended is
+                            // also emitted between chunks; isSpeaking stays true until the
+                            // whole synthesis/playback queue finishes.
+                            withTimeout(30_000) {
+                                combine(tts.isSpeaking, tts.error) { speaking, error ->
+                                    check(error == null) { error.orEmpty() }
+                                    speaking
+                                }.first { it }
+                            }
                             combine(tts.isSpeaking, tts.error) { speaking, error ->
                                 check(error == null) { error.orEmpty() }
                                 !speaking
@@ -135,11 +148,17 @@ private fun createVoiceAsr(context: Context, client: OkHttpClient, provider: ASR
             VolcengineASRController(context, client, provider)
         }
         else -> {
-            // REST providers have no server endpointing: LocalVadASRController supplies
-            // client-side end-of-speech, so every configured provider can drive the session.
-            val base = createController(context, client, provider)
-                ?: error(context.getString(R.string.chat_page_voice_configure_asr))
-            LocalVadASRController(base)
+            // SystemSTT endpoints on the engine side (a results callback ends the turn) and
+            // emits no amplitude stream, so LocalVadASRController would wait forever and time
+            // out. Everything else is a record-then-transcribe (REST) provider with no server
+            // endpointing: wrap it so client-side VAD can end the turn.
+            if (provider is ASRProviderSetting.SystemSTT) {
+                SystemSTTController(context, provider)
+            } else {
+                val base = createController(context, client, provider)
+                    ?: error(context.getString(R.string.chat_page_voice_configure_asr))
+                LocalVadASRController(base)
+            }
         }
     }
     val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
