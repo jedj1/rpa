@@ -326,36 +326,71 @@ private fun ApiKeyFieldWithRotation(
     // Active keys only - '#'-prefixed entries are user-disabled (see KeyRoulette.splitKey).
     val keyCount = apiKey.split("[\\s,]+".toRegex()).count { it.isNotBlank() && !it.startsWith("#") }
     var keyVisible by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = apiKey,
-        onValueChange = onApiKeyChange,
-        label = { Text(stringResource(R.string.setting_provider_page_api_key)) },
-        modifier = Modifier.fillMaxWidth(),
-        maxLines = 5,
-        visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
-        supportingText = {
-            Text(
-                if (keyCount > 1) {
-                    stringResource(R.string.setting_provider_page_api_key_rotation_active, keyCount)
-                } else {
-                    stringResource(R.string.setting_provider_page_api_key_rotation_hint)
+    Column {
+        OutlinedTextField(
+            value = apiKey,
+            onValueChange = onApiKeyChange,
+            label = { Text(stringResource(R.string.setting_provider_page_api_key)) },
+            modifier = Modifier.fillMaxWidth(),
+            maxLines = 5,
+            visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            supportingText = {
+                Text(
+                    if (keyCount > 1) {
+                        stringResource(R.string.setting_provider_page_api_key_rotation_active, keyCount)
+                    } else {
+                        stringResource(R.string.setting_provider_page_api_key_rotation_hint)
+                    }
+                )
+            },
+            trailingIcon = {
+                Row {
+                    IconButton(onClick = {
+                        onApiKeyChange(if (apiKey.isBlank()) "" else apiKey.trimEnd() + "\n")
+                    }) {
+                        Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.setting_provider_page_api_key_add))
+                    }
+                    IconButton(onClick = { keyVisible = !keyVisible }) {
+                        Icon(if (keyVisible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = stringResource(if (keyVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password))
+                    }
                 }
-            )
-        },
-        trailingIcon = {
-            Row {
-                IconButton(onClick = {
-                    onApiKeyChange(if (apiKey.isBlank()) "" else apiKey.trimEnd() + "\n")
-                }) {
-                    Icon(HugeIcons.Add01, contentDescription = stringResource(R.string.setting_provider_page_api_key_add))
-                }
-                IconButton(onClick = { keyVisible = !keyVisible }) {
-                    Icon(if (keyVisible) HugeIcons.ViewOff else HugeIcons.View, contentDescription = stringResource(if (keyVisible) R.string.accessibility_hide_password else R.string.accessibility_show_password))
-                }
+            },
+        )
+        // One toggle per key line. The '#' prefix is the disable marker understood by
+        // KeyRoulette.splitKey; toggling only rewrites that one line of the text above.
+        val keyLines = apiKey.split('\n')
+        keyLines.withIndex().filter { it.value.isNotBlank() }.forEach { (index, line) ->
+            val trimmed = line.trim()
+            val keyText = trimmed.removePrefix("#").trim()
+            if (keyText.isEmpty()) return@forEach
+            val disabled = trimmed.startsWith("#")
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = maskedKey(keyText) + if (disabled) {
+                        " " + stringResource(R.string.setting_provider_page_api_key_disabled)
+                    } else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = !disabled,
+                    onCheckedChange = {
+                        val lines = keyLines.toMutableList()
+                        lines[index] = if (disabled) keyText else "#$keyText"
+                        onApiKeyChange(lines.joinToString("\n"))
+                    },
+                    modifier = Modifier.height(28.dp),
+                )
             }
-        },
-    )
+        }
+    }
 }
+
+private fun maskedKey(key: String): String =
+    if (key.length <= 10) "••••••" else key.take(5) + "…" + key.takeLast(4)
 
 @Composable
 private fun ProviderConfigureOpenAI(

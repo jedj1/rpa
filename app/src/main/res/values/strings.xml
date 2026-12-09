@@ -1212,6 +1212,7 @@
   <string name="setting_provider_page_api_base_url">API Base Url</string>
   <string name="setting_provider_page_api_key">API Key</string>
   <string name="setting_provider_page_api_key_add">Add another key</string>
+  <string name="setting_provider_page_api_key_disabled">disabled</string>
   <string name="setting_assistant_enable_title">Digital assistant</string>
   <string name="setting_assistant_enable_desc">Respond when the system assistant gesture is used (long-press power / corner swipe). Requires selecting the app in system settings.</string>
   <string name="setting_assistant_auto_voice_title">Wake into voice mode</string>

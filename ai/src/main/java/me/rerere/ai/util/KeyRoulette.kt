@@ -39,11 +39,7 @@ private fun splitKey(key: String): List<String> {
 private class DefaultKeyRoulette : KeyRoulette {
     override fun next(keys: String, providerId: String): String {
         val keyList = splitKey(keys)
-        return if (keyList.isNotEmpty()) {
-            keyList.random()
-        } else {
-            keys
-        }
+        return if (keyList.isNotEmpty()) keyList.random() else ""
     }
 }
 
@@ -81,7 +77,9 @@ private class LruKeyRoulette(
 
     override fun next(keys: String, providerId: String): String {
         val keyList = splitKey(keys)
-        if (keyList.isEmpty()) return keys
+        // Empty includes "every entry is '#'-disabled": handing back the raw string would
+        // put the '#' markers into the Authorization header, so fail with no key instead.
+        if (keyList.isEmpty()) return ""
 
         synchronized(LruFileLock) {
             val now = System.currentTimeMillis()
