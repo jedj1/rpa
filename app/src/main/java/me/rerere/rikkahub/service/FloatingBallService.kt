@@ -622,6 +622,14 @@ class FloatingBallService : Service(), KoinComponent {
     private fun applyAppearance() {
         val ball = haloView ?: return
         val settings = settingsStore.settingsFlow.value
+        // User-facing opacity and size apply to the root overlay view (both the round ball
+        // and the capsule are the same WindowManager view). Tucked state animates its own
+        // alpha on top of the user's base opacity.
+        ballView?.let { v ->
+            v.alpha = settings.floatingBallAlpha.coerceIn(10, 100) / 100f
+            v.scaleX = settings.floatingBallScale.coerceIn(60, 160) / 100f
+            v.scaleY = v.scaleX
+        }
         val picked = settings.floatingBallIconPath
             .takeIf { it.isNotBlank() }
             ?.let { loadIcon(it) }
@@ -906,7 +914,7 @@ class FloatingBallService : Service(), KoinComponent {
      */
     private fun onBallTap() {
         if (shownStyle == FloatingBallStyle.CAPSULE) openApp()
-        else openQuickChat(voice = false)
+        else openQuickChat(voice = settingsStore.settingsFlow.value.floatingBallTapOpensVoiceMode)
     }
 
     private fun openApp() {

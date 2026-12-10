@@ -1065,6 +1065,38 @@ private fun TtsPlaybackBehaviourCard(
             },
         )
         item(
+            headlineContent = { Text(stringResource(R.string.setting_speech_voice_scrim_title)) },
+            supportingContent = {
+                Column {
+                    Text(stringResource(R.string.setting_speech_voice_scrim_desc))
+                    SettingSlider(
+                        value = displaySetting.voiceScrimOpacity.toFloat(),
+                        onValueChange = {
+                            onUpdateSettings(settings.copy(displaySetting = displaySetting.copy(voiceScrimOpacity = it.roundToInt())))
+                        },
+                        valueRange = 30f..100f,
+                        title = stringResource(R.string.setting_speech_voice_scrim_title),
+                        valueLabel = { "${it.roundToInt()}%" },
+                        parseInput = { it.toFloatOrNull()?.coerceIn(30f, 100f) },
+                        snap = { it.roundToInt().toFloat() },
+                        rangeHint = "30% – 100%",
+                    )
+                }
+            },
+        )
+        item(
+            headlineContent = { Text(stringResource(R.string.setting_speech_voice_ring_title)) },
+            supportingContent = { Text(stringResource(R.string.setting_speech_voice_ring_desc)) },
+            trailingContent = {
+                Switch(
+                    checked = displaySetting.voiceShowProgressRing,
+                    onCheckedChange = {
+                        onUpdateSettings(settings.copy(displaySetting = displaySetting.copy(voiceShowProgressRing = it)))
+                    }
+                )
+            },
+        )
+        item(
             headlineContent = { Text(stringResource(R.string.setting_display_page_tts_only_read_quoted_title)) },
             supportingContent = { Text(stringResource(R.string.setting_display_page_tts_only_read_quoted_desc)) },
             trailingContent = {

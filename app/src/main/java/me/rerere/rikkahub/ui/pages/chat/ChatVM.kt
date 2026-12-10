@@ -83,7 +83,7 @@ class ChatVM(
     // 聊天输入状态 - 保存在 ViewModel 中避免 TransactionTooLargeException
     val inputState = ChatInputState()
 
-    val voiceSession = VoiceSessionController(viewModelScope, context::getString) {
+    val voiceSession = VoiceSessionController(viewModelScope, context::getString, _conversationId) {
         chatService.enqueueVoiceMessage(_conversationId, it)
     }
 

@@ -85,6 +85,11 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
             !permission.allRequiredPermissionsGranted -> permission.requestPermissions()
             else -> voice.start(
                 createAsr = { createVoiceAsr(context, client, checkNotNull(provider)) },
+                // Fail loudly instead of silently: with no TTS provider the session would
+                // just never speak, which looked like "TTS is broken".
+                if (!tts.isAvailable.value) {
+                    toaster.show(message = context.getString(R.string.chat_page_voice_tts_unavailable))
+                }
                 speak = if (tts.isAvailable.value) {
                     { reply ->
                         var text = reply

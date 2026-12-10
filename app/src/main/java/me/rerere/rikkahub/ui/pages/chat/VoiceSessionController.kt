@@ -23,6 +23,9 @@ import me.rerere.asr.ASRController
 import me.rerere.asr.ASRStatus
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.service.MessageQueuePausedException
+import me.rerere.ai.core.ReasoningLevel
+import me.rerere.rikkahub.data.ai.limits.ConversationReasoningOverrides
+import kotlin.uuid.Uuid
 
 enum class VoicePhase { Off, Connecting, Listening, Transcribing, Speaking, Error }
 
@@ -41,6 +44,7 @@ data class VoiceSessionState(
 class VoiceSessionController(
     private val scope: CoroutineScope,
     private val getString: (Int) -> String,
+    private val conversationId: Uuid,
     private val enqueueMessage: (String) -> Deferred<String?>,
 ) {
     private val mutableState = MutableStateFlow(VoiceSessionState())
@@ -59,6 +63,9 @@ class VoiceSessionController(
         stopSpeaking: () -> Unit,
     ) {
         if (job?.isCompleted == false) return
+        // Thinking off for the whole voice session: a spoken conversation must not wait on
+        // (or read out) reasoning tokens. Same per-conversation override SubAgentEngine uses.
+        ConversationReasoningOverrides.set(conversationId, ReasoningLevel.OFF)
         mutableState.value = VoiceSessionState(VoicePhase.Connecting)
         job = scope.launch {
             try {
@@ -79,6 +86,7 @@ class VoiceSessionController(
                 }
             } finally {
                 stopSpeaking()
+                ConversationReasoningOverrides.clear(conversationId)
             }
         }
     }

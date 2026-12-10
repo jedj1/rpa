@@ -377,6 +377,8 @@ fun ChatPage(
             state = voiceSessionState,
             speakChunk = speakChunk,
             speakChunks = speakChunks,
+            scrimAlpha = setting.displaySetting.voiceScrimOpacity / 100f,
+            showRing = setting.displaySetting.voiceShowProgressRing,
             onEnd = { vm.voiceSession.stop() },
             onToggleMute = { vm.voiceSession.setMuted(!voiceSessionState.muted) },
         )

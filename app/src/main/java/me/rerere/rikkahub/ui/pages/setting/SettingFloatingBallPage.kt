@@ -386,6 +386,72 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                     )
                     item(
                         headlineContent = {
+                            Text(stringResource(R.string.setting_floating_ball_opacity_title))
+                        },
+                        supportingContent = {
+                            Column {
+                                Text(stringResource(R.string.setting_floating_ball_opacity_desc))
+                                SettingSlider(
+                                    value = settings.floatingBallAlpha.toFloat(),
+                                    onValueChange = {
+                                        vm.updateSettings { st ->
+                                            st.copy(floatingBallAlpha = it.roundToInt())
+                                        }
+                                    },
+                                    valueRange = 10f..100f,
+                                    title = stringResource(R.string.setting_floating_ball_opacity_title),
+                                    valueLabel = { "${it.roundToInt()}%" },
+                                    parseInput = { parseIntInRange(it, 10f..100f) },
+                                    snap = { snapToInt(it, 10f..100f) },
+                                    rangeHint = "10% – 100%",
+                                )
+                            }
+                        },
+                    )
+                    item(
+                        headlineContent = {
+                            Text(stringResource(R.string.setting_floating_ball_size_title))
+                        },
+                        supportingContent = {
+                            Column {
+                                Text(stringResource(R.string.setting_floating_ball_size_desc))
+                                SettingSlider(
+                                    value = settings.floatingBallScale.toFloat(),
+                                    onValueChange = {
+                                        vm.updateSettings { st ->
+                                            st.copy(floatingBallScale = it.roundToInt())
+                                        }
+                                    },
+                                    valueRange = 60f..160f,
+                                    title = stringResource(R.string.setting_floating_ball_size_title),
+                                    valueLabel = { "${it.roundToInt()}%" },
+                                    parseInput = { parseIntInRange(it, 60f..160f) },
+                                    snap = { snapToInt(it, 60f..160f) },
+                                    rangeHint = "60% – 160%",
+                                )
+                            }
+                        },
+                    )
+                    item(
+                        headlineContent = {
+                            Text(stringResource(R.string.setting_floating_ball_voice_tap_title))
+                        },
+                        supportingContent = {
+                            Text(stringResource(R.string.setting_floating_ball_voice_tap_desc))
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = settings.floatingBallTapOpensVoiceMode,
+                                onCheckedChange = { enabled ->
+                                    vm.updateSettings { st ->
+                                        st.copy(floatingBallTapOpensVoiceMode = enabled)
+                                    }
+                                },
+                            )
+                        },
+                    )
+                    item(
+                        headlineContent = {
                             Text(stringResource(R.string.setting_floating_ball_alpha_title))
                         },
                         supportingContent = {

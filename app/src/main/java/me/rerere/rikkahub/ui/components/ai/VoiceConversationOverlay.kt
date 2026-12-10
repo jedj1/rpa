@@ -10,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import android.os.Build
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -62,11 +64,17 @@ internal fun VoiceConversationOverlay(
     modifier: Modifier = Modifier,
     speakChunk: Int = 0,
     speakChunks: Int = 0,
+    scrimAlpha: Float = 0.94f,
+    showRing: Boolean = true,
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.94f)),
+            // Consume every tap on the scrim: nothing behind the overlay must react while
+            // voice mode is up (buttons, text selection, the drawer). Children receive
+            // their own touches first, so the orb controls keep working.
+            .pointerInput(Unit) { detectTapGestures { } }
+            .background(Color.Black.copy(alpha = scrimAlpha.coerceIn(0.3f, 1f))),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -272,7 +280,7 @@ private fun VoiceOrb(
             animationSpec = tween(400, easing = FastOutSlowInEasing),
             label = "voice_ring",
         )
-        if (ringFraction > 0f) {
+        if (showRing && ringFraction > 0f) {
             Canvas(modifier = Modifier.size(150.dp)) {
                 drawArc(
                     color = color.copy(alpha = 0.9f),
