@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Registers RikkaHub with the system assistant picker (Settings > Apps > Default apps >
-     Digital assistant app). The session service opens a fresh chat in voice mode; there is
-     no always-on hotword RecognitionService on purpose - the assistant only wakes on the
-     system gesture (long-press power / corner swipe). -->
+     Digital assistant app). The session service opens a fresh chat in voice mode.
+     recognitionService is required by the framework's metadata parser (the picker treats
+     a voice-interaction-service without one as invalid); ours is a no-op stub - the
+     assistant session does its own ASR in-app. supportsAssist is what makes the picker
+     list the app as an assistant candidate. -->
 <voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:sessionService="me.rerere.rikkahub.service.VoiceAssistantSessionService" />
+    android:sessionService="me.rerere.rikkahub.service.VoiceAssistantSessionService"
+    android:recognitionService="me.rerere.rikkahub.service.VoiceAssistantRecognitionService"
+    android:supportsAssist="true"
+    android:settingsActivity="me.rerere.rikkahub.RouteActivity" />

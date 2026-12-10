@@ -175,13 +175,25 @@
         <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
       <meta-data
-        android:name="android.service.voice"
+        android:name="android.voice_interaction"
         android:resource="@xml/voice_interaction_service" />
     </service>
     <service
       android:name=".service.VoiceAssistantSessionService"
       android:exported="true"
       android:permission="android.permission.BIND_VOICE_INTERACTION" />
+    <service
+      android:name=".service.VoiceAssistantRecognitionService"
+      android:exported="true"
+      android:permission="android.permission.BIND_VOICE_INTERACTION">
+      <intent-filter>
+        <action android:name="android.speech.RecognitionService" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+      <meta-data
+        android:name="android.speech"
+        android:resource="@xml/recognition_service" />
+    </service>
     <activity
       android:name=".ui.activity.SafeModeActivity"
       android:exported="false"
