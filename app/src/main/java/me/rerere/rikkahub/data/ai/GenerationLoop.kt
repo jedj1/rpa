@@ -97,7 +97,10 @@ private const val STREAM_SILENCE_MAX_SECONDS = NetworkSetting.MAX_WATCHDOG_SECON
  * U3 — how many times a mid-stream break is patched by asking the model to continue from the text
  * it had already produced, before falling back to restarting the whole reply.
  */
-private const val MAX_STREAM_CONTINUATIONS = 2
+// Long replies on flaky networks can be cut several times; each continuation re-issues the
+// partial text with a keep-going instruction, so the reply still completes. 5 matches the
+// default response-stream retry budget.
+private const val MAX_STREAM_CONTINUATIONS = 5
 
 /**
  * U3 — the synthetic user turn appended to a continuation request. It is sent to the provider but

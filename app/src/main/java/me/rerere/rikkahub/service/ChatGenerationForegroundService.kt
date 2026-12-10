@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -24,6 +25,7 @@ private const val TAG = "ChatGenerationFgs"
  */
 class ChatGenerationForegroundService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -35,6 +37,7 @@ class ChatGenerationForegroundService : Service() {
             readiness.markUnavailable()
             stopForeground(STOP_FOREGROUND_REMOVE)
             releaseWakeLock()
+            releaseWifiLock()
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
@@ -45,6 +48,7 @@ class ChatGenerationForegroundService : Service() {
             return START_NOT_STICKY
         }
         acquireWakeLock()
+        acquireWifiLock()
         // Do not let ChatService open the streaming socket until both startForeground() and the
         // partial wake lock are active. Merely calling startForegroundService() does not provide
         // that ordering guarantee when the user presses Home immediately after Send.
@@ -57,6 +61,7 @@ class ChatGenerationForegroundService : Service() {
     override fun onDestroy() {
         if (shouldRun.get()) readiness.markUnavailable()
         releaseWakeLock()
+        releaseWifiLock()
         super.onDestroy()
     }
 
@@ -120,6 +125,35 @@ class ChatGenerationForegroundService : Service() {
             wakeLock?.takeIf { it.isHeld }?.release()
         }.onFailure { Log.w(TAG, "Unable to release chat-generation wake lock", it) }
         wakeLock = null
+    }
+
+    // The wake lock keeps the CPU awake; without a Wi-Fi lock the radio can drop into
+    // power-save when the screen turns off, which is exactly when a long stream gets cut
+    // mid-flight. LOW_LATENCY is the modern mode; HIGH_PERF covers pre-Q devices.
+    @Suppress("DEPRECATION")
+    private fun acquireWifiLock() {
+        val lock = wifiLock ?: getSystemService(WifiManager::class.java)
+            ?.createWifiLock(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                },
+                "rikkahub:chat_generation_wifi",
+            )
+            ?.also {
+                it.setReferenceCounted(false)
+                wifiLock = it
+            }
+            ?: return
+        if (!lock.isHeld) lock.acquire()
+    }
+
+    private fun releaseWifiLock() {
+        runCatching {
+            wifiLock?.takeIf { it.isHeld }?.release()
+        }.onFailure { Log.w(TAG, "Unable to release chat-generation wifi lock", it) }
+        wifiLock = null
     }
 
     companion object {
