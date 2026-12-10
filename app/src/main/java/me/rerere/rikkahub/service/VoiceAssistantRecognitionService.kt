@@ -1,7 +1,6 @@
 package me.rerere.rikkahub.service
 
 import android.content.Intent
-import android.os.Bundle
 import android.speech.RecognitionService
 
 /**
@@ -14,11 +13,6 @@ import android.speech.RecognitionService
 class VoiceAssistantRecognitionService : RecognitionService() {
     override fun onStartListening(recognizerIntent: Intent?, listener: Callback?) {
         // Not supported: recognition lives inside the app's voice session.
+        // (onCancel/onStopListening keep their framework no-op defaults.)
     }
-
-    override fun onCancel(listener: Callback?) = Unit
-
-    override fun onStopListening(listener: Callback?) = Unit
-
-    override fun onCreateSessionStateContext(sessionContext: Bundle?): Bundle? = null
 }
