@@ -11,8 +11,10 @@ import android.speech.RecognitionService
  * the ASR providers, never through this system hook, so listening here is a no-op.
  */
 class VoiceAssistantRecognitionService : RecognitionService() {
-    // onStartListening has a framework default no-op; onCancel/onStopListening are abstract.
-    // Recognition happens in-app via the ASR providers, never through this system hook.
+    // All three members are abstract on RecognitionService; all are no-ops because
+    // recognition happens in-app via the ASR providers, never through this system hook.
+    override fun onStartListening(recognizerIntent: Intent?, listener: Callback?) = Unit
+
     override fun onCancel(listener: Callback?) = Unit
 
     override fun onStopListening(listener: Callback?) = Unit
