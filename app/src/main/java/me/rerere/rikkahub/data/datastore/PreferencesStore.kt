@@ -273,7 +273,6 @@ class SettingsStore(
         val FLOATING_BALL_HIDDEN_ALPHA = intPreferencesKey("floating_ball_hidden_alpha")
         val FLOATING_BALL_ALPHA = intPreferencesKey("floating_ball_alpha")
         val FLOATING_BALL_SCALE = intPreferencesKey("floating_ball_scale")
-        val FLOATING_BALL_TAP_OPENS_VOICE = booleanPreferencesKey("floating_ball_tap_opens_voice")
         // Empty string = follow the app theme; otherwise an ARGB int as text.
         val FLOATING_BALL_COLOR = stringPreferencesKey("floating_ball_color")
         // Absolute path to a user-picked ball image inside the app's files dir; empty = default glyph.
@@ -403,7 +402,6 @@ class SettingsStore(
                 preferences[FLOATING_BALL_HIDDEN_ALPHA] = settings.floatingBallHiddenAlpha.coerceIn(10, 100)
                 preferences[FLOATING_BALL_ALPHA] = settings.floatingBallAlpha.coerceIn(10, 100)
                 preferences[FLOATING_BALL_SCALE] = settings.floatingBallScale.coerceIn(60, 160)
-                preferences[FLOATING_BALL_TAP_OPENS_VOICE] = settings.floatingBallTapOpensVoiceMode
                 preferences[FLOATING_BALL_COLOR] = settings.floatingBallColor?.toString() ?: ""
                 preferences[FLOATING_BALL_ICON_PATH] = settings.floatingBallIconPath
                 preferences[FLOATING_BALL_STYLE] = settings.floatingBallStyle.key
@@ -629,7 +627,6 @@ class SettingsStore(
                 floatingBallHiddenAlpha = preferences[FLOATING_BALL_HIDDEN_ALPHA] ?: 50,
                 floatingBallAlpha = preferences[FLOATING_BALL_ALPHA] ?: 100,
                 floatingBallScale = preferences[FLOATING_BALL_SCALE] ?: 100,
-                floatingBallTapOpensVoiceMode = preferences[FLOATING_BALL_TAP_OPENS_VOICE] == true,
                 floatingBallColor = preferences[FLOATING_BALL_COLOR]?.takeIf { it.isNotBlank() }?.toIntOrNull(),
                 floatingBallIconPath = preferences[FLOATING_BALL_ICON_PATH] ?: "",
                 floatingBallStyle = FloatingBallStyle.fromKey(preferences[FLOATING_BALL_STYLE]),
@@ -1129,8 +1126,6 @@ data class Settings(
     val floatingBallAlpha: Int = 100,
     // Uniform scale of the whole ball overlay, percent (60-160).
     val floatingBallScale: Int = 100,
-    // Round-ball tap opens quick chat in voice mode instead of text mode.
-    val floatingBallTapOpensVoiceMode: Boolean = false,
     /**
      * ARGB colour of the ball's default (glyph) look. `null` follows the app theme's primary
      * colour, so the ball re-tints itself whenever the theme / dynamic colour / dark mode changes.

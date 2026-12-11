@@ -88,6 +88,7 @@ import me.rerere.hugeicons.stroke.ArrowUp01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.LookTop
 import me.rerere.hugeicons.stroke.Mic01
+import me.rerere.hugeicons.stroke.Voice
 import me.rerere.hugeicons.stroke.PlusSign
 import me.rerere.hugeicons.stroke.Stop
 import me.rerere.hugeicons.stroke.VolumeHigh
@@ -411,6 +412,30 @@ fun QuickChatPanel(
             )
         }
     }
+    // Full voice conversation (the Gemini-style mode), not dictation: closes the panel and
+    // re-enters the app straight into the voice session, same hand-off the assistant uses.
+    val voiceModeButton: @Composable () -> Unit = {
+        PanelRoundButton(
+            style = panelStyle,
+            onClick = {
+                requestClose {
+                    context.startActivity(
+                        Intent(context, RouteActivity::class.java).apply {
+                            putExtra(RouteActivity.EXTRA_START_VOICE_MODE, true)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        },
+                    )
+                }
+            },
+            modifier = Modifier.size(controlSize),
+        ) {
+            Icon(
+                imageVector = Voice,
+                contentDescription = stringResource(R.string.quick_chat_voice_mode),
+                modifier = Modifier.size(controlIcon),
+            )
+        }
+    }
     val sendButton: @Composable () -> Unit = {
         if (isGenerating) {
             PanelRoundButton(
@@ -701,6 +726,7 @@ fun QuickChatPanel(
                         if (mirror) {
                             screenButton()
                             readAloudButton()
+                            voiceModeButton()
                             voiceButton()
                             sendButton()
                         }
@@ -715,6 +741,7 @@ fun QuickChatPanel(
                         if (!mirror) {
                             sendButton()
                             voiceButton()
+                            voiceModeButton()
                             readAloudButton()
                             screenButton()
                         }

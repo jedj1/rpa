@@ -1213,6 +1213,16 @@
   <string name="setting_provider_page_api_key">API Key</string>
   <string name="setting_provider_page_api_key_add">Add another key</string>
   <string name="setting_provider_page_api_key_disabled">disabled</string>
+  <string name="setting_floating_ball_opacity_title">Floating ball opacity</string>
+  <string name="setting_floating_ball_opacity_desc">How see-through the ball is while awake</string>
+  <string name="setting_floating_ball_size_title">Floating ball size</string>
+  <string name="setting_floating_ball_size_desc">Uniform scale of the whole ball overlay</string>
+  <string name="setting_speech_voice_scrim_title">Voice mode overlay opacity</string>
+  <string name="setting_speech_voice_scrim_desc">How dark the backdrop is during a voice conversation</string>
+  <string name="setting_speech_voice_ring_title">Speaking progress ring</string>
+  <string name="setting_speech_voice_ring_desc">Show a thin ring around the orb that fills as the reply is spoken</string>
+  <string name="chat_page_voice_tts_unavailable">TTS is not configured - replies will be silent. Pick a TTS provider in Settings &gt; Speech.</string>
+  <string name="quick_chat_voice_mode">Start voice conversation</string>
   <string name="setting_assistant_enable_title">Digital assistant</string>
   <string name="setting_assistant_enable_desc">Respond when the system assistant gesture is used (long-press power / corner swipe). Requires selecting the app in system settings.</string>
   <string name="setting_assistant_auto_voice_title">Wake into voice mode</string>

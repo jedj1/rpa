@@ -434,24 +434,6 @@ fun SettingFloatingBallPage(vm: SettingVM = koinViewModel()) {
                     )
                     item(
                         headlineContent = {
-                            Text(stringResource(R.string.setting_floating_ball_voice_tap_title))
-                        },
-                        supportingContent = {
-                            Text(stringResource(R.string.setting_floating_ball_voice_tap_desc))
-                        },
-                        trailingContent = {
-                            Switch(
-                                checked = settings.floatingBallTapOpensVoiceMode,
-                                onCheckedChange = { enabled ->
-                                    vm.updateSettings { st ->
-                                        st.copy(floatingBallTapOpensVoiceMode = enabled)
-                                    }
-                                },
-                            )
-                        },
-                    )
-                    item(
-                        headlineContent = {
                             Text(stringResource(R.string.setting_floating_ball_alpha_title))
                         },
                         supportingContent = {

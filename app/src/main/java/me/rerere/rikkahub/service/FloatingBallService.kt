@@ -914,7 +914,7 @@ class FloatingBallService : Service(), KoinComponent {
      */
     private fun onBallTap() {
         if (shownStyle == FloatingBallStyle.CAPSULE) openApp()
-        else openQuickChat(voice = settingsStore.settingsFlow.value.floatingBallTapOpensVoiceMode)
+        else openQuickChat(voice = false)
     }
 
     private fun openApp() {
