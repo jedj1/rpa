@@ -16,6 +16,7 @@ import me.rerere.asr.ASRStatus
 import me.rerere.asr.ASRVoiceTurn
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.service.MessageQueue
+import kotlin.uuid.Uuid
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -47,7 +48,7 @@ class VoiceSessionControllerTest {
         val playback = CompletableDeferred<Unit>()
         var stopCount = 0
         var failPlayback = false
-        val voice = VoiceSessionController(scope, getString = { it.toString() }) { text ->
+        val voice = VoiceSessionController(scope, getString = { it.toString() }, conversationId = Uuid.random()) { text ->
             assertTrue(asrs.last().disposed)
             CompletableDeferred<String?>().also {
                 replies.add(it)
