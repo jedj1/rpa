@@ -430,7 +430,7 @@ fun QuickChatPanel(
             modifier = Modifier.size(controlSize),
         ) {
             Icon(
-                imageVector = Voice,
+                imageVector = HugeIcons.Voice,
                 contentDescription = stringResource(R.string.quick_chat_voice_mode),
                 modifier = Modifier.size(controlIcon),
             )

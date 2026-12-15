@@ -87,6 +87,7 @@ internal fun VoiceConversationOverlay(
                 muted = state.muted,
                 speakChunk = speakChunk,
                 speakChunks = speakChunks,
+                showRing = showRing,
                 modifier = Modifier.size(180.dp),
             )
 
@@ -217,6 +218,7 @@ private fun VoiceOrb(
     muted: Boolean,
     speakChunk: Int,
     speakChunks: Int,
+    showRing: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val color = when (phase) {
