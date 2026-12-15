@@ -83,13 +83,14 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
         when {
             blocked != null -> toaster.show(message = blocked)
             !permission.allRequiredPermissionsGranted -> permission.requestPermissions()
-            else -> voice.start(
-                createAsr = { createVoiceAsr(context, client, checkNotNull(provider)) },
+            else -> {
                 // Fail loudly instead of silently: with no TTS provider the session would
-                // just never speak, which looked like "TTS is broken".
+                // just never speak, which looked like "TTS is broken". Toast before starting.
                 if (!tts.isAvailable.value) {
                     toaster.show(message = context.getString(R.string.chat_page_voice_tts_unavailable))
                 }
+                voice.start(
+                createAsr = { createVoiceAsr(context, client, checkNotNull(provider)) },
                 speak = if (tts.isAvailable.value) {
                     { reply ->
                         var text = reply
@@ -124,6 +125,7 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
                 } else null,
                 stopSpeaking = tts::stop,
             )
+            }
         }
     }
 
