@@ -71,7 +71,14 @@ object SubAgentDispatchProfileRules {
         SubAgentDispatchProfile.ASSIST -> DispatchCaps(4, 1, 10_000L, 8, 300, DescriptionTone.ASSIST)
         SubAgentDispatchProfile.NORMAL -> DispatchCaps(30, 3, 30_000L, 30, 1800, DescriptionTone.NORMAL)
         SubAgentDispatchProfile.BURST -> DispatchCaps(48, 8, 60_000L, 30, 1800, DescriptionTone.BURST)
-        SubAgentDispatchProfile.UNLEASHED -> DispatchCaps(64, 16, 120_000L, 60, 3600, DescriptionTone.UNLEASHED)
+        SubAgentDispatchProfile.UNLEASHED -> DispatchCaps(
+            globalCap = SubAgentDefaults.MAX_GLOBAL_CONCURRENCY_CAP,
+            perAssistantCap = SubAgentDefaults.MAX_PER_ASSISTANT_CAP,
+            slotWaitMs = 120_000L,
+            maxTripsCeiling = 60,
+            timeoutCeilingSec = 3600,
+            descriptionTone = DescriptionTone.UNLEASHED,
+        )
     }
 
     /**

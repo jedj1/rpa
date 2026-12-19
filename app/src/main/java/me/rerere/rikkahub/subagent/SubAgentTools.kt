@@ -46,25 +46,40 @@ fun subagentDispatchTool(
     val description = buildString {
         append(
             """
-                Dispatch a focused sub-agent — a clean-context LLM run that returns a concise
-                summary. Use when the task is independent (research, lookup, multi-step work)
-                and would otherwise pollute your context with intermediate output, OR when the
-                user explicitly asks for parallel work.
+                Launch a sub-agent - a clean-context LLM run that returns a concise summary.
+                A sub-agent gives you a dedicated context window and can use its own tools, so
+                use it when the task is independent (research, lookup, multi-step work) and
+                would otherwise flood your context with intermediate output.
 
-                Pass a clear, self-contained task — the sub-agent doesn't see your conversation,
-                so restate any context it needs. Pass a short label so the user can recognise
-                the running sub-agent. For long-running work, set run_in_background=true: when a
-                background run finishes, its result is delivered to you automatically as a system
-                notification inside this conversation's next model request — it never appears in
-                the chat page, and an in-flight turn sees it on its very next step without
-                waiting for the turn to end. You can still poll with subagent_get. Foreground
-                (default) blocks until terminal.
+                How to dispatch well:
+                - Pass a clear, self-contained task - the sub-agent does NOT see your
+                  conversation, so restate any context it needs. Pass a short label so the user
+                  can recognise the running sub-agent.
+                - Launch multiple sub-agents in a SINGLE message (one tool call per agent, side
+                  by side) whenever the work splits independently. Do not dispatch them one at
+                  a time - parallel dispatch is the whole point. For a large batch (more than
+                  10) send it in chunks so completions can be observed as they land.
+                - Prefer run_in_background=true (the default). Background runs return at once
+                  and the result is delivered to you automatically as a system notification
+                  inside this conversation's next model request - the turn does not have to
+                  wait, and you see it on your very next step. Pass run_in_background=false
+                  only when your next action strictly depends on the result right now.
+                - Do not poll a background run with subagent_get - you will be notified when it
+                  finishes. Wait for that notification instead.
+                - Before dispatching, decide what evidence is enough to answer, then stop
+                  there. An agent that keeps digging past what the task needs is a failure
+                  even when its findings are correct.
+                - For each agent state what to find and what to try to rule out. More effort
+                  leads to better answers on clear problems, so state explicitly how much
+                  effort is warranted. Terse instruction produces terse output - write the
+                  task as a brief you would hand a colleague.
 
-                Concurrency caps: each assistant has its own (default 3, configurable
+                Concurrency: each assistant has its own cap (configurable
                 ${SubAgentDefaults.MIN_PER_ASSISTANT_CAP}-${SubAgentDefaults.MAX_PER_ASSISTANT_CAP}) and there is a
-                global cap across all assistants. An over-cap dispatch waits for a free slot for up to
-                ${SubAgentDefaults.SLOT_WAIT_TIMEOUT_MS / 1000}s and only fails if the wait expires, so a burst of
-                parallel dispatches no longer loses the runs past the cap — but keep batches sensibly sized.
+                global cap across all assistants (configurable up to
+                ${SubAgentDefaults.MAX_GLOBAL_CONCURRENCY_CAP}). An over-cap dispatch waits for a free
+                slot for up to ${SubAgentDefaults.SLOT_WAIT_TIMEOUT_MS / 1000}s and only fails if the wait
+                expires, so a burst of parallel dispatches no longer loses runs past the cap.
 
                 Approval-required: every dispatch needs explicit confirmation. Eligible for
                 Always Allow if the user trusts the assistant to delegate freely.
@@ -164,11 +179,13 @@ fun subagentDispatchTool(
                         put("type", "boolean")
                         put(
                             "description",
-                            "When true the dispatch returns immediately and the run executes in " +
-                                "the background; its completion reaches you as a system " +
-                                "notification injected into this conversation's next model " +
-                                "request (never a visible chat message, no idle wait). When " +
-                                "false (default) this tool call blocks until the run is terminal.",
+                            "Default true: the dispatch returns immediately and the run " +
+                                "executes in the background; its completion reaches you as a " +
+                                "system notification injected into this conversation's next " +
+                                "model request (never a visible chat message, no idle wait). " +
+                                "Pass false only when your very next step depends on the " +
+                                "result right now - false blocks this tool call until the run " +
+                                "is terminal.",
                         )
                     })
                     put("reasoning_level", buildJsonObject {
@@ -301,7 +318,7 @@ fun subagentDispatchTool(
                 agentName = params["agent"]?.jsonPrimitive?.contentOrNull,
                 systemPrompt = params["system_prompt"]?.jsonPrimitive?.contentOrNull,
                 tools = requestedTools,
-                runInBackground = params["run_in_background"]?.jsonPrimitive?.booleanOrNull ?: false,
+                runInBackground = params["run_in_background"]?.jsonPrimitive?.booleanOrNull ?: true,
                 noResult = params["no_result"]?.jsonPrimitive?.booleanOrNull ?: false,
                 // Normalised to lowercase here; the engine's validator rejects unknown values
                 // outright, so a typo can never silently fall back to the assistant default.

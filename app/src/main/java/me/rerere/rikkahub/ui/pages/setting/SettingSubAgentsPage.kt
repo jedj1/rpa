@@ -1379,7 +1379,7 @@ private fun GlobalConcurrencyItem(settings: Settings) {
                     OutlinedTextField(
                         value = capInput,
                         onValueChange = { value ->
-                            capInput = value.filter(Char::isDigit).take(2)
+                            capInput = value.filter(Char::isDigit).take(7)
                         },
                         singleLine = true,
                         label = { Text(stringResource(R.string.setting_sub_agents_global_concurrency_input)) },

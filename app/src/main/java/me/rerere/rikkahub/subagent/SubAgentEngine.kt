@@ -695,7 +695,12 @@ class SubAgentEngine(
                     runCatching { chatService.stopGeneration(conv.id) }
                         .onFailure { Log.w(TAG, "sub-agent timeout: stopGeneration failed for $runId", it) }
                     attachRunUsage(runId, conv.id.toString())
-                    markTerminal(runId, SubAgentStatus.TIMED_OUT, "exceeded ${request.timeoutSeconds}-second cap")
+                    // Keep whatever the agent had already written. Marking TIMED_OUT with a null
+                    // result threw the partial work away, so the parent saw a timeout and had
+                    // nothing to show for it — the "it just cut off" complaint. The status still
+                    // says TIMED_OUT; the result carries the partial findings.
+                    val partial = harvestFinalText(conv.id)
+                    markTerminalWithPartial(runId, SubAgentStatus.TIMED_OUT, "exceeded ${request.timeoutSeconds}-second cap", partial)
                     notifyParentIfBackground(parentChatId, registry.get(runId))
                     return
                 }
@@ -711,7 +716,8 @@ class SubAgentEngine(
                 }
                 if (timedOut) {
                     attachRunUsage(runId, conv.id.toString())
-                    markTerminal(runId, SubAgentStatus.TIMED_OUT, "exceeded ${request.timeoutSeconds}-second cap")
+                    val partial = harvestFinalText(conv.id)
+                    markTerminalWithPartial(runId, SubAgentStatus.TIMED_OUT, "exceeded ${request.timeoutSeconds}-second cap", partial)
                     notifyParentIfBackground(parentChatId, registry.get(runId))
                     return
                 }
@@ -748,10 +754,11 @@ class SubAgentEngine(
                 // All retries exhausted — mark FAILED (not SUCCEEDED with empty text).
                 val partialText = harvestFinalText(conv.id)
                 attachRunUsage(runId, conv.id.toString())
-                markTerminal(
+                markTerminalWithPartial(
                     runId,
                     SubAgentStatus.FAILED,
                     "$failureDetail (after $attempt retry attempt(s))",
+                    partialText,
                 )
                 notifyParentIfBackground(parentChatId, registry.get(runId))
                 return
@@ -796,6 +803,26 @@ class SubAgentEngine(
             SubAgentSurface.release(conv.id)
             registry.clearJob(runId)
         }
+    }
+
+    /**
+     * [markTerminal] that keeps whatever text the agent produced before it failed. A non-null
+     * [partial] becomes the run's result even though the run itself is FAILED / TIMED_OUT: the
+     * parent then sees the status AND the findings, instead of a bare "it cut off" with nothing
+     * to harvest. Empty / blank partials are ignored so a run that never wrote anything stays
+     * result-less exactly as before.
+     */
+    private suspend fun markTerminalWithPartial(
+        runId: String,
+        status: SubAgentStatus,
+        error: String?,
+        partial: String?,
+    ) {
+        val kept = partial?.takeIf { it.isNotBlank() }
+        if (kept != null) {
+            registry.update(runId) { it.copy(result = kept) }
+        }
+        markTerminal(runId, status, error)
     }
 
     private suspend fun markTerminal(runId: String, status: SubAgentStatus, error: String?) {

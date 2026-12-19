@@ -64,18 +64,18 @@ object SubAgentDefaults {
      * single biggest contributor to "the tool call looks hung" for several minutes. A caller can
      * still ask for up to [MAX_TIMEOUT_SECONDS] explicitly.
      */
-    const val DEFAULT_TIMEOUT_SECONDS = 180
-    const val MAX_TIMEOUT_SECONDS = 1800
+    const val DEFAULT_TIMEOUT_SECONDS = 600
+    const val MAX_TIMEOUT_SECONDS = 3600
     const val DEFAULT_MAX_TRIPS = 12
     const val MAX_MAX_TRIPS = 30
     const val MAX_LABEL_LENGTH = 60
     /** Compiled-in default; the live ceiling is `Settings.subAgentGlobalConcurrencyCap`. */
     const val GLOBAL_CONCURRENCY_CAP = 30
-    const val MIN_GLOBAL_CONCURRENCY_CAP = 8
-    const val MAX_GLOBAL_CONCURRENCY_CAP = 64
+    const val MIN_GLOBAL_CONCURRENCY_CAP = 1
+    const val MAX_GLOBAL_CONCURRENCY_CAP = 1_000_000
     const val MIN_PER_ASSISTANT_CAP = 1
-    const val MAX_PER_ASSISTANT_CAP = 16
-    const val REGISTRY_LRU_CAP = 50
+    const val MAX_PER_ASSISTANT_CAP = 1_000_000
+    const val REGISTRY_LRU_CAP = 200
 
     /**
      * Accepted values for `subagent_dispatch`'s `reasoning_level` — the lowercase serial names
@@ -102,8 +102,8 @@ object SubAgentDefaults {
      * Default 1 (one retry) so a transient network blip does not waste a whole sub-agent run;
      * 0 preserves the pre-retry behaviour (fail immediately).
      */
-    const val DEFAULT_RETRY_ON_FAILURE = 1
-    const val MAX_RETRY_ON_FAILURE = 5
+    const val DEFAULT_RETRY_ON_FAILURE = 2
+    const val MAX_RETRY_ON_FAILURE = 8
 
     /** Default system prompt used when the assistant's per-sub-agent prompt is empty. */
     val DEFAULT_SYSTEM_PROMPT = """
@@ -112,9 +112,13 @@ object SubAgentDefaults {
 
         Rules:
         - Stay tightly scoped to the task you were given. Do not expand scope.
-        - Use tools to gather facts before answering when accuracy matters.
+        - Use tools to gather facts before answering when accuracy matters. Stop when the
+          task is answered — do not keep digging past what was asked.
         - Return a clear, structured final summary as your last message — that summary is
           what the parent will see. Aim for 100-500 words unless the task asks otherwise.
+        - If you run out of steps or time before finishing, still end with a plain-text
+          summary of what you DID find and what remains open. A partial answer is far more
+          useful to the parent than nothing: never end on a tool call or with empty text.
         - If the task is impossible, return a single short paragraph explaining why.
         - Do not ask the parent for clarification — make the best judgment call you can
           and proceed.
@@ -143,7 +147,7 @@ data class SubAgentRequest(
      * list is ignored exactly as before.
      */
     val tools: List<String>? = null,
-    val runInBackground: Boolean = false,
+    val runInBackground: Boolean = true,
     val noResult: Boolean = false,
     val timeoutSeconds: Int = SubAgentDefaults.DEFAULT_TIMEOUT_SECONDS,
     val maxTrips: Int = SubAgentDefaults.DEFAULT_MAX_TRIPS,

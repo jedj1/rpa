@@ -40,8 +40,8 @@ class SubAgentDispatchProfileTest {
     @Test
     fun `UNLEASHED is the maximum`() {
         val c = SubAgentDispatchProfileRules.caps(SubAgentDispatchProfile.UNLEASHED)
-        assertEquals(64, c.globalCap)
-        assertEquals(16, c.perAssistantCap)
+        assertEquals(1_000_000, c.globalCap)
+        assertEquals(1_000_000, c.perAssistantCap)
         assertEquals(120_000L, c.slotWaitMs)
         assertEquals(60, c.maxTripsCeiling)
         assertEquals(3600, c.timeoutCeilingSec)

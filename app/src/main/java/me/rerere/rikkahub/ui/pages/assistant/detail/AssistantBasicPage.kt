@@ -994,6 +994,7 @@ internal fun AssistantBasicContent(
                     value = maxSubAgentsInput,
                     onValueChange = { input ->
                         if (input.all(Char::isDigit) &&
+                            input.length <= 7 &&
                             (input.isEmpty() || input.toIntOrNull() != null)
                         ) {
                             maxSubAgentsInput = input
