@@ -92,9 +92,9 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
                 // session has started (or a settings blip on the first frame) used to leave
                 // `speak = null` for the whole session, and the session then ran without any
                 // TTS while looking perfectly healthy — "STT works, TTS just doesn't".
-                // Named local lambda so its own `return@speakReply` label is the lambda
-                // (a labeled return to the enclosing `start` is illegal from a nested lambda).
-                val speakReply: suspend (String) -> Unit = { reply ->
+                // Explicit label: a local lambda is not labelled by its val name, and a
+                // return to the enclosing `start` would be a non-local return (illegal here).
+                val speakReply: suspend (String) -> Unit = speakReply@{ reply ->
                     if (!tts.isAvailable.value) {
                         Log.w(TAG, "voice: TTS unavailable at speak-time (no provider selected)")
                         toaster.show(message = context.getString(R.string.chat_page_voice_tts_unavailable))
