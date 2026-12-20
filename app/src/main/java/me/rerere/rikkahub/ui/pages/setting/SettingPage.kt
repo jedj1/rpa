@@ -300,7 +300,7 @@ private fun hubItemIcon(id: SettingsHubItemId): ImageVector = when (id) {
     SettingsHubItemId.SCHEDULED -> HugeIcons.Clock02
     SettingsHubItemId.TOOL_APPROVALS -> HugeIcons.Tick01
     SettingsHubItemId.ACCESSIBILITY -> HugeIcons.SmartPhone01
-    SettingsHubItemId.FLOATING_BALL -> HugeIcons.Message01
+    SettingsHubItemId.DIGITAL_ASSISTANT -> HugeIcons.Message01
     SettingsHubItemId.NOTIF_ACCESS -> HugeIcons.Notification01
     SettingsHubItemId.PERMISSIONS -> HugeIcons.Shield01
     SettingsHubItemId.SHIZUKU -> HugeIcons.Console
