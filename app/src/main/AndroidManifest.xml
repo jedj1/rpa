@@ -306,12 +306,12 @@
       android:hardwareAccelerated="true"
       android:theme="@style/Theme.Rikkahub" />
 
-    <!-- Always-available quick-chat panel, opened by the floating ball. Translucent so whatever
-         app the user is in stays visible behind the half-screen panel, and excluded from recents
-         so it never appears as a task of its own. Launched from the overlay window, which is what
-         exempts it from the Android 14+ background activity-start restrictions.
+    <!-- The quick-chat panel: the digital-assistant wake surface (Gemini-style). Translucent so
+         whatever app the user is in stays visible behind the half-screen panel, and excluded from
+         recents so it never appears as a task of its own. Launched from the assistant session,
+         which is what exempts it from the Android 14+ background activity-start restrictions.
          taskAffinity is deliberately NOT the package default: with the default affinity,
-         FLAG_ACTIVITY_NEW_TASK folds this panel into the main app's task, so tapping the ball
+         FLAG_ACTIVITY_NEW_TASK folds this panel into the main app's task, so the wake gesture
          yanked the whole RikkaHub task to the foreground instead of floating over the app the
          user was actually in. A dedicated affinity gives the panel its own task, so it overlays
          the current app and dismissing it returns straight to it, with no task switch. -->
@@ -428,15 +428,6 @@
         <action android:name="me.rerere.rikkahub.workflow.GEOFENCE_TRANSITION" />
       </intent-filter>
     </receiver>
-
-    <service
-      android:name=".service.FloatingBallService"
-      android:exported="false"
-      android:foregroundServiceType="specialUse">
-      <property
-        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-        android:value="always-available floating quick-chat ball overlay" />
-    </service>
 
     <service
       android:name=".service.WebServerService"

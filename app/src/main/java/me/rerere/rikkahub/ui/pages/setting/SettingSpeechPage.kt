@@ -1132,38 +1132,5 @@ private fun TtsPlaybackBehaviourCard(
                 )
             },
         )
-        // Digital assistant (long-press power / corner swipe): configure the wake behaviour
-        // in-app and jump straight to the system picker where the app is selected.
-        item(
-            headlineContent = { Text(stringResource(R.string.setting_assistant_enable_title)) },
-            supportingContent = { Text(stringResource(R.string.setting_assistant_enable_desc)) },
-            trailingContent = {
-                Switch(
-                    checked = displaySetting.assistantEnabled,
-                    onCheckedChange = {
-                        onUpdateSettings(settings.copy(displaySetting = displaySetting.copy(assistantEnabled = it)))
-                    }
-                )
-            },
-        )
-        item(
-            headlineContent = { Text(stringResource(R.string.setting_assistant_auto_voice_title)) },
-            supportingContent = { Text(stringResource(R.string.setting_assistant_auto_voice_desc)) },
-            trailingContent = {
-                Switch(
-                    checked = displaySetting.assistantAutoStartVoice,
-                    onCheckedChange = {
-                        onUpdateSettings(settings.copy(displaySetting = displaySetting.copy(assistantAutoStartVoice = it)))
-                    }
-                )
-            },
-        )
-        item(
-            headlineContent = { Text(stringResource(R.string.setting_assistant_open_system_title)) },
-            supportingContent = { Text(stringResource(R.string.setting_assistant_open_system_desc)) },
-            onClick = {
-                appContext.startActivity(Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS))
-            },
-        )
     }
 }

@@ -95,12 +95,10 @@ import me.rerere.hugeicons.stroke.VolumeHigh
 import me.rerere.hugeicons.stroke.Wrench01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.RouteActivity
-import me.rerere.rikkahub.data.datastore.FloatingBallStyle
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.getAssistantById
 import me.rerere.rikkahub.data.datastore.getSelectedASRProvider
 import me.rerere.rikkahub.service.ChatService
-import me.rerere.rikkahub.service.FloatingBallService
 import me.rerere.rikkahub.ui.components.message.MessagePartBlock
 import me.rerere.rikkahub.ui.components.message.ThinkingStep
 import me.rerere.rikkahub.ui.components.message.groupMessageParts
@@ -117,29 +115,23 @@ private const val LAST_CONVERSATION_KEY = "lastConversationId"
 /** Full panel height, as a fraction of the available screen height. */
 private const val PANEL_HEIGHT_FRACTION = 0.72f
 
-/** The ball sits this far down the panel — half-way, so the panel unfolds evenly around it. */
-private const val BALL_ANCHOR_FRACTION = 0.50f
-
 /**
- * The panel shrinks its message list when a low ball would push it off the bottom, but never
- * below this fraction of its full height — past that it just rests on the bottom edge instead.
+ * The panel sits in the lower part of the screen; PANEL_HEIGHT_FRACTION of the available height,
+ * never pinned above this fraction from the bottom edge.
  */
 private const val PANEL_MIN_HEIGHT_FRACTION = 0.82f
 
-/** How long the panel takes to unfold out of the ball / fold back into it. */
+/** How long the panel takes to rise from the bottom edge / fold back down. */
 private const val PANEL_OPEN_MS = 260
 private const val PANEL_CLOSE_MS = 200
 
 /**
  * The panel scales up from this factor (towards 1) as it appears, with its transform origin pinned
- * to the ball, so it reads as growing out of the ball. Closing plays the same thing backwards.
+ * to the bottom-centre, so it reads as rising from the bottom edge. Closing plays it backwards.
  */
 private const val PANEL_SCALE_FROM = 0.86f
 
 /** Corner radius of the panel itself — soft enough to read as a floating pane, not a card. */
-private val PANEL_SHAPE = RoundedCornerShape(28.dp)
-
-/** Capsule-ball companion panel: a touch tighter radius so it pairs with the status bar. */
 private val CAPSULE_PANEL_SHAPE = RoundedCornerShape(22.dp)
 
 // Panel tint/alpha per theme and the round button chrome live in QuickChatPanelStyle.kt.
@@ -163,40 +155,26 @@ private fun initialConversationId(context: Context): Uuid {
  * and dismisses the panel (fold-back first, then finish) so the agent can see and drive the app
  * underneath; a plain send keeps the panel open so the reply streams in view.
  *
- * The panel is not pinned to the bottom: it is placed so the ball that opened it lands at
- * [BALL_ANCHOR_FRACTION] of the panel's height, mirrored horizontally when the ball is on the
- * left so the controls sit under the user's thumb. When the ball is too low for the full panel to
- * fit, the message area gives up space (at most 25%) before the panel rests on the bottom edge.
- *
- * The panel unfolds out of the ball and folds back into it: it scales up around a transform origin
- * pinned to the ball's own spot on its edge (so the animation reads as the ball becoming the
- * panel), and every dismiss — tap outside, close button, back, opening the full chat, the
- * screen-action shortcut — plays that fold first and only then calls [onClose] to finish.
+ * The panel sits in the lower part of the screen, Gemini-style, so the app the user was in stays
+ * visible above it. It rises from the bottom edge — scaling up from there — and folds back down on
+ * every dismiss: tap outside, close button, back, opening the full chat, the screen-action
+ * shortcut. The fold plays first; only then is [onClose] called to finish.
  */
 @OptIn(ExperimentalUuidApi::class)
 @Composable
 fun QuickChatPanel(
-    holdToTalk: Boolean,
-    mirror: Boolean,
-    ballCenterY: Int,
     blurredBackdrop: Boolean,
-    onUnfoldStart: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // 0 = folded away into the ball, 1 = fully unfolded. The panel grows out of the ball on the
-    // way in and folds back into it before the activity finishes, so the ball can pop back out of
-    // the same spot (FloatingBallService plays that half of the morph).
+    // 0 = folded away at the bottom edge, 1 = fully risen. The panel grows out of the bottom of
+    // the screen on the way in and folds back down before the activity finishes.
     val unfold = remember { Animatable(0f) }
     var closing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        // Only now is the panel really about to appear, so this is the moment the ball should be
-        // told to fold itself away — timing the hand-over from the activity's onCreate instead
-        // would have the ball vanish into an empty screen on a slow start.
-        onUnfoldStart()
         unfold.animateTo(1f, tween(PANEL_OPEN_MS, easing = FastOutSlowInEasing))
     }
 
@@ -240,11 +218,7 @@ fun QuickChatPanel(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            // Hold-to-talk from the ball: the permission dialog can outlive the gesture, so only
-            // start recording if the ball is still held.
-            if (!holdToTalk || FloatingBallService.voiceHoldActive.value) {
-                asrState.start { input = it }
-            }
+            asrState.start { input = it }
         } else {
             Toast.makeText(context, R.string.quick_chat_mic_permission, Toast.LENGTH_SHORT).show()
         }
@@ -261,21 +235,6 @@ fun QuickChatPanel(
             asrState.start { input = it }
         } else {
             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
-
-    // Hold-to-talk from the ball (its long-press): record while the ball is held and stop the
-    // instant it is released. Reading the service's flag directly — same process — means a release
-    // that lands before this panel has even finished coming up is not missed, which an intent
-    // hand-off could not guarantee.
-    val voiceHeld by FloatingBallService.voiceHoldActive.collectAsStateWithLifecycle()
-    if (holdToTalk) {
-        LaunchedEffect(voiceHeld) {
-            if (voiceHeld) {
-                if (!asr.isRecording) startVoice()
-            } else if (asr.isRecording) {
-                asrState.stop()
-            }
         }
     }
 
@@ -332,18 +291,11 @@ fun QuickChatPanel(
     }
 
     // --- controls ---------------------------------------------------------------------------
-    // Capsule floating-ball style locks in the modern chrome (no separate QuickChat theme picker):
-    // slimmer header, send-inside input, soft assistant bubbles. Original ball keeps the classic
-    // round-button cluster so the two styles stay visually distinct.
-    val capsuleChrome = settings.floatingBallStyle == FloatingBallStyle.CAPSULE
-    // Every control is its own lambda and mirroring is an explicit re-order of whole clusters
-    // (never an RTL layout direction, which would also right-align the text field). A ball parked
-    // on the left edge therefore puts the header buttons, the composer's mic/send and the two
-    // shortcut icons all on the left; a right-edge ball mirrors the lot.
-    val controlSize = if (capsuleChrome) 36.dp else 40.dp
-    val panelStyle = rememberQuickChatPanelStyle(blurredBackdrop, capsule = capsuleChrome)
-    val panelShape = if (capsuleChrome) CAPSULE_PANEL_SHAPE else PANEL_SHAPE
-    val controlIcon = if (capsuleChrome) 18.dp else 20.dp
+    // Modern capsule chrome: slimmer header, send-inside input, soft assistant bubbles.
+    val controlSize = 36.dp
+    val panelStyle = rememberQuickChatPanelStyle(blurredBackdrop, capsule = true)
+    val panelShape = CAPSULE_PANEL_SHAPE
+    val controlIcon = 18.dp
     val newButton: @Composable () -> Unit = {
         PanelRoundButton(
             style = panelStyle,
@@ -397,105 +349,11 @@ fun QuickChatPanel(
             )
         }
     }
-    val voiceButton: @Composable () -> Unit = {
-        PanelRoundButton(
-            style = panelStyle,
-            onClick = { if (asr.isRecording) asrState.stop() else startVoice() },
-            modifier = Modifier.size(controlSize),
-        ) {
-            Icon(
-                imageVector = if (asr.isRecording) HugeIcons.Stop else HugeIcons.Mic01,
-                contentDescription = stringResource(R.string.quick_chat_voice),
-                modifier = Modifier.size(controlIcon),
-                tint = if (asr.isRecording) MaterialTheme.colorScheme.error
-                else LocalContentColor.current,
-            )
-        }
-    }
     // Full voice conversation (the Gemini-style mode), not dictation: closes the panel and
     // re-enters the app straight into the voice session, same hand-off the assistant uses.
-    val voiceModeButton: @Composable () -> Unit = {
-        PanelRoundButton(
-            style = panelStyle,
-            onClick = {
-                requestClose {
-                    context.startActivity(
-                        Intent(context, RouteActivity::class.java).apply {
-                            putExtra(RouteActivity.EXTRA_START_VOICE_MODE, true)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        },
-                    )
-                }
-            },
-            modifier = Modifier.size(controlSize),
-        ) {
-            Icon(
-                imageVector = HugeIcons.Voice,
-                contentDescription = stringResource(R.string.quick_chat_voice_mode),
-                modifier = Modifier.size(controlIcon),
-            )
-        }
-    }
-    val sendButton: @Composable () -> Unit = {
-        if (isGenerating) {
-            PanelRoundButton(
-                style = panelStyle,
-                onClick = { scope.launch { chatService.stopGeneration(conversationId) } },
-                modifier = Modifier.size(controlSize),
-            ) {
-                Icon(
-                    imageVector = HugeIcons.Stop,
-                    contentDescription = stringResource(R.string.quick_chat_stop),
-                    modifier = Modifier.size(controlIcon),
-                )
-            }
-        } else {
-            PanelRoundButton(
-                onClick = { submit(input, false) },
-                style = panelStyle,
-                enabled = input.isNotBlank(),
-                accent = true,
-                modifier = Modifier.size(controlSize),
-            ) {
-                Icon(
-                    imageVector = HugeIcons.ArrowUp01,
-                    contentDescription = stringResource(R.string.quick_chat_send),
-                    modifier = Modifier.size(controlIcon),
-                )
-            }
-        }
-    }
-    // The two shortcuts that used to own a full-width row of their own. As compact icons inside
-    // the composer cluster they cost no vertical space at all, and they still mirror with it.
-    val screenButton: @Composable () -> Unit = {
-        PanelRoundButton(
-            onClick = { submit(screenPrompt, closeAfterSend = true) },
-            style = panelStyle,
-            accent = true,
-            modifier = Modifier.size(controlSize),
-        ) {
-            Icon(
-                imageVector = HugeIcons.LookTop,
-                contentDescription = stringResource(R.string.quick_chat_look_screen),
-                modifier = Modifier.size(controlIcon),
-            )
-        }
-    }
-    val readAloudButton: @Composable () -> Unit = {
-        PanelRoundButton(
-            onClick = { toggleReadAloud() },
-            style = panelStyle,
-            enabled = ttsSpeaking || latestAssistantText.isNotBlank(),
-            modifier = Modifier.size(controlSize),
-        ) {
-            Icon(
-                imageVector = if (ttsSpeaking) HugeIcons.Stop else HugeIcons.VolumeHigh,
-                contentDescription = stringResource(
-                    if (ttsSpeaking) R.string.quick_chat_tts_stop else R.string.quick_chat_tts_read
-                ),
-                modifier = Modifier.size(controlIcon),
-            )
-        }
+    val voiceModeIntent = Intent(context, RouteActivity::class.java).apply {
+        putExtra(RouteActivity.EXTRA_START_VOICE_MODE, true)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     BoxWithConstraints(
         modifier = modifier
@@ -504,28 +362,16 @@ fun QuickChatPanel(
             .imePadding(),
     ) {
         val density = LocalDensity.current
-        val fullHeight = maxHeight * PANEL_HEIGHT_FRACTION
-        val minHeight = fullHeight * PANEL_MIN_HEIGHT_FRACTION
-        // Place the panel so the ball lands at BALL_ANCHOR_FRACTION of its height:
-        // top = ballY - anchor * height, and we need top + height <= maxHeight.
-        val ballY = with(density) { ballCenterY.toDp() }
-        val heightForBall = (maxHeight - ballY) / (1f - BALL_ANCHOR_FRACTION)
-        val panelHeight = heightForBall.coerceIn(minHeight, fullHeight)
-        val panelTop = (ballY - panelHeight * BALL_ANCHOR_FRACTION)
-            .coerceAtMost(maxHeight - panelHeight)
-            .coerceAtLeast(0.dp)
+        val panelHeight = maxHeight * PANEL_HEIGHT_FRACTION
+        val panelTop = maxHeight - panelHeight
 
         // Reserve the status-bar height only when the panel's own top edge actually reaches up
-        // under it. Anchored to a lower ball the panel sits well clear of the status bar, and
-        // blindly applying the inset there left a dead band across the top of the panel.
+        // under it; blindly applying the inset otherwise left a dead band across the top.
         val statusBarHeight = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
         val topInset = (statusBarHeight - panelTop).coerceAtLeast(0.dp)
 
-        // Where the ball sits inside the panel, as a fraction of its height: the point the panel
-        // unfolds out of. Normally BALL_ANCHOR_FRACTION; a ball low enough to push the panel onto
-        // the bottom edge drags the origin down with it.
-        val ballAnchorY = ((ballY - panelTop) / panelHeight).coerceIn(0f, 1f)
-        val unfoldOrigin = TransformOrigin(if (mirror) 0f else 1f, ballAnchorY)
+        // The panel rises from the bottom edge, so it unfolds around the bottom-centre.
+        val unfoldOrigin = TransformOrigin(0.5f, 1f)
 
         // Cap a bubble at a fraction of the panel instead of always filling 92% of it: a one-word
         // reply should read as a small pill, not a stretched block with empty space either side.
@@ -550,13 +396,13 @@ fun QuickChatPanel(
                 // Lift the panel off the app behind it. A soft shadow does that on its own, so the
                 // surface itself can stay translucent and let the (blurred) backdrop through.
                 .shadow(
-                    elevation = if (capsuleChrome) 20.dp else 24.dp,
+                    elevation = 20.dp,
                     shape = panelShape,
                     clip = false,
                     ambientColor = Color.Black.copy(alpha = 0.22f),
                     spotColor = Color.Black.copy(alpha = 0.28f),
                 )
-                // Unfold out of the ball: scale up from the ball's own spot while fading in.
+                // Rise from the bottom edge: scale up from there while fading in.
                 // Closing runs the same thing backwards (unfold animates back to 0).
                 .graphicsLayer {
                     val scale = PANEL_SCALE_FROM + (1f - PANEL_SCALE_FROM) * unfold.value
@@ -584,69 +430,32 @@ fun QuickChatPanel(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(
-                        start = if (capsuleChrome) 14.dp else 12.dp,
-                        end = if (capsuleChrome) 14.dp else 12.dp,
-                        top = topInset + if (capsuleChrome) 10.dp else 8.dp,
-                        bottom = if (capsuleChrome) 10.dp else 8.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(if (capsuleChrome) 8.dp else 6.dp),
+                    .padding(start = 14.dp, end = 14.dp, top = topInset + 10.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 // ---- Header ----
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (mirror) {
-                        closeButton()
-                        openFullButton()
-                        newButton()
-                    }
                     if (assistant != null) {
                         AssistantAvatar(
                             assistant = assistant,
-                            modifier = Modifier.size(if (capsuleChrome) 26.dp else 30.dp),
+                            modifier = Modifier.size(26.dp),
                         )
-                        Spacer(Modifier.width(if (capsuleChrome) 10.dp else 8.dp))
+                        Spacer(Modifier.width(10.dp))
                     }
-                    if (capsuleChrome) {
-                        // Single-line identity: the capsule already shows status outside; the
-                        // panel header only needs who you are talking to.
-                        Text(
-                            text = assistant?.name?.ifBlank { null } ?: fallbackTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                    } else {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = assistant?.name?.ifBlank { null } ?: fallbackTitle,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val subtitle = conversation.title.ifBlank { null }
-                            if (subtitle != null) {
-                                Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                    if (!mirror) {
-                        newButton()
-                        openFullButton()
-                        closeButton()
-                    }
-                }
-                if (!capsuleChrome) {
-                    HorizontalDivider(thickness = 1.dp, color = panelStyle.hairline)
+                    // Single-line identity: the panel header only needs who you are talking to.
+                    Text(
+                        text = assistant?.name?.ifBlank { null } ?: fallbackTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    newButton()
+                    openFullButton()
+                    closeButton()
                 }
 
                 // ---- Messages ----
@@ -655,30 +464,18 @@ fun QuickChatPanel(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(if (capsuleChrome) 12.dp else 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (messages.isEmpty()) {
                         item {
-                            if (capsuleChrome) {
-                                CapsuleEmptyState(
-                                    onTakeover = { submit(screenPrompt, closeAfterSend = true) },
-                                    style = panelStyle,
-                                )
-                            } else {
-                                Text(
-                                    text = stringResource(R.string.quick_chat_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 24.dp),
-                                )
-                            }
+                            CapsuleEmptyState(
+                                onTakeover = { submit(screenPrompt, closeAfterSend = true) },
+                                style = panelStyle,
+                            )
                         }
                     }
                     items(messages, key = { it.id.toString() }) { message ->
-                        MessageBlock(message, bubbleMaxWidth, modern = capsuleChrome)
+                        MessageBlock(message, bubbleMaxWidth, modern = true)
                     }
                 }
 
@@ -689,64 +486,32 @@ fun QuickChatPanel(
                 }
 
                 // ---- Composer ----
-                if (capsuleChrome) {
-                    // Modern: input owns the row; send/stop lives inside it; mic on the leading
-                    // edge. TTS + screen takeover sit as quiet text chips underneath so the
-                    // thumb row is not a pile of four equal circles.
-                    CapsuleInputRow(
-                        value = input,
-                        onValueChange = { input = it },
-                        onSend = { submit(input, false) },
-                        onStop = { scope.launch { chatService.stopGeneration(conversationId) } },
-                        onVoice = { if (asr.isRecording) asrState.stop() else startVoice() },
-                        isRecording = asr.isRecording,
-                        isGenerating = isGenerating,
-                        canSend = input.isNotBlank(),
-                        hint = stringResource(R.string.quick_chat_input_hint),
-                        style = panelStyle,
-                        mirror = mirror,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    CapsuleActionChips(
-                        onReadAloud = { toggleReadAloud() },
-                        onTakeover = { submit(screenPrompt, closeAfterSend = true) },
-                        ttsSpeaking = ttsSpeaking,
-                        readEnabled = ttsSpeaking || latestAssistantText.isNotBlank(),
-                        style = panelStyle,
-                        mirror = mirror,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                } else {
-                    // Classic: two shortcuts and mic/send sit in a tight cluster on the ball's side.
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        if (mirror) {
-                            screenButton()
-                            readAloudButton()
-                            voiceModeButton()
-                            voiceButton()
-                            sendButton()
-                        }
-                        InputCapsule(
-                            value = input,
-                            onValueChange = { input = it },
-                            onSend = { submit(input, false) },
-                            hint = stringResource(R.string.quick_chat_input_hint),
-                            style = panelStyle,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (!mirror) {
-                            sendButton()
-                            voiceButton()
-                            voiceModeButton()
-                            readAloudButton()
-                            screenButton()
-                        }
-                    }
-                }
+                // Input owns the row; the trailing slot is voice mode when the input is empty
+                // (same swap as the in-app composer) and send/stop once there is text. Mic sits
+                // on the leading edge for voice notes. TTS + screen takeover sit as quiet text
+                // chips underneath so the thumb row is not a pile of four equal circles.
+                CapsuleInputRow(
+                    value = input,
+                    onValueChange = { input = it },
+                    onSend = { submit(input, false) },
+                    onStop = { scope.launch { chatService.stopGeneration(conversationId) } },
+                    onVoice = { if (asr.isRecording) asrState.stop() else startVoice() },
+                    onVoiceMode = { requestClose { context.startActivity(voiceModeIntent) } },
+                    isRecording = asr.isRecording,
+                    isGenerating = isGenerating,
+                    canSend = input.isNotBlank(),
+                    hint = stringResource(R.string.quick_chat_input_hint),
+                    style = panelStyle,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                CapsuleActionChips(
+                    onReadAloud = { toggleReadAloud() },
+                    onTakeover = { submit(screenPrompt, closeAfterSend = true) },
+                    ttsSpeaking = ttsSpeaking,
+                    readEnabled = ttsSpeaking || latestAssistantText.isNotBlank(),
+                    style = panelStyle,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -763,56 +528,6 @@ private fun StatusRow(text: String) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 8.dp),
         )
-    }
-}
-
-/**
- * The composer's text entry: a flat capsule instead of a bordered [OutlinedTextField], so the row
- * stays ~40dp tall and the panel keeps that height for messages. Same `maxLines` behaviour and the
- * same Send-on-IME-action wiring; only the chrome changed.
- */
-@Composable
-private fun InputCapsule(
-    value: String,
-    onValueChange: (String) -> Unit,
-    onSend: () -> Unit,
-    hint: String,
-    style: QuickChatPanelStyle,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.heightIn(min = 40.dp),
-        shape = RoundedCornerShape(20.dp),
-        // A raised, slightly lighter capsule with the panel's hairline, so the input reads as its
-        // own card on the glass instead of a darker hole in it.
-        color = style.input,
-        border = BorderStroke(width = 1.dp, color = style.hairline),
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            if (value.isEmpty()) {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                ),
-                maxLines = 4,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { onSend() }),
-            )
-        }
     }
 }
 
@@ -1026,7 +741,7 @@ private fun SegmentChip(label: String) {
     }
 }
 
-// ---- Capsule chrome (locked to FloatingBallStyle.CAPSULE) ------------------------------------
+// ---- Capsule chrome --------------------------------------------------------------------------
 
 /** Empty history for the capsule panel: short copy + one takeover chip as the obvious first action. */
 @Composable
@@ -1075,11 +790,10 @@ private fun CapsuleEmptyState(
 }
 
 /**
- * Capsule composer: one raised field with mic on the outer edge (toward the ball) and send/stop
- * on the inner edge — no free-floating circle cluster beside it.
+ * Capsule composer: one raised field with mic on the leading edge and the trailing slot swapping
+ * like the in-app composer — voice mode while the input is empty, send/stop once there is text.
  *
- * Ball on the right (`mirror = false`): `[mic][ input ][send]`
- * Ball on the left  (`mirror = true`):  `[send][ input ][mic]`
+ * `[mic][ input ][voice-mode | send/stop]`
  */
 @Composable
 private fun CapsuleInputRow(
@@ -1088,12 +802,12 @@ private fun CapsuleInputRow(
     onSend: () -> Unit,
     onStop: () -> Unit,
     onVoice: () -> Unit,
+    onVoiceMode: () -> Unit,
     isRecording: Boolean,
     isGenerating: Boolean,
     canSend: Boolean,
     hint: String,
     style: QuickChatPanelStyle,
-    mirror: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -1122,8 +836,8 @@ private fun CapsuleInputRow(
                 }
             }
             val action: @Composable () -> Unit = {
-                if (isGenerating) {
-                    PanelRoundButton(
+                when {
+                    isGenerating -> PanelRoundButton(
                         onClick = onStop,
                         style = style,
                         modifier = Modifier.size(36.dp),
@@ -1134,8 +848,24 @@ private fun CapsuleInputRow(
                             modifier = Modifier.size(18.dp),
                         )
                     }
-                } else {
-                    PanelRoundButton(
+
+                    // Empty input: the grayed-out send button is dead weight, so this slot shows
+                    // the full voice-conversation button instead — exactly what the in-app
+                    // composer does. Typing swaps it for the send arrow.
+                    value.isEmpty() -> PanelRoundButton(
+                        onClick = onVoiceMode,
+                        style = style,
+                        accent = true,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = HugeIcons.Voice,
+                            contentDescription = stringResource(R.string.quick_chat_voice_mode),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+
+                    else -> PanelRoundButton(
                         onClick = onSend,
                         style = style,
                         enabled = canSend,
@@ -1150,8 +880,7 @@ private fun CapsuleInputRow(
                     }
                 }
             }
-            // Outer edge (ball side) gets the mic; inner edge gets send/stop.
-            if (mirror) action() else mic()
+            mic()
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -1177,7 +906,7 @@ private fun CapsuleInputRow(
                     keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
                 )
             }
-            if (mirror) mic() else action()
+            action()
         }
     }
 }
@@ -1190,7 +919,6 @@ private fun CapsuleActionChips(
     ttsSpeaking: Boolean,
     readEnabled: Boolean,
     style: QuickChatPanelStyle,
-    mirror: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val readLabel = stringResource(
@@ -1200,44 +928,25 @@ private fun CapsuleActionChips(
     val readIcon = if (ttsSpeaking) HugeIcons.Stop else HugeIcons.VolumeHigh
     Row(
         modifier = modifier,
-        horizontalArrangement = if (mirror) Arrangement.Start else Arrangement.End,
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (mirror) {
-            CapsuleTextChip(
-                label = readLabel,
-                icon = readIcon,
-                enabled = readEnabled,
-                onClick = onReadAloud,
-                style = style,
-            )
-            Spacer(Modifier.width(8.dp))
-            CapsuleTextChip(
-                label = takeoverLabel,
-                icon = HugeIcons.LookTop,
-                enabled = true,
-                onClick = onTakeover,
-                style = style,
-                accent = true,
-            )
-        } else {
-            CapsuleTextChip(
-                label = takeoverLabel,
-                icon = HugeIcons.LookTop,
-                enabled = true,
-                onClick = onTakeover,
-                style = style,
-                accent = true,
-            )
-            Spacer(Modifier.width(8.dp))
-            CapsuleTextChip(
-                label = readLabel,
-                icon = readIcon,
-                enabled = readEnabled,
-                onClick = onReadAloud,
-                style = style,
-            )
-        }
+        CapsuleTextChip(
+            label = takeoverLabel,
+            icon = HugeIcons.LookTop,
+            enabled = true,
+            onClick = onTakeover,
+            style = style,
+            accent = true,
+        )
+        Spacer(Modifier.width(8.dp))
+        CapsuleTextChip(
+            label = readLabel,
+            icon = readIcon,
+            enabled = readEnabled,
+            onClick = onReadAloud,
+            style = style,
+        )
     }
 }
 

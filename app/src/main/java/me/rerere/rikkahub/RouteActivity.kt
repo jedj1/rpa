@@ -112,7 +112,7 @@ import me.rerere.rikkahub.ui.pages.log.LogPage
 import me.rerere.rikkahub.ui.pages.search.SearchPage
 import me.rerere.rikkahub.ui.pages.setting.SettingAboutPage
 import me.rerere.rikkahub.ui.pages.setting.SettingAccessibilityPage
-import me.rerere.rikkahub.ui.pages.setting.SettingFloatingBallPage
+import me.rerere.rikkahub.ui.pages.setting.SettingDigitalAssistantPage
 import me.rerere.rikkahub.ui.pages.setting.SettingNotificationsPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPermissionsPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesThemePage
@@ -613,8 +613,8 @@ class RouteActivity : ComponentActivity() {
                                 SettingAccessibilityPage()
                             }
 
-                            entry<Screen.SettingFloatingBall> {
-                                SettingFloatingBallPage()
+                            entry<Screen.SettingDigitalAssistant> {
+                                SettingDigitalAssistantPage()
                             }
 
                             entry<Screen.SettingNotifications> {
@@ -900,7 +900,7 @@ sealed interface Screen : NavKey {
     data object SettingAccessibility : Screen
 
     @Serializable
-    data object SettingFloatingBall : Screen
+    data object SettingDigitalAssistant : Screen
 
     @Serializable
     data object SettingNotifications : Screen

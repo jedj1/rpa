@@ -19,10 +19,6 @@ import android.widget.TextView
  * user always knows when the agent is driving the UI. Uses TYPE_APPLICATION_OVERLAY
  * with FLAG_NOT_TOUCHABLE so it never blocks user gestures. No-ops silently if
  * SYSTEM_ALERT_WINDOW has not been granted — overlay is purely informational.
- *
- * When the floating ball is on screen the pill steps aside: the ball's halo turning grey and a
- * light dot orbiting it *is* the working indicator there (see [FloatingBallService.setWorking]).
- * The pill is the fallback for users who never turned the ball on.
  */
 object AgentOverlay {
     private const val TAG = "AgentOverlay"
@@ -38,19 +34,11 @@ object AgentOverlay {
             Log.d(TAG, "show: SYSTEM_ALERT_WINDOW not granted, no-op")
             return
         }
-        // The floating ball carries the signal whenever it is up; only fall back to the pill
-        // (which is what users found abrupt) when there is no ball to animate.
-        if (FloatingBallService.isShowing) {
-            FloatingBallService.setWorking(app, true)
-            return
-        }
         mainHandler.post { showInternal(app, text) }
     }
 
     fun hide(context: Context) {
         val app = context.applicationContext
-        // No-op unless the ball is actually up (see setWorking), so this is safe unconditionally.
-        FloatingBallService.setWorking(app, false)
         mainHandler.post { hideInternal(app) }
     }
 

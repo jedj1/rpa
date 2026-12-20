@@ -27,7 +27,7 @@ enum class SettingsHubItemId {
     SCHEDULED,
     TOOL_APPROVALS,
     ACCESSIBILITY,
-    FLOATING_BALL,
+    DIGITAL_ASSISTANT,
     NOTIF_ACCESS,
     PERMISSIONS,
     SHIZUKU,
@@ -193,10 +193,10 @@ val settingsHubItems: Map<SettingsHubItemId, SettingsHubItemDef> = listOf(
         reorganized = SettingsHubItemCopy(R.string.setting_page_accessibility, R.string.setting_page_accessibility_desc),
     ),
     SettingsHubItemDef(
-        id = SettingsHubItemId.FLOATING_BALL,
-        route = Screen.SettingFloatingBall,
-        classic = SettingsHubItemCopy(R.string.setting_page_floating_ball, R.string.setting_page_floating_ball_desc),
-        reorganized = SettingsHubItemCopy(R.string.setting_page_floating_ball, R.string.setting_page_floating_ball_desc),
+        id = SettingsHubItemId.DIGITAL_ASSISTANT,
+        route = Screen.SettingDigitalAssistant,
+        classic = SettingsHubItemCopy(R.string.setting_page_digital_assistant, R.string.setting_page_digital_assistant_desc),
+        reorganized = SettingsHubItemCopy(R.string.setting_page_digital_assistant, R.string.setting_page_digital_assistant_desc),
     ),
     SettingsHubItemDef(
         id = SettingsHubItemId.NOTIF_ACCESS,
@@ -340,7 +340,7 @@ private val classicSections: List<SettingsHubSectionDef> = listOf(
         reorganizedTitleRes = R.string.setting_page_group_device,
         items = listOf(
             SettingsHubItemId.ACCESSIBILITY,
-            SettingsHubItemId.FLOATING_BALL,
+            SettingsHubItemId.DIGITAL_ASSISTANT,
             SettingsHubItemId.NOTIF_ACCESS,
             SettingsHubItemId.PERMISSIONS,
             SettingsHubItemId.SHIZUKU,
@@ -423,7 +423,7 @@ private val reorganizedSections: List<SettingsHubSectionDef> = listOf(
         reorganizedTitleRes = R.string.setting_page_group_device,
         items = listOf(
             SettingsHubItemId.ACCESSIBILITY,
-            SettingsHubItemId.FLOATING_BALL,
+            SettingsHubItemId.DIGITAL_ASSISTANT,
             SettingsHubItemId.NOTIF_ACCESS,
             SettingsHubItemId.PERMISSIONS,
             SettingsHubItemId.SHIZUKU,

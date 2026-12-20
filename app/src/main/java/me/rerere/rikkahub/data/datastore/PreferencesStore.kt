@@ -267,19 +267,6 @@ class SettingsStore(
         val WEB_SERVER_ACCESS_PASSWORD = stringPreferencesKey("web_server_access_password")
         val WEB_SERVER_LOCALHOST_ONLY = booleanPreferencesKey("web_server_localhost_only")
 
-        // Floating ball (always-available quick chat)
-        val FLOATING_BALL_ENABLED = booleanPreferencesKey("floating_ball_enabled")
-        val FLOATING_BALL_IDLE_SECONDS = intPreferencesKey("floating_ball_idle_seconds")
-        val FLOATING_BALL_HIDDEN_ALPHA = intPreferencesKey("floating_ball_hidden_alpha")
-        val FLOATING_BALL_ALPHA = intPreferencesKey("floating_ball_alpha")
-        val FLOATING_BALL_SCALE = intPreferencesKey("floating_ball_scale")
-        // Empty string = follow the app theme; otherwise an ARGB int as text.
-        val FLOATING_BALL_COLOR = stringPreferencesKey("floating_ball_color")
-        // Absolute path to a user-picked ball image inside the app's files dir; empty = default glyph.
-        val FLOATING_BALL_ICON_PATH = stringPreferencesKey("floating_ball_icon_path")
-        val FLOATING_BALL_STYLE = stringPreferencesKey("floating_ball_style")
-        val FLOATING_BALL_TUCK_STYLE = stringPreferencesKey("floating_ball_tuck_style")
-
         // AI logging
         val AI_LOG_LEVEL = stringPreferencesKey("ai_log_level")
 
@@ -397,15 +384,6 @@ class SettingsStore(
                 preferences[WEB_SERVER_JWT_ENABLED] = settings.webServerJwtEnabled
                 preferences[WEB_SERVER_ACCESS_PASSWORD] = settings.webServerAccessPassword
                 preferences[WEB_SERVER_LOCALHOST_ONLY] = settings.webServerLocalhostOnly
-                preferences[FLOATING_BALL_ENABLED] = settings.floatingBallEnabled
-                preferences[FLOATING_BALL_IDLE_SECONDS] = settings.floatingBallIdleSeconds.coerceIn(0, 60)
-                preferences[FLOATING_BALL_HIDDEN_ALPHA] = settings.floatingBallHiddenAlpha.coerceIn(10, 100)
-                preferences[FLOATING_BALL_ALPHA] = settings.floatingBallAlpha.coerceIn(10, 100)
-                preferences[FLOATING_BALL_SCALE] = settings.floatingBallScale.coerceIn(60, 160)
-                preferences[FLOATING_BALL_COLOR] = settings.floatingBallColor?.toString() ?: ""
-                preferences[FLOATING_BALL_ICON_PATH] = settings.floatingBallIconPath
-                preferences[FLOATING_BALL_STYLE] = settings.floatingBallStyle.key
-                preferences[FLOATING_BALL_TUCK_STYLE] = settings.floatingBallTuckStyle.key
                 preferences[AI_LOG_LEVEL] = settings.aiLogLevel.preferenceName
                 preferences[BACKUP_REMINDER_CONFIG] = JsonInstant.encodeToString(settings.backupReminderConfig)
                 preferences[LAUNCH_COUNT] = settings.launchCount
@@ -622,15 +600,6 @@ class SettingsStore(
                 webServerJwtEnabled = preferences[WEB_SERVER_JWT_ENABLED] == true,
                 webServerAccessPassword = preferences[WEB_SERVER_ACCESS_PASSWORD] ?: "",
                 webServerLocalhostOnly = preferences[WEB_SERVER_LOCALHOST_ONLY] == true,
-                floatingBallEnabled = preferences[FLOATING_BALL_ENABLED] == true,
-                floatingBallIdleSeconds = preferences[FLOATING_BALL_IDLE_SECONDS] ?: 3,
-                floatingBallHiddenAlpha = preferences[FLOATING_BALL_HIDDEN_ALPHA] ?: 50,
-                floatingBallAlpha = preferences[FLOATING_BALL_ALPHA] ?: 100,
-                floatingBallScale = preferences[FLOATING_BALL_SCALE] ?: 100,
-                floatingBallColor = preferences[FLOATING_BALL_COLOR]?.takeIf { it.isNotBlank() }?.toIntOrNull(),
-                floatingBallIconPath = preferences[FLOATING_BALL_ICON_PATH] ?: "",
-                floatingBallStyle = FloatingBallStyle.fromKey(preferences[FLOATING_BALL_STYLE]),
-                floatingBallTuckStyle = FloatingBallTuckStyle.fromKey(preferences[FLOATING_BALL_TUCK_STYLE]),
                 aiLogLevel = AiLogLevel.fromPreference(preferences[AI_LOG_LEVEL]),
                 backupReminderConfig = preferences[BACKUP_REMINDER_CONFIG]?.let { raw ->
                     runCatching { JsonInstant.decodeFromString<BackupReminderConfig>(raw) }.getOrElse {
@@ -1109,37 +1078,6 @@ data class Settings(
     val webServerJwtEnabled: Boolean = false,
     val webServerAccessPassword: String = "",
     val webServerLocalhostOnly: Boolean = false,
-    /**
-     * Always-available floating ball (quick chat overlay). Off by default: it needs
-     * SYSTEM_ALERT_WINDOW and a persistent foreground service, so it stays strictly opt-in.
-     */
-    val floatingBallEnabled: Boolean = false,
-    /**
-     * Seconds the ball can stay untouched before it tucks itself into the screen edge (only half
-     * of it remains visible, dimmed). Touching it wakes it back up without opening the panel.
-     * `0` disables the auto-tuck.
-     */
-    val floatingBallIdleSeconds: Int = 3,
-    /** Opacity, in percent, that the tucked-away ball fades to so it stays unobtrusive. */
-    val floatingBallHiddenAlpha: Int = 50,
-    // Opacity of the ball in its visible (awake) state; the tucked state keeps its own alpha.
-    val floatingBallAlpha: Int = 100,
-    // Uniform scale of the whole ball overlay, percent (60-160).
-    val floatingBallScale: Int = 100,
-    /**
-     * ARGB colour of the ball's default (glyph) look. `null` follows the app theme's primary
-     * colour, so the ball re-tints itself whenever the theme / dynamic colour / dark mode changes.
-     */
-    val floatingBallColor: Int? = null,
-    /**
-     * Absolute path to a user-picked image shown as the whole ball (circular crop). Empty string
-     * keeps the built-in themed glyph.
-     */
-    val floatingBallIconPath: String = "",
-    /** Round halo ball (default, the original look) or the optional status capsule. */
-    val floatingBallStyle: FloatingBallStyle = FloatingBallStyle.ORIGINAL,
-    /** Round ball only: slim edge handle (default, as before) or the ball half off-screen. */
-    val floatingBallTuckStyle: FloatingBallTuckStyle = FloatingBallTuckStyle.HANDLE,
     val aiLogLevel: AiLogLevel = AiLogLevel.INFO,
     /**
      * Hide error cards after 5 seconds. Off by default: the card carries the explanation a

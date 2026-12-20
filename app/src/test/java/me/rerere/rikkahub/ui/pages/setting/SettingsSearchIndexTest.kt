@@ -160,12 +160,12 @@ class SettingsSearchIndexTest {
     }
 
     @Test
-    fun `floating ball nested alpha is indexed`() {
+    fun `digital assistant enable is indexed`() {
         val entry = settingsSearchIndex(developerMode = false).single {
-            it.route == Screen.SettingFloatingBall &&
-                it.titleRes == R.string.setting_floating_ball_alpha_title
+            it.route == Screen.SettingDigitalAssistant &&
+                it.titleRes == R.string.setting_assistant_enable_title
         }
         assertNotNull(entry.parentTitleRes)
-        assertEquals(R.string.setting_floating_ball_page_title, entry.parentTitleRes)
+        assertEquals(R.string.setting_digital_assistant_page_title, entry.parentTitleRes)
     }
 }
