@@ -1,6 +1,7 @@
 package me.rerere.rikkahub.ui.pages.chat
 
 import me.rerere.rikkahub.R
+import android.util.Log
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -15,7 +16,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.asr.ASRController
@@ -41,6 +42,8 @@ import me.rerere.rikkahub.utils.removeBracketedContent
 import me.rerere.rikkahub.utils.stripMarkdown
 import okhttp3.OkHttpClient
 import org.koin.compose.koinInject
+
+private const val TAG = "VoiceMode"
 
 /** Lives above adaptive drawer branches, so resizing does not recreate the voice session. */
 @Composable
@@ -84,47 +87,62 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
             blocked != null -> toaster.show(message = blocked)
             !permission.allRequiredPermissionsGranted -> permission.requestPermissions()
             else -> {
-                // Fail loudly instead of silently: with no TTS provider the session would
-                // just never speak, which looked like "TTS is broken". Toast before starting.
-                if (!tts.isAvailable.value) {
-                    toaster.show(message = context.getString(R.string.chat_page_voice_tts_unavailable))
-                }
-                voice.start(
-                createAsr = { createVoiceAsr(context, client, checkNotNull(provider)) },
-                speak = if (tts.isAvailable.value) {
-                    { reply ->
-                        var text = reply
-                        if (settings.displaySetting.ttsOnlyReadQuoted) {
-                            text = text.extractQuotedContentAsText() ?: text
-                        }
-                        if (settings.displaySetting.ttsOnlyReadOutsideBrackets) {
-                            text = text.removeBracketedContent() ?: text
-                        }
-                        text = text.stripMarkdown()
-                        if (text.isNotBlank()) {
-                            tts.speak(text)
-                            // Network TTS has a synthesis gap: isSpeaking stays false until
-                            // playback starts, so "already false" here would return instantly
-                            // and reopen the microphone before a word was heard. Wait for
-                            // speaking to BEGIN (capped, a silent synthesis failure must not
-                            // wedge the session), then for it to END. playbackState.Ended is
-                            // also emitted between chunks; isSpeaking stays true until the
-                            // whole synthesis/playback queue finishes.
-                            withTimeout(30_000) {
-                                combine(tts.isSpeaking, tts.error) { speaking, error ->
-                                    check(error == null) { error.orEmpty() }
-                                    speaking
-                                }.first { it }
-                            }
+                // speak is ALWAYS passed: whether TTS can speak is decided at speak-time, inside
+                // the lambda, not once at start. A provider that becomes available after the
+                // session has started (or a settings blip on the first frame) used to leave
+                // `speak = null` for the whole session, and the session then ran without any
+                // TTS while looking perfectly healthy — "STT works, TTS just doesn't".
+                // Named local lambda so its own `return@speakReply` label is the lambda
+                // (a labeled return to the enclosing `start` is illegal from a nested lambda).
+                val speakReply: suspend (String) -> Unit = { reply ->
+                    if (!tts.isAvailable.value) {
+                        Log.w(TAG, "voice: TTS unavailable at speak-time (no provider selected)")
+                        toaster.show(message = context.getString(R.string.chat_page_voice_tts_unavailable))
+                        return@speakReply
+                    }
+                    var text = reply
+                    if (settings.displaySetting.ttsOnlyReadQuoted) {
+                        text = text.extractQuotedContentAsText() ?: text
+                    }
+                    if (settings.displaySetting.ttsOnlyReadOutsideBrackets) {
+                        text = text.removeBracketedContent() ?: text
+                    }
+                    text = text.stripMarkdown()
+                    Log.d(TAG, "voice: speaking ${text.length} chars")
+                    if (text.isNotBlank()) {
+                        tts.speak(text)
+                        // Network TTS has a synthesis gap: isSpeaking stays false until
+                        // playback starts, so "already false" here would return instantly
+                        // and reopen the microphone before a word was heard. Wait for
+                        // speaking to BEGIN (capped, a silent synthesis failure must not
+                        // wedge the session), then for it to END. playbackState.Ended is
+                        // also emitted between chunks; isSpeaking stays true until the
+                        // whole synthesis/playback queue finishes.
+                        //
+                        // If synthesis silently produces nothing (no error, isSpeaking never
+                        // flips) the wait gives up, we log it and let the session keep
+                        // listening instead of dying with a timeout error.
+                        val began = withTimeoutOrNull(30_000) {
                             combine(tts.isSpeaking, tts.error) { speaking, error ->
                                 check(error == null) { error.orEmpty() }
-                                !speaking
+                                speaking
                             }.first { it }
                         }
+                        if (began == null) {
+                            Log.w(TAG, "voice: TTS never started speaking (silent synthesis) - continuing to listen")
+                            return@speakReply
+                        }
+                        combine(tts.isSpeaking, tts.error) { speaking, error ->
+                            check(error == null) { error.orEmpty() }
+                            !speaking
+                        }.first { it }
                     }
-                } else null,
-                stopSpeaking = tts::stop,
-            )
+                }
+                voice.start(
+                    createAsr = { createVoiceAsr(context, client, checkNotNull(provider)) },
+                    speak = speakReply,
+                    stopSpeaking = tts::stop,
+                )
             }
         }
     }
