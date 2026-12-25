@@ -79,13 +79,16 @@ class SubAgentDispatchProfileTest {
     }
 
     @Test
-    fun `effectivePerAssistantCap takes min of profile and assistant`() {
-        // NORMAL cap=3, assistant=5 → 3
-        assertEquals(3, SubAgentDispatchProfileRules.effectivePerAssistantCap(SubAgentDispatchProfile.NORMAL, 5))
+    fun `effectivePerAssistantCap is the assistant's own setting`() {
+        // The owner's per-assistant number is authoritative; the profile no longer min()'s it down.
+        // NORMAL cap=3, assistant=5 → 5
+        assertEquals(5, SubAgentDispatchProfileRules.effectivePerAssistantCap(SubAgentDispatchProfile.NORMAL, 5))
         // NORMAL cap=3, assistant=2 → 2
         assertEquals(2, SubAgentDispatchProfileRules.effectivePerAssistantCap(SubAgentDispatchProfile.NORMAL, 2))
-        // BURST cap=8, assistant=16 → 8
-        assertEquals(8, SubAgentDispatchProfileRules.effectivePerAssistantCap(SubAgentDispatchProfile.BURST, 16))
+        // BURST cap=8, assistant=16 → 16
+        assertEquals(16, SubAgentDispatchProfileRules.effectivePerAssistantCap(SubAgentDispatchProfile.BURST, 16))
+        // 0 = unlimited passes through untouched
+        assertEquals(0, SubAgentDispatchProfileRules.effectivePerAssistantCap(SubAgentDispatchProfile.NORMAL, 0))
     }
 
     @Test
