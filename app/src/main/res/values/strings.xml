@@ -3049,7 +3049,10 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="assistant_page_orchestration_budget_unlimited">Unlimited (no budget set)</string>
   <string name="assistant_page_max_concurrent_subagents">Concurrent sub-agents</string>
   <string name="assistant_page_max_concurrent_subagents_desc">How many sub-agent runs this assistant may have in flight at once.</string>
-  <string name="assistant_page_max_concurrent_subagents_hint">Between %1$d and %2$d.</string>
+  <string name="assistant_page_max_concurrent_subagents_hint">0 = unlimited, or between %1$d and %2$d.</string>
+  <string name="assistant_page_max_tool_steps">Tool call iterations</string>
+  <string name="assistant_page_max_tool_steps_desc">How many tool rounds one turn may take before it is force-ended. 0 = unlimited, so long actions are never cut off.</string>
+  <string name="assistant_page_max_tool_steps_hint">0 = unlimited, or 1 to 1000000.</string>
   <string name="assistant_page_sub_agent_model">Sub-agent model</string>
   <string name="assistant_page_sub_agent_model_desc">Model sub-agents run on when a dispatch names none. Point it at a cheaper model to cut orchestration cost; unset inherits the conversation\'s model.</string>
   <string name="assistant_page_sub_agent_system_prompt">Sub-agent system prompt</string>

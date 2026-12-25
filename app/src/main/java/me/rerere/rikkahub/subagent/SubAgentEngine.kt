@@ -252,9 +252,11 @@ class SubAgentEngine(
         var slotRefusal: String? = null
         while (true) {
             val reserved = slotMutex.withLock {
-                val hasGlobalSlot = registry.globalActiveCount() < globalCap
+                // A cap of 0 (or less) means unlimited — the owner turned the ceiling off.
+                val hasGlobalSlot = globalCap <= 0 || registry.globalActiveCount() < globalCap
                 val hasAssistantSlot =
-                    registry.activeCountForAssistant(parentAssistantId) < perAssistantCap
+                    perAssistantCap <= 0 ||
+                        registry.activeCountForAssistant(parentAssistantId) < perAssistantCap
                 if (hasGlobalSlot && hasAssistantSlot) {
                     registry.addPending(initialRun)
                     true
@@ -358,10 +360,13 @@ class SubAgentEngine(
         val asst = AssistantResolver.byId(settings, asstUuid) ?: return profileCap
         return SubAgentDispatchProfileRules.effectivePerAssistantCap(
             profile,
-            asst.maxConcurrentSubAgents.coerceIn(
-                SubAgentDefaults.MIN_PER_ASSISTANT_CAP,
-                SubAgentDefaults.MAX_PER_ASSISTANT_CAP,
-            ),
+            // 0 = unlimited passes through untouched; otherwise 1..1_000_000.
+            asst.maxConcurrentSubAgents.let { cap ->
+                if (cap == 0) 0 else cap.coerceIn(
+                    SubAgentDefaults.MIN_PER_ASSISTANT_CAP,
+                    SubAgentDefaults.MAX_PER_ASSISTANT_CAP,
+                )
+            },
         )
     }
 

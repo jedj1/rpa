@@ -1353,10 +1353,13 @@ private fun GlobalConcurrencyItem(settings: Settings) {
 
     fun commit(value: String) {
         val normalized = value.toIntOrNull()
-            ?.coerceIn(
-                SubAgentDefaults.MIN_GLOBAL_CONCURRENCY_CAP,
-                SubAgentDefaults.MAX_GLOBAL_CONCURRENCY_CAP,
-            )
+            ?.let { cap ->
+                // 0 = unlimited; otherwise 1..1_000_000.
+                if (cap == 0) 0 else cap.coerceIn(
+                    SubAgentDefaults.MIN_GLOBAL_CONCURRENCY_CAP,
+                    SubAgentDefaults.MAX_GLOBAL_CONCURRENCY_CAP,
+                )
+            }
             ?: settings.subAgentGlobalConcurrencyCap
         capInput = normalized.toString()
         scope.launch {

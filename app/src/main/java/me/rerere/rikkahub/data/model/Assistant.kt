@@ -64,10 +64,16 @@ data class Assistant(
     val timeReminderIntervalMinutes: Int = 60,          // 时间提醒间隔（分钟，至少 1 分钟）
     // Phase 11 — Sub-agents settings. Defaults to "inherit from main" (null model id +
     // empty system prompt → built-in focused-sub-agent prompt). Each assistant has its
-    // own concurrency cap; we hard-cap globally at 16 across all assistants in the engine.
+    // own concurrency cap; the engine additionally enforces a global cap across assistants.
     val subAgentModelId: Uuid? = null,
     val subAgentSystemPrompt: String = "",
     val maxConcurrentSubAgents: Int = 3,
+    /**
+     * Tool-call iterations one turn may take before it is force-ended. `0` = unlimited: the
+     * turn runs until the model finishes on its own, so long tool chains are never cut off.
+     * Manual entries clamp to 1..1_000_000 (Assistant → Basic settings).
+     */
+    val maxToolSteps: Int = 0,
     // Phase 15 — Per-task token budget. Both null = no budget enforcement. The LLM
     // checks via `check_token_usage`; auto-stop integration into GenerationHandler is
     // Phase 15.5 follow-up.

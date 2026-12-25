@@ -304,9 +304,10 @@ object ToolApprovalDefaults {
      * adding an MCP server is exactly that, since a hostile server can exfiltrate anything
      * reachable through the assistant's tool set.
      *
-     * These are neither removable from the asking set (leaving them off the blacklist does
-     * not waive them) nor eligible for the per-call shortcut. Only YOLO — and the command
-     * floor [HardlineCommandGuard] — sit above this set.
+     * In SEMI / MANUAL these are neither removable from the asking set (leaving them off
+     * the blacklist does not waive them) nor eligible for the per-call shortcut. Only AUTO —
+     * which waives the set entirely — and the command floor [HardlineCommandGuard] sit above
+     * this set.
      */
     val NO_ALWAYS_ALLOW: Set<String> = setOf(
         "mcp_add",

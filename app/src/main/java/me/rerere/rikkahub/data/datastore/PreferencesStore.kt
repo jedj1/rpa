@@ -345,11 +345,14 @@ class SettingsStore(
                     JsonInstant.encodeToString(settings.subAgentArchiveFolders)
                 preferences[AUTO_ENABLED_DEFAULT_SKILLS] =
                     JsonInstant.encodeToString(settings.autoEnabledDefaultSkills)
+                // 0 = unlimited; otherwise 1..1_000_000.
                 preferences[SUB_AGENT_GLOBAL_CONCURRENCY_CAP] =
-                    settings.subAgentGlobalConcurrencyCap.coerceIn(
-                        SubAgentDefaults.MIN_GLOBAL_CONCURRENCY_CAP,
-                        SubAgentDefaults.MAX_GLOBAL_CONCURRENCY_CAP,
-                    )
+                    settings.subAgentGlobalConcurrencyCap.let { cap ->
+                        if (cap == 0) 0 else cap.coerceIn(
+                            SubAgentDefaults.MIN_GLOBAL_CONCURRENCY_CAP,
+                            SubAgentDefaults.MAX_GLOBAL_CONCURRENCY_CAP,
+                        )
+                    }
                 preferences[SUB_AGENT_DISPATCH_PROFILE] =
                     settings.subAgentDispatchProfile.name
 
@@ -495,10 +498,13 @@ class SettingsStore(
                 } ?: emptySet(),
                 subAgentGlobalConcurrencyCap =
                     (preferences[SUB_AGENT_GLOBAL_CONCURRENCY_CAP]
-                        ?: SubAgentDefaults.GLOBAL_CONCURRENCY_CAP).coerceIn(
-                        SubAgentDefaults.MIN_GLOBAL_CONCURRENCY_CAP,
-                        SubAgentDefaults.MAX_GLOBAL_CONCURRENCY_CAP,
-                    ),
+                        ?: SubAgentDefaults.GLOBAL_CONCURRENCY_CAP).let { cap ->
+                            // 0 = unlimited; otherwise 1..1_000_000.
+                            if (cap == 0) 0 else cap.coerceIn(
+                                SubAgentDefaults.MIN_GLOBAL_CONCURRENCY_CAP,
+                                SubAgentDefaults.MAX_GLOBAL_CONCURRENCY_CAP,
+                            )
+                        },
                 subAgentDispatchProfile = runCatching {
                     SubAgentDispatchProfile.valueOf(
                         preferences[SUB_AGENT_DISPATCH_PROFILE] ?: ""

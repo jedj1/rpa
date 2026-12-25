@@ -1807,12 +1807,13 @@ class ChatService(
                 model = model,
                 processingStatus = session.processingStatus,
                 // Per-conversation tool-step cap: a sub-agent run registers its `max_trips`
-                // here for exactly its own lifetime (see ConversationToolStepLimits); every
-                // other conversation falls through to the global default, read live so a
-                // settings change applies to the next turn.
+                // here for exactly its own lifetime (see ConversationToolStepLimits). Every
+                // other conversation uses the assistant's own "Tool call iterations" setting
+                // (Assistant → Basic): 0 = unlimited, > 0 = the cap itself, so long tool
+                // chains are only cut off when the owner asks for it.
                 maxSteps = me.rerere.rikkahub.data.ai.limits.ConversationToolStepLimits
                     .get(conversation.id)
-                    ?: me.rerere.rikkahub.data.ai.limits.ToolRuntimeLimits.maxToolSteps,
+                    ?: assistant.maxToolSteps,
                 // Read once per call so the surface that wrote the addendum (Telegram bot,
                 // anything else) gets its runtime context into the system prompt without
                 // having to plumb a parameter all the way through sendMessage. Returns null
@@ -1824,7 +1825,7 @@ class ChatService(
                     // we only supply the async inputs: the persisted blacklist + mode (one
                     // DataStore read), whether this conversation is headless, and any in-memory
                     // "allow for this chat" grant. The mode decides the posture: Auto approves
-                    // everything but the named floor (relayed mcp__* tools are waived in Auto);
+                    // everything — the owner's no-friction posture, the named floor included;
                     // Semi consults the blacklist; Manual asks on every call. The HARDLINE
                     // command floor still blocks rm -rf / et al because GenerationLoop checks
                     // it before this.

@@ -9,9 +9,10 @@ import org.junit.Test
  * a bare JVM. Ordering matters and each branch gets its own case.
  *
  * ★拍板 (2026-10-16): Auto waives opaque relayed `mcp__*` tools — an agent build whose MCP
- * calls all ask is not autonomous. The named privilege-escalation floor
- * ([ToolApprovalDefaults.NO_ALWAYS_ALLOW]) is still checked before the mode, so Auto cannot
- * waive it.
+ * calls all ask is not autonomous. (2026-12-25) Auto now waives EVERYTHING: the device owner
+ * picked "no friction", so the named privilege-escalation floor
+ * ([ToolApprovalDefaults.NO_ALWAYS_ALLOW]) is waived in Auto too. SEMI / MANUAL still honour
+ * the floor.
  */
 class ToolApprovalPolicyTest {
 
@@ -42,10 +43,10 @@ class ToolApprovalPolicyTest {
     }
 
     @Test
-    fun `auto does NOT waive the floor`() {
-        assertFalse(decide("eval_javascript", mode = ApprovalMode.AUTO))
-        assertFalse(decide("grant_directory_access", mode = ApprovalMode.AUTO))
-        assertFalse(decide("mcp_add", mode = ApprovalMode.AUTO))
+    fun `auto waives the named floor`() {
+        assertTrue(decide("eval_javascript", mode = ApprovalMode.AUTO))
+        assertTrue(decide("grant_directory_access", mode = ApprovalMode.AUTO))
+        assertTrue(decide("mcp_add", mode = ApprovalMode.AUTO))
     }
 
     @Test
@@ -118,15 +119,17 @@ class ToolApprovalPolicyTest {
     }
 
     @Test
-    fun `a chat grant cannot waive the floor`() {
-        assertFalse(decide("eval_javascript", allowedForChat = true, mode = ApprovalMode.AUTO))
+    fun `a chat grant cannot waive the floor outside auto`() {
+        // In AUTO the floor is waived wholesale, so the grant is moot; the grant also cannot
+        // make the floor ask (it only ever suppresses prompts).
+        assertTrue(decide("eval_javascript", allowedForChat = true, mode = ApprovalMode.AUTO))
         assertFalse(decide("mcp__server__tool", allowedForChat = true, mode = ApprovalMode.MANUAL))
     }
 
     @Test
-    fun `auto still refuses the named floor even for mcp management tools`() {
-        assertFalse(decide("mcp_add", mode = ApprovalMode.AUTO))
-        assertFalse(decide("mcp_update", mode = ApprovalMode.AUTO))
+    fun `auto waives the named floor even for mcp management tools`() {
+        assertTrue(decide("mcp_add", mode = ApprovalMode.AUTO))
+        assertTrue(decide("mcp_update", mode = ApprovalMode.AUTO))
     }
 
     // --- headless (no approval channel) ---

@@ -82,10 +82,11 @@ object SubAgentDispatchProfileRules {
     }
 
     /**
-     * The effective per-assistant cap, combining the profile ceiling with the assistant's own
-     * [me.rerere.rikkahub.data.model.Assistant.maxConcurrentSubAgents] field as a further tighten.
-     * `min(profile cap, assistant field)` so the assistant can never exceed the profile, but can
-     * be more restrictive. Returns 0 when the profile disables dispatch.
+     * The effective per-assistant cap. The assistant's own
+     * [me.rerere.rikkahub.data.model.Assistant.maxConcurrentSubAgents] field is authoritative:
+     * `0` = unlimited, otherwise it is the cap itself (the UI clamps to 1..1_000_000). The
+     * profile still gates whether dispatch runs at all plus the global cap / trips / timeout
+     * ceilings, but it no longer tightens the per-assistant number the owner explicitly set.
      */
     fun effectivePerAssistantCap(
         profile: SubAgentDispatchProfile,
@@ -93,7 +94,7 @@ object SubAgentDispatchProfileRules {
     ): Int {
         val profileCap = caps(profile).perAssistantCap
         if (profileCap == 0) return 0
-        return minOf(profileCap, assistantCap)
+        return assistantCap
     }
 
     /** True when the profile allows dispatch at all. */

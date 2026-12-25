@@ -971,7 +971,8 @@ internal fun AssistantBasicContent(
                     maxSubAgentsInput = assistant.maxConcurrentSubAgents.toString()
                     return
                 }
-                val clamped = value.coerceIn(
+                // 0 = unlimited; anything else clamps to 1..1_000_000.
+                val clamped = if (value == 0) 0 else value.coerceIn(
                     SubAgentDefaults.MIN_PER_ASSISTANT_CAP,
                     SubAgentDefaults.MAX_PER_ASSISTANT_CAP,
                 )
@@ -1024,6 +1025,70 @@ internal fun AssistantBasicContent(
                                 SubAgentDefaults.MAX_PER_ASSISTANT_CAP,
                             )
                         )
+                    }
+                )
+            }
+
+            // Tool-call iterations: how many tool rounds one turn may take before it is
+            // force-ended. 0 = unlimited, so long tool chains are never cut off.
+            var maxToolStepsInput by remember(assistant.id) {
+                mutableStateOf(assistant.maxToolSteps.toString())
+            }
+            var maxToolStepsFocused by remember(assistant.id) {
+                mutableStateOf(false)
+            }
+            val toolStepsFocusManager = LocalFocusManager.current
+
+            fun commitMaxToolSteps() {
+                val value = maxToolStepsInput.toIntOrNull()
+                if (value == null) {
+                    maxToolStepsInput = assistant.maxToolSteps.toString()
+                    return
+                }
+                val clamped = if (value == 0) 0 else value.coerceIn(1, 1_000_000)
+                maxToolStepsInput = clamped.toString()
+                if (clamped != assistant.maxToolSteps) {
+                    onUpdate(assistant.copy(maxToolSteps = clamped))
+                }
+            }
+
+            FormItem(
+                modifier = Modifier.padding(8.dp),
+                label = {
+                    Text(stringResource(R.string.assistant_page_max_tool_steps))
+                },
+                description = {
+                    Text(stringResource(R.string.assistant_page_max_tool_steps_desc))
+                }
+            ) {
+                OutlinedTextField(
+                    value = maxToolStepsInput,
+                    onValueChange = { input ->
+                        if (input.all(Char::isDigit) &&
+                            input.length <= 7 &&
+                            (input.isEmpty() || input.toIntOrNull() != null)
+                        ) {
+                            maxToolStepsInput = input
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focusState ->
+                            if (maxToolStepsFocused && !focusState.isFocused) {
+                                commitMaxToolSteps()
+                            }
+                            maxToolStepsFocused = focusState.isFocused
+                        },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { toolStepsFocusManager.clearFocus() }
+                    ),
+                    singleLine = true,
+                    supportingText = {
+                        Text(stringResource(R.string.assistant_page_max_tool_steps_hint))
                     }
                 )
             }

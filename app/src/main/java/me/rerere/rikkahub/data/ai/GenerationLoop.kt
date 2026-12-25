@@ -755,7 +755,12 @@ class GenerationLoop(
         val turnStartMs = android.os.SystemClock.elapsedRealtime()
         var loopGuardTripCount = 0
 
-        for (stepIndex in 0 until maxSteps) {
+        // maxSteps <= 0 = unlimited: the turn runs until the model finishes on its own, so a
+        // long tool chain is never force-ended by the step cap. (The wall-clock cap and the
+        // loop-guard below still apply.)
+        val effectiveMaxSteps = if (maxSteps > 0) maxSteps else Int.MAX_VALUE
+
+        for (stepIndex in 0 until effectiveMaxSteps) {
             // Wall-clock cap: any single user turn that has been running longer than the
             // budget is force-ended, regardless of whether the model wants more steps.
             // This is the second line of defence after maxSteps; without it a model that

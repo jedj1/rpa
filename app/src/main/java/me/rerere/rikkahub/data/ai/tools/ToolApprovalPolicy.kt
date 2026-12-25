@@ -7,11 +7,11 @@ package me.rerere.rikkahub.data.ai.tools
  * the user says "how much friction do I want" instead of maintaining a per-tool list and a
  * blanket override separately.
  *
- * - [AUTO]: no friction. Side-effecting tools run without prompting — including opaque
- *   relayed `mcp__*` tools (拍板 2026-10-16: Auto must not nag about MCP, an agent build
- *   whose MCP tools all ask is not autonomous). The privilege-escalation floor
- *   ([ToolApprovalDefaults.NO_ALWAYS_ALLOW]) still asks on every call — Auto is "stop asking
- *   me about ordinary work", not "hand over the keystore".
+ * - [AUTO]: no friction at all. Side-effecting tools run without prompting — including
+ *   opaque relayed `mcp__*` tools (拍板 2026-10-16: Auto must not nag about MCP, an agent
+ *   build whose MCP tools all ask is not autonomous) AND the named privilege-escalation
+ *   floor ([ToolApprovalDefaults.NO_ALWAYS_ALLOW]): the owner picked "automatic", so code
+ *   eval / MCP installs / skill installs / keystore all run without user interaction.
  * - [SEMI]: the blacklist decides. A tool on the blacklist asks; everything else
  *   auto-approves. This is the fine-grained mode — the user curates which specific tools
  *   need a confirmation.
@@ -28,11 +28,10 @@ package me.rerere.rikkahub.data.ai.tools
  *     approval channel: asking would hang the turn forever, so everything auto-approves.
  *     The tools that must never run unattended are refused separately as an error envelope
  *     by [HeadlessToolApprovalPolicy].
- *  3. **Auto** waives opaque relayed `mcp__*` tools. The named privilege-escalation floor
- *     below is NOT waived: adding MCP servers / installing skills / code eval / keystore
- *     still confirm every time.
- *  4. The **hard floor** ([ToolApprovalDefaults.isHardFloor]) asks on every call; no mode
- *     waives it.
+ *  3. **Auto** waives everything — relayed `mcp__*` tools AND the named privilege-escalation
+ *     floor. The device owner picked "no friction"; the agent runs the tool.
+ *  4. The **hard floor** ([ToolApprovalDefaults.isHardFloor]) asks on every call in SEMI and
+ *     MANUAL; only AUTO waives it.
  *  5. An in-memory **"allow for this chat"** grant suppresses the prompt for this conversation.
  *  6. The **mode** then decides: Auto → approve; Semi → blacklist; Manual → ask.
  */
@@ -70,8 +69,10 @@ object ToolApprovalPolicy {
     ): Boolean {
         if (toolName in HUMAN_INPUT_TOOLS) return headless
         if (headless) return true
-        // Auto waives opaque relayed MCP tools (拍板 2026-10-16) but NOT the named floor below.
-        if (mode == ApprovalMode.AUTO && isMcpRelayed) return true
+        // AUTO is the owner's "stop asking" posture: it waives everything, including the named
+        // privilege-escalation floor and relayed mcp__* tools. SEMI / MANUAL still honour the
+        // floor below.
+        if (mode == ApprovalMode.AUTO) return true
         if (isMcpRelayed || toolName in hardFloor) return false
         if (allowedForChat) return true
         return when (mode) {
