@@ -101,6 +101,9 @@ object ToolApprovalDefaults {
         "open_url",          // can dial tel:, draft mailto:, hand a URI to any app
         "open_file",         // ACTION_VIEW on a user-supplied path — same surface as launch_app
         "wake_screen",       // acquires wake lock, turns screen on at night
+        "run_actions",       // batches the a11y primitives above; same trust envelope
+        "wait_for_node",     // polls the same tree find_node reads
+        "scroll_until_found", // scroll + find in one call
 
         // Privacy / hardware actuation
         "take_photo",

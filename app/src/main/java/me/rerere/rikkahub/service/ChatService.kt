@@ -949,6 +949,12 @@ class ChatService(
         }
     }
 
+    /** Overlay support: peek at a session without acquiring a ref. */
+    fun peekSession(id: Uuid): ConversationSession? = sessions[id]
+
+    /** Generating session for the overlay picker; null when nothing is running. */
+    fun anyGeneratingSession(): ConversationSession? = sessions.values.firstOrNull { it.isGenerating }
+
     fun resumeMessageQueue(conversationId: Uuid) {
         sessions[conversationId]?.messageQueue?.resume()
         dispatchNextQueuedMessage(conversationId)

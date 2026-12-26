@@ -30,6 +30,12 @@ class ChatGenerationForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Toggle the floating chat overlay from the notification action, independent of
+        // the reconcile/shouldRun path below.
+        if (intent?.action == ACTION_TOGGLE_OVERLAY) {
+            AgentChatOverlayController.toggle(applicationContext)
+            return START_STICKY
+        }
         // A stop request can race a subsequent Send. The shared desired-state flag makes a
         // delayed stale stop a no-op instead of tearing down the foreground service for the
         // newer generation.
@@ -71,6 +77,11 @@ class ChatGenerationForegroundService : Service() {
             .setContentTitle(getString(R.string.notification_live_update_title))
             .setContentText(getString(R.string.app_name))
             .setContentIntent(buildLaunchPendingIntent())
+            .addAction(
+                0,
+                getString(R.string.notification_chat_overlay_toggle),
+                buildOverlayTogglePendingIntent(),
+            )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
@@ -101,6 +112,13 @@ class ChatGenerationForegroundService : Service() {
         Log.w(TAG, "Unable to start chat-generation foreground service", error)
         false
     }
+
+    private fun buildOverlayTogglePendingIntent(): PendingIntent = PendingIntent.getService(
+        this,
+        1,
+        Intent(this, ChatGenerationForegroundService::class.java).setAction(ACTION_TOGGLE_OVERLAY),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     private fun buildLaunchPendingIntent(): PendingIntent = PendingIntent.getActivity(
         this,
@@ -158,6 +176,7 @@ class ChatGenerationForegroundService : Service() {
 
     companion object {
         private const val ACTION_RECONCILE = "me.rerere.rikkahub.action.RECONCILE_CHAT_GENERATION_FGS"
+        private const val ACTION_TOGGLE_OVERLAY = "me.rerere.rikkahub.action.TOGGLE_CHAT_OVERLAY"
         private const val NOTIFICATION_ID = 2002
         private const val STARTUP_TIMEOUT_MS = 5_000L
         private val shouldRun = AtomicBoolean(false)

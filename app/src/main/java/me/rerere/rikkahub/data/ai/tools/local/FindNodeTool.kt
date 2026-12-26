@@ -20,13 +20,13 @@ import me.rerere.rikkahub.data.ai.tools.ToolInvocationContext
 import me.rerere.rikkahub.service.ActionLogEntry
 import me.rerere.rikkahub.service.RikkaAccessibilityService
 
-private val ALLOWED_BY = setOf("text", "content_description", "view_id_resource_name")
+internal val ALLOWED_BY = setOf("text", "content_description", "view_id_resource_name")
 private const val MATCH_CAP = 50
 
 /** How many values a miss scans for suggestions before giving up on completeness. */
 private const val SUGGESTION_POOL_CAP = 300
 
-private data class NodeMatch(val node: AccessibilityNodeInfo, val traversalIndex: Int)
+internal data class NodeMatch(val node: AccessibilityNodeInfo, val traversalIndex: Int)
 
 /**
  * Matches nodes via the same traversal (and therefore the same traversalIndex numbering)
@@ -34,7 +34,7 @@ private data class NodeMatch(val node: AccessibilityNodeInfo, val traversalIndex
  * tree can never be no_match. Exact string match per axis. recycle stays OFF because
  * matched nodes are retained for clicking.
  */
-private fun findMatchesUnified(
+internal fun findMatchesUnified(
     svc: RikkaAccessibilityService,
     root: AccessibilityNodeInfo,
     by: String,
@@ -82,7 +82,7 @@ private fun resolveByNodeId(
     return node to null
 }
 
-private fun parseSelector(input: kotlinx.serialization.json.JsonElement): Triple<String?, String?, String?> {
+internal fun parseSelector(input: kotlinx.serialization.json.JsonElement): Triple<String?, String?, String?> {
     val by = input.jsonObject["by"]?.jsonPrimitive?.contentOrNull
     val value = input.jsonObject["value"]?.jsonPrimitive?.contentOrNull
     val pkg = input.jsonObject["package_name"]?.jsonPrimitive?.contentOrNull

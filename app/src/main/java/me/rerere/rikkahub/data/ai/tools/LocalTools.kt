@@ -61,6 +61,9 @@ import me.rerere.rikkahub.data.ai.tools.local.resumeMediaTool
 import me.rerere.rikkahub.data.ai.tools.local.seekMediaTool
 import me.rerere.rikkahub.data.ai.tools.local.readSensorTool
 import me.rerere.rikkahub.data.ai.tools.local.readWindowTreeTool
+import me.rerere.rikkahub.data.ai.tools.local.runActionsTool
+import me.rerere.rikkahub.data.ai.tools.local.scrollUntilFoundTool
+import me.rerere.rikkahub.data.ai.tools.local.waitForNodeTool
 import me.rerere.rikkahub.data.ai.tools.local.scrollTool
 import me.rerere.rikkahub.data.ai.tools.local.searchContactsTool
 import me.rerere.rikkahub.data.ai.tools.local.searchSmsTool
@@ -936,6 +939,9 @@ class LocalTools(
             tools.add(globalActionTool(invocationContext, interactiveToolStreamer))
             tools.add(takeScreenshotTool(context))  // take_screenshot IS the screenshot; skip auto-stream
             tools.add(me.rerere.rikkahub.data.ai.tools.local.wakeScreenTool(context))
+            tools.add(runActionsTool(context, invocationContext, interactiveToolStreamer))
+            tools.add(waitForNodeTool(invocationContext, interactiveToolStreamer))
+            tools.add(scrollUntilFoundTool(invocationContext, interactiveToolStreamer))
         }
         if (options.contains(LocalToolOption.AppLauncher)) {
             tools.add(me.rerere.rikkahub.data.ai.tools.local.launchAppTool(context, invocationContext, interactiveToolStreamer))

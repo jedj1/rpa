@@ -597,6 +597,10 @@
   <string name="notification_live_update_chip_writing">Writing</string>
   <string name="notification_live_update_thinking">Thinking...</string>
   <string name="notification_live_update_title">Generating response...</string>
+  <string name="notification_chat_overlay_toggle">Chat window</string>
+  <string name="overlay_permission_needed">Allow “Display over other apps” to use the floating chat window</string>
+  <string name="overlay_no_active_chat">No active chat to show</string>
+  <string name="overlay_send_failed">Could not send — try again</string>
   <string name="notification_live_update_tool">Running tool: %s</string>
   <string name="notification_live_update_writing">Writing response...</string>
   <string name="notification_web_server_running">Web Server Running</string>
