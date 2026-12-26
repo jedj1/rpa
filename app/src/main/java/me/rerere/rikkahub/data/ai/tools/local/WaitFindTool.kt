@@ -133,6 +133,8 @@ fun waitForNodeTool(
             }
             delay(POLL_MS)
         }
+        @Suppress("UNREACHABLE_CODE")
+        error("unreachable: loop always returns")
     },
 )
 
@@ -215,5 +217,7 @@ fun scrollUntilFoundTool(
             scrolls++
             delay(150L)
         }
+        @Suppress("UNREACHABLE_CODE")
+        error("unreachable: loop always returns")
     },
 )
