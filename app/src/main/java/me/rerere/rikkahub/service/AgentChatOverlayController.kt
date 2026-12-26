@@ -278,7 +278,7 @@ object AgentChatOverlayController : KoinComponent {
         }, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { gravity = Gravity.END }))
+        ).apply { gravity = Gravity.END })
         return rootLl
     }
 
