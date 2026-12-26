@@ -18,6 +18,7 @@ import me.rerere.workspace.WorkspaceCommandResult
 import me.rerere.workspace.WorkspaceFileEntry
 import me.rerere.workspace.WorkspaceManager
 import me.rerere.workspace.WorkspaceShellStatus
+import me.rerere.workspace.WorkspaceSize
 import me.rerere.workspace.WorkspaceStorageArea
 import me.rerere.workspace.WorkspaceTreeResult
 import java.io.ByteArrayOutputStream
@@ -269,6 +270,13 @@ class WorkspaceRepository(
     }
 
     /** Rootfs 内执行命令实际使用的 shell 路径 (/bin/bash 或 /bin/sh) */
+    /** 工作区磁盘占用 (rootfs + 文件区), 供详情页展示 */
+    suspend fun workspaceSize(id: String): WorkspaceSize = withContext(Dispatchers.IO) {
+        val workspace = dao.getById(id) ?: error("Workspace not found: $id")
+        manager.ensureWorkspace(workspace.root)
+        manager.size(workspace.root)
+    }
+
     suspend fun rootfsShell(id: String): String = withContext(Dispatchers.IO) {
         val workspace = dao.getById(id) ?: error("Workspace not found: $id")
         manager.rootfsShell(workspace.root)

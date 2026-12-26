@@ -32,6 +32,7 @@ val WorkspaceToolDefaultApprovals: Map<String, Boolean> = mapOf(
     "workspace_edit_file" to false,
     "workspace_create_folder" to false,
     "workspace_read_folder" to false,
+    "workspace_search" to false,
     "workspace_shell" to true,
     "workspace_run_background" to true,
     "workspace_background_status" to false,
@@ -58,6 +59,7 @@ suspend fun createWorkspaceTools(
         createEditFileTool(workspaceId, ::needsApproval, workspaceRepository),
         createCreateFolderTool(workspaceId, ::needsApproval, workspaceRepository),
         createReadFolderTool(workspaceId, ::needsApproval, workspaceRepository),
+        createSearchTool(workspaceId, ::needsApproval, workspaceRepository),
         createShellTool(workspaceId, ::needsApproval, workspaceRepository, shellCwd),
         createRunBackgroundTool(workspaceId, ::needsApproval, workspaceRepository, shellCwd),
         createBackgroundStatusTool(workspaceId, ::needsApproval, workspaceRepository),
@@ -264,6 +266,82 @@ private fun createReadFolderTool(
         val path = it.jsonObject.absolutePath("path")
         val result = workspaceRepository.readFolderTree(workspaceId, path)
         listOf(UIMessagePart.Text(formatWorkspaceTree(path, result)))
+    },
+)
+
+private fun createSearchTool(
+    workspaceId: String,
+    needsApproval: (String) -> Boolean,
+    workspaceRepository: WorkspaceRepository,
+) = Tool(
+    name = "workspace_search",
+    description = """
+        Search file contents in the assistant's bound workspace Rootfs (recursive grep).
+        Pass an absolute path inside Rootfs to scope the search; defaults to /workspace.
+        Literal match by default, regex with regex=true, filename filter with include_glob (e.g. '*.kt').
+        Prefer this over reading folders/files just to locate where something is defined.
+    """.trimIndent().replace("\n", " "),
+    parameters = {
+        InputSchema.Obj(
+            properties = buildJsonObject {
+                put("query", buildJsonObject {
+                    put("type", "string")
+                    put("description", "Text or regex to search for")
+                })
+                put("path", buildJsonObject {
+                    put("type", "string")
+                    put("description", "Optional absolute directory to search inside Rootfs. Defaults to /workspace.")
+                })
+                put("regex", buildJsonObject {
+                    put("type", "boolean")
+                    put("description", "Treat query as an extended regex. Default false (literal).")
+                })
+                put("ignore_case", buildJsonObject {
+                    put("type", "boolean")
+                    put("description", "Case-insensitive search. Default true.")
+                })
+                put("include_glob", buildJsonObject {
+                    put("type", "string")
+                    put("description", "Optional filename glob filter, e.g. '*.kt' or '*.{md,txt}'.")
+                })
+            },
+            required = listOf("query"),
+        )
+    },
+    needsApproval = { needsApproval("workspace_search") },
+    execute = {
+        val params = it.jsonObject
+        val query = params.string("query")?.trim().orEmpty()
+        require(query.isNotBlank()) { "query is required" }
+        val path = params.string("path")?.trim()?.ifBlank { null } ?: "/workspace"
+        require(path.startsWith("/") && !path.contains('\u0000')) { "path must be an absolute path inside Rootfs" }
+        val regex = params.string("regex")?.toBooleanStrictOrNull() ?: false
+        val ignoreCase = params.string("ignore_case")?.toBooleanStrictOrNull() ?: true
+        val includeGlob = params.string("include_glob")?.trim()?.ifBlank { null }
+        // grep: 0=有匹配 1=无匹配 2=出错, exit 1 视为空结果而非失败
+        val flags = buildString {
+            append("-rn")
+            append(if (regex) "E" else "F")
+            if (ignoreCase) append("i")
+            append("I")
+        }
+        val command = buildString {
+            append("grep ").append(flags)
+            append(" -e ").append(query.shellQuote())
+            includeGlob?.let { append(" --include=").append(it.shellQuote()) }
+            append(" -- ").append(path.shellQuote())
+        }
+        val result = workspaceRepository.executeCommand(
+            id = workspaceId,
+            command = command,
+            timeoutMillis = WorkspaceManager.DEFAULT_COMMAND_TIMEOUT_MS,
+        )
+        if (result.timedOut) error("Search timed out")
+        if (result.exitCode > 1) {
+            val message = result.stderr.ifBlank { result.stdout }.trim()
+            error(message.ifBlank { "grep failed with exit code ${result.exitCode}" })
+        }
+        listOf(UIMessagePart.Text(formatSearchResult(path, query, result)))
     },
 )
 
@@ -625,6 +703,43 @@ private fun String.parseRootfsEntries(): List<WorkspaceFileEntry> {
             sizeBytes = size,
             updatedAt = updatedAt,
         )
+    }
+}
+
+private const val MAX_SEARCH_LINE_CHARS = 240
+
+/** grep -n 输出的一行: path:line:text (文件名含冒号时靠行号段回退解析) */
+internal data class WorkspaceSearchLine(val path: String, val line: Long, val text: String)
+
+/** 纯函数: 解析 grep -rn 输出为结构化匹配, 无法解析的行静默跳过 */
+internal fun parseGrepOutput(output: String): List<WorkspaceSearchLine> =
+    output.lineSequence().filter { it.isNotBlank() }.mapNotNull { raw ->
+        val first = raw.indexOf(':')
+        if (first <= 0) return@mapNotNull null
+        val second = raw.indexOf(':', first + 1)
+        if (second <= 0) return@mapNotNull null
+        val lineNo = raw.substring(first + 1, second).toLongOrNull() ?: return@mapNotNull null
+        WorkspaceSearchLine(
+            path = raw.substring(0, first),
+            line = lineNo,
+            text = raw.substring(second + 1).take(MAX_SEARCH_LINE_CHARS),
+        )
+    }.toList()
+
+/** 纯函数: 把 grep 结果格式化为面向模型的紧凑文本, 命中截断上限时显式提示 */
+internal fun formatSearchResult(path: String, query: String, result: WorkspaceCommandResult): String = buildString {
+    val matches = parseGrepOutput(result.stdout)
+    if (matches.isEmpty() && !result.truncated) {
+        append("No matches for \"").append(query).append("\" under ").append(path)
+        return@buildString
+    }
+    append("Found ").append(matches.size).append(" matches for \"")
+        .append(query).append("\" under ").append(path).append(':')
+    matches.forEach { match ->
+        append('\n').append(match.path).append(':').append(match.line).append(": ").append(match.text)
+    }
+    if (result.truncated) {
+        append("\n... (output truncated; narrow the path or refine the query)")
     }
 }
 

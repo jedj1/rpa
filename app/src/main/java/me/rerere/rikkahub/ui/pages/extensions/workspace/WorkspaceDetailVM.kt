@@ -27,6 +27,7 @@ import me.rerere.workspace.RootfsInstallProgress
 import me.rerere.workspace.RootfsInstallStage
 import me.rerere.workspace.WorkspaceFileEntry
 import me.rerere.workspace.WorkspaceCommandResult
+import me.rerere.workspace.WorkspaceSize
 import me.rerere.workspace.WorkspaceStorageArea
 
 class WorkspaceDetailVM(
@@ -128,6 +129,7 @@ class WorkspaceDetailVM(
     init {
         loadWorkspace()
         refresh()
+        refreshSize()
     }
 
     fun selectArea(area: WorkspaceStorageArea) {
@@ -386,6 +388,33 @@ class WorkspaceDetailVM(
         _folderExportResult.value = null
     }
 
+    /** 清理 rootfs 内 apt/pip/npm 缓存, 完成后刷新大小显示 */
+    fun cleanRootfsCaches() {
+        viewModelScope.launch {
+            runCatching {
+                repository.executeCommand(
+                    id = id,
+                    command = "apt-get clean 2>/dev/null; rm -rf -- /var/cache/apt/archives/*.deb " +
+                        "/var/lib/apt/lists/* /root/.cache /tmp/* 2>/dev/null; true",
+                    cwd = "/",
+                    timeoutMillis = 60_000,
+                )
+            }.onSuccess {
+                refreshSize()
+            }.onFailure { error ->
+                _state.update { it.copy(error = error.message ?: "清理缓存失败") }
+            }
+        }
+    }
+
+    fun refreshSize() {
+        viewModelScope.launch {
+            runCatching { repository.workspaceSize(id) }.onSuccess { size ->
+                _state.update { it.copy(size = size) }
+            }
+        }
+    }
+
     fun setShellCompatibilityMode(enabled: Boolean) {
         viewModelScope.launch {
             try {
@@ -507,6 +536,7 @@ data class WorkspaceDetailState(
     val exportCompleted: Int = 0,
     val exportTotal: Int = 0,
     val exportResult: String? = null,
+    val size: WorkspaceSize? = null,
 )
 
 data class WorkspaceTerminalState(

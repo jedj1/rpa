@@ -1,5 +1,6 @@
 package me.rerere.rikkahub.data.ai.tools
 
+import me.rerere.workspace.WorkspaceCommandResult
 import me.rerere.workspace.WorkspaceTreeEntry
 import me.rerere.workspace.WorkspaceTreeResult
 import org.junit.Assert.assertEquals
@@ -79,4 +80,49 @@ class WorkspaceToolsTest {
         assertTrue(text.contains("truncated"))
         assertTrue(text.endsWith("truncated: showing 1 entries; narrow the path for a complete listing)"))
     }
+    @Test
+    fun `parseGrepOutput parses path-line-text and skips unparseable lines`() {
+        val out = "/workspace/a.kt:12:val x = 1\n" +
+            "some noise line\n" +
+            "/tmp/b.md:3:hello: world\n" +
+            "\n"
+        val matches = parseGrepOutput(out)
+        assertEquals(2, matches.size)
+        assertEquals("/workspace/a.kt", matches[0].path)
+        assertEquals(12L, matches[0].line)
+        assertEquals("val x = 1", matches[0].text)
+        // 文件名/内容带冒号: 第二段必须是行号
+        assertEquals(3L, matches[1].line)
+        assertEquals("hello: world", matches[1].text)
+        assertEquals("/tmp/b.md", matches[1].path)
+    }
+
+    @Test
+    fun `parseGrepOutput caps long matched lines`() {
+        val long = "x".repeat(1000)
+        val matches = parseGrepOutput("/workspace/big.txt:1:$long")
+        assertEquals(240, matches.single().text.length)
+    }
+
+    @Test
+    fun `formatSearchResult reports no matches on empty grep output`() {
+        val result = WorkspaceCommandResult(exitCode = 1, stdout = "", stderr = "")
+        val text = formatSearchResult("/workspace", "needle", result)
+        assertEquals("No matches for \"needle\" under /workspace", text)
+    }
+
+    @Test
+    fun `formatSearchResult lists matches and truncation notice`() {
+        val result = WorkspaceCommandResult(
+            exitCode = 0,
+            stdout = "/workspace/a.kt:1:fun main() {}\n/workspace/a.kt:2:// hit\n",
+            stderr = "",
+            truncated = true,
+        )
+        val text = formatSearchResult("/workspace", "fun", result)
+        assertTrue(text.startsWith("Found 2 matches for \"fun\" under /workspace:"))
+        assertTrue(text.contains("/workspace/a.kt:1: fun main() {}"))
+        assertTrue(text.endsWith("... (output truncated; narrow the path or refine the query)"))
+    }
 }
+

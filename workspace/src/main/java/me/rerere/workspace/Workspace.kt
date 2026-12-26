@@ -44,6 +44,12 @@ data class WorkspaceConfig(
     val maxSearchResults: Int = 100,
 )
 
+/** 工作区磁盘占用统计 */
+data class WorkspaceSize(
+    val rootfsBytes: Long,
+    val filesBytes: Long,
+)
+
 data class WorkspaceFileEntry(
     val path: String,
     val name: String,

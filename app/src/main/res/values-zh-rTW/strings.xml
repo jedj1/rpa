@@ -1778,6 +1778,11 @@
   <string name="common_save">儲存</string>
   <string name="common_delete">刪除</string>
   <string name="common_rename">重新命名</string>
+  <string name="common_edit">編輯</string>
+  <string name="workspace_detail_storage_usage">Rootfs %1$s · 檔案 %2$s</string>
+  <string name="workspace_detail_clean_caches">清理 rootfs 快取</string>
+  <string name="workspace_detail_grant_all_files">授予所有檔案存取權限（共用儲存空間）</string>
+  <string name="workspace_detail_install_rootfs_warning">重新安裝會替換 rootfs：已安裝的套件、/home 與工具鏈會遺失，/workspace 檔案會保留。</string>
   <string name="common_export">匯出</string>
   <string name="common_share">分享</string>
   <string name="tool_ui_edit_file">編輯：%s</string>

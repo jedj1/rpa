@@ -17,6 +17,7 @@ class RootfsPatcher {
         ensureLocale(etcDir, options.locale)
         ensureGroupNames(etcDir, options.groupIds.ifEmpty { currentSupplementaryGroupIds() })
         ensureTempDirs(linuxDir)
+        ensureMountPoints(linuxDir)
     }
 
     private fun ensureRootfsDns(
@@ -151,6 +152,13 @@ class RootfsPatcher {
             setReadable(true, true)
             setWritable(true, true)
             setExecutable(true, true)
+        }
+    }
+
+    private fun ensureMountPoints(linuxDir: File) {
+        // PRoot 绑定挂载点 (见 RepositoryModule 的 bindMounts), 确保目标路径存在
+        listOf("shared", "storage/Download", "storage/Documents").forEach { path ->
+            File(linuxDir, path).mkdirs()
         }
     }
 

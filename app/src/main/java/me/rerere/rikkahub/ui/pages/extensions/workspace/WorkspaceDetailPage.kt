@@ -1,7 +1,11 @@
 package me.rerere.rikkahub.ui.pages.extensions.workspace
 
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -48,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +70,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -77,6 +85,7 @@ import me.rerere.hugeicons.stroke.ArrowTurnBackward
 import me.rerere.hugeicons.stroke.Bash
 import me.rerere.hugeicons.stroke.ComputerTerminal01
 import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.hugeicons.stroke.Edit01
 import me.rerere.hugeicons.stroke.File02
 import me.rerere.hugeicons.stroke.FileImport
 import me.rerere.hugeicons.stroke.Folder01
@@ -101,6 +110,7 @@ import me.rerere.workspace.RootfsInstallProgress
 import me.rerere.workspace.RootfsInstallStage
 import me.rerere.workspace.WorkspaceFileEntry
 import me.rerere.workspace.WorkspaceShellStatus
+import me.rerere.workspace.WorkspaceSize
 import me.rerere.workspace.WorkspaceStorageArea
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -240,6 +250,8 @@ fun WorkspaceDetailPage(id: String) {
                     workspace = state.workspace,
                     installProgress = installProgress,
                     onInstallRootfs = { showInstallDialog = true },
+                    size = state.size,
+                    onCleanCaches = vm::cleanRootfsCaches,
                     onToolApprovalChange = vm::setToolApproval,
                     onShellCompatibilityModeChange = vm::setShellCompatibilityMode,
                 )
@@ -291,6 +303,11 @@ fun WorkspaceDetailPage(id: String) {
                                 }
                             }
                         }
+                    },
+                    onEdit = { entry ->
+                        navController.navigate(
+                            Screen.WorkspaceFileEditor(id, state.area.name, entry.path)
+                        )
                     },
                     onDelete = { deleteTarget = it },
                     onBatchExport = { entries ->
@@ -429,9 +446,24 @@ private fun WorkspaceBasicPage(
     workspace: WorkspaceEntity?,
     installProgress: RootfsInstallProgress?,
     onInstallRootfs: () -> Unit,
+    size: WorkspaceSize?,
+    onCleanCaches: () -> Unit,
     onToolApprovalChange: (String, Boolean) -> Unit,
     onShellCompatibilityModeChange: (Boolean) -> Unit,
 ) {
+    val context = LocalContext.current
+    var storageGranted by remember { mutableStateOf(true) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                storageGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+                    Environment.isExternalStorageManager()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val shellStatus = workspace?.shellStatus
     val installing = installProgress != null || shellStatus == WorkspaceShellStatus.INSTALLING.name
     val rootfsReady = shellStatus == WorkspaceShellStatus.READY.name
@@ -488,6 +520,41 @@ private fun WorkspaceBasicPage(
                                 )
                             }
                             installProgress?.let { RootfsProgress(it) }
+                            size?.let {
+                                Text(
+                                    text = stringResource(
+                                        R.string.workspace_detail_storage_usage,
+                                        it.rootfsBytes.fileSizeToString(),
+                                        it.filesBytes.fileSizeToString(),
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (rootfsReady) {
+                                TextButton(
+                                    onClick = onCleanCaches,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.workspace_detail_clean_caches))
+                                }
+                            }
+                            if (!storageGranted) {
+                                TextButton(
+                                    onClick = {
+                                        val intent = Intent(
+                                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                            Uri.parse("package:${context.packageName}"),
+                                        )
+                                        runCatching { context.startActivity(intent) }.onFailure {
+                                            context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.workspace_detail_grant_all_files))
+                                }
+                            }
                         }
                     },
                 )
@@ -641,6 +708,11 @@ private fun InstallRootfsDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Text(
+                    text = stringResource(R.string.workspace_detail_install_rootfs_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
@@ -680,6 +752,7 @@ private fun WorkspaceFilesPage(
     onExport: (WorkspaceFileEntry) -> Unit,
     onBatchExport: (List<WorkspaceFileEntry>) -> Unit,
     onShare: (WorkspaceFileEntry) -> Unit,
+    onEdit: (WorkspaceFileEntry) -> Unit,
 ) {
     val rows = remember(state.entries, state.expandedPaths, state.childrenCache) {
         flattenWorkspaceTree(state.entries, state.expandedPaths, state.childrenCache)
@@ -777,6 +850,7 @@ private fun WorkspaceFilesPage(
                 onDelete = { onDelete(row.entry) },
                 onExport = { onExport(row.entry) },
                 onShare = { onShare(row.entry) },
+                onEdit = { onEdit(row.entry) },
             )
         }
     }
@@ -848,6 +922,7 @@ private fun WorkspaceFileCard(
     onDelete: () -> Unit,
     onExport: () -> Unit,
     onShare: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val isImage = !entry.isDirectory && entry.detectFileType() == WorkspaceFileType.IMAGE
@@ -981,6 +1056,21 @@ private fun WorkspaceFileCard(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
+                    if (!entry.isDirectory) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.common_edit)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = HugeIcons.Edit01,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onEdit()
+                            },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.common_export)) },
                         leadingIcon = {

@@ -6,6 +6,8 @@ import java.io.OutputStream
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.attribute.BasicFileAttributes
 
 class WorkspaceManager(
     private val baseDir: File,
@@ -218,6 +220,25 @@ class WorkspaceManager(
         includeGlob: String? = null,
     ): List<WorkspaceSearchMatch> =
         fileSystem.grep(filesDir(root), query, path, regex, ignoreCase, includeGlob)
+
+    /** 统计 rootfs 与工作区文件区磁盘占用; 跳过符号链接避免重复计数 */
+    fun size(root: String): WorkspaceSize {
+        requireValidRoot(root)
+        return WorkspaceSize(
+            rootfsBytes = sizeOf(linuxDir(root)),
+            filesBytes = sizeOf(filesDir(root)),
+        )
+    }
+
+    private fun sizeOf(dir: File): Long = runCatching {
+        Files.walk(dir.toPath()).use { stream ->
+            stream.mapToLong { path ->
+                runCatching {
+                    Files.readAttributes(path, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+                }.getOrNull()?.takeIf { it.isRegularFile }?.size() ?: 0L
+            }.sum()
+        }
+    }.getOrDefault(0L)
 
     fun executeCommand(
         root: String,

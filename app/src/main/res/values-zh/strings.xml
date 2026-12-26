@@ -2080,6 +2080,11 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="common_save">保存</string>
   <string name="common_delete">删除</string>
   <string name="common_rename">重命名</string>
+  <string name="common_edit">编辑</string>
+  <string name="workspace_detail_storage_usage">Rootfs %1$s · 文件 %2$s</string>
+  <string name="workspace_detail_clean_caches">清理 rootfs 缓存</string>
+  <string name="workspace_detail_grant_all_files">授予所有文件访问权限（共享存储）</string>
+  <string name="workspace_detail_install_rootfs_warning">重新安装会替换 rootfs：已安装的软件包、/home 与工具链会丢失，/workspace 文件会保留。</string>
   <string name="common_export">导出</string>
   <string name="common_share">分享</string>
   <string name="tool_ui_edit_file">编辑：%s</string>

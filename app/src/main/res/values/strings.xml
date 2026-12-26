@@ -2303,6 +2303,11 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="common_save">Save</string>
   <string name="common_delete">Delete</string>
   <string name="common_rename">Rename</string>
+  <string name="common_edit">Edit</string>
+  <string name="workspace_detail_storage_usage">Rootfs %1$s · Files %2$s</string>
+  <string name="workspace_detail_clean_caches">Clear rootfs caches</string>
+  <string name="workspace_detail_grant_all_files">Grant all-files access (shared storage)</string>
+  <string name="workspace_detail_install_rootfs_warning">Reinstalling replaces the rootfs: installed packages, /home and toolchains are lost. /workspace files are kept.</string>
   <string name="common_export">Export</string>
   <string name="common_share">Share</string>
   <string name="tool_ui_edit_file">Edit: %s</string>
