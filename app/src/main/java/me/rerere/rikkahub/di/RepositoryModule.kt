@@ -12,6 +12,7 @@ import me.rerere.rikkahub.data.repository.FilesRepository
 import me.rerere.rikkahub.data.repository.GenMediaRepository
 import me.rerere.rikkahub.data.repository.MemoryRepository
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
+import me.rerere.workspace.PersistentShellSessionPool
 import me.rerere.workspace.ProotShellRunner
 import me.rerere.workspace.RootfsInstaller
 import me.rerere.workspace.WorkspaceBindMount
@@ -46,10 +47,14 @@ val repositoryModule = module {
 
     single {
         val context: Context = get()
+        val prootRunner = ProotShellRunner(
+            nativeLibraryDir = File(context.applicationInfo.nativeLibraryDir),
+        )
         WorkspaceManager(
             baseDir = File(context.filesDir, "workspaces"),
-            shellRunner = ProotShellRunner(
-                nativeLibraryDir = File(context.applicationInfo.nativeLibraryDir),
+            shellRunner = prootRunner,
+            persistentShellPool = PersistentShellSessionPool(
+                processFactory = { ctx -> prootRunner.startPersistent(ctx) },
             ),
             // 同一份挂载表既用于 PRoot 的 -b 参数, 也用于文件工具的路径解析, 避免两处漂移
             bindMounts = buildList {

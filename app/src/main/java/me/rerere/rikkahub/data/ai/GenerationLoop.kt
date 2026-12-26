@@ -6,6 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.Toast
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import me.rerere.rikkahub.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -1031,6 +1033,12 @@ class GenerationLoop(
                 // flips to Pending and a duplicate prompt is emitted even though X is
                 // now persisted-approved.
                 var hasPendingApproval = false
+                // C1: 同一 step 内按工具名记忆审批判定 — DataStore 快照从每工具 1 次读降为
+                // 每 step 1 次读. 中途「始终允许」授权会让工具转 Pending → 本 step 中断 →
+                // 下一 step 重建缓存重读, 新鲜度语义与之前一致.
+                val approvalMemo = HashMap<String, Boolean>()
+                suspend fun autoApprovedCached(toolName: String): Boolean =
+                    approvalMemo.getOrPut(toolName) { isToolAutoApproved(toolName) }
                 val updatedTools = ArrayList<UIMessagePart.Tool>(toolCalls.size)
                 for (tool in toolCalls) {
                     val toolDef = toolsInternal.find { it.name == tool.toolName }
@@ -1060,7 +1068,7 @@ class GenerationLoop(
                             // resolved set). Costs a DataStore.first() per tool but tools
                             // are typically <5 per turn so the latency is negligible, and
                             // freshness matters for the YOLO toggle / mid-iteration grants.
-                            if (isToolAutoApproved(tool.toolName)) {
+                            if (autoApprovedCached(tool.toolName)) {
                                 tool  // leave as Auto so the executor runs it without prompting
                             } else {
                                 hasPendingApproval = true
@@ -1107,14 +1115,51 @@ class GenerationLoop(
                 Log.i(TAG, "generateText: resuming with ${toolsToProcess.size} resumable tools")
             }
 
-            // Handle tools (execute approved tools, handle denied tools)
+            // Handle tools (execute approved tools, handle denied tools).
+            //
+            // Track A: 当本 step 的每个工具都是本地只读工具 (ToolExecutionRetryPolicy
+            // .isIdempotentReadOnly, 已排除 mcp__*) 时并发执行, 结果按原顺序回收; 步内只要
+            // 有一个可变/未知/MCP 工具, 整个 step 保持原有的串行执行. 全部校验
+            // (hardline/headless/loop-guard/args 解析) 仍在 runOneTool 内逐工具进行 —
+            // 并行只覆盖 execute() 本身, 语义不变. loop-guard 的 trip 计数仅用于日志,
+            // 并发下可能少计.
             val executedTools = arrayListOf<UIMessagePart.Tool>()
-            toolsToProcess.forEach { tool ->
+
+            val parallelBatch = toolsToProcess.size > 1 && toolsToProcess.all { tool ->
+                val state = tool.approvalState
+                state !is ToolApprovalState.Denied &&
+                    state !is ToolApprovalState.Answered &&
+                    state !is ToolApprovalState.Pending &&
+                    runCatching {
+                        ToolExecutionRetryPolicy.isIdempotentReadOnly(
+                            tool.toolName,
+                            runCatching { json.parseToJsonElement(tool.input.ifBlank { "{}" }) }.getOrNull(),
+                        )
+                    }.getOrDefault(false)
+            }
+
+            // executionStartedAt 标记会改写 `messages` 并 emit — 必须单线程, 所以并行批次
+            // 在启动前统一逐个标记并只 emit 一次. 串行路径保留原有的每工具标记逻辑.
+            if (parallelBatch) {
+                val lastMsg = messages.lastOrNull()
+                if (lastMsg != null) {
+                    val nowMs = System.currentTimeMillis()
+                    val markedParts = lastMsg.parts.map { p ->
+                        if (p is UIMessagePart.Tool && toolsToProcess.any { it.toolCallId == p.toolCallId }) {
+                            p.copy(executionStartedAt = nowMs)
+                        } else p
+                    }
+                    messages = messages.dropLast(1) + lastMsg.copy(parts = markedParts)
+                    emit(GenerationChunk.Messages(messages))
+                }
+            }
+
+            suspend fun runOneTool(tool: UIMessagePart.Tool): UIMessagePart.Tool {
                 when (tool.approvalState) {
                     is ToolApprovalState.Denied -> {
                         // Tool was denied by user
                         val reason = (tool.approvalState as ToolApprovalState.Denied).reason
-                        executedTools += tool.copy(
+                        return tool.copy(
                             output = listOf(
                                 UIMessagePart.Text(
                                     json.encodeToString(
@@ -1134,7 +1179,7 @@ class GenerationLoop(
                         // Tool was answered by user (e.g., ask_user / request_secret).
                         // Scrub secret-shaped keys from the stored tool input as well.
                         val answer = (tool.approvalState as ToolApprovalState.Answered).answer
-                        executedTools += tool.copy(
+                        return tool.copy(
                             input = redactSecrets(tool.inputAsJson()).toString(),
                             output = listOf(
                                 UIMessagePart.Text(answer)
@@ -1144,11 +1189,10 @@ class GenerationLoop(
 
                     is ToolApprovalState.Pending -> {
                         // Should not reach here, but just in case
+                        return tool
                     }
 
                     else -> {
-                        // Auto or Approved - execute the tool.
-                        //
                         // Defence-in-depth HARDLINE re-check: the primary check at line ~442
                         // only runs when approvalState is Auto (the generation step that just
                         // proposed the tool). On the resume path (pendingTools branch above)
@@ -1160,7 +1204,7 @@ class GenerationLoop(
                             .HardlineCommandGuard.checkTool(tool.toolName, tool.input)
                         if (resumeHardlineReason != null) {
                             Log.w(TAG, "generateText: resume-path hardline re-check blocked ${tool.toolName}: $resumeHardlineReason")
-                            executedTools += tool.copy(
+                            return tool.copy(
                                 output = listOf(
                                     UIMessagePart.Text(
                                         json.encodeToString(buildJsonObject {
@@ -1172,7 +1216,6 @@ class GenerationLoop(
                                     )
                                 )
                             )
-                            return@forEach
                         }
 
                         // T-10 / (9) — headless auto-approval floor. A conversation registered
@@ -1197,10 +1240,9 @@ class GenerationLoop(
                             )
                         if (headlessRefusal != null) {
                             Log.w(TAG, "generateText: ${tool.toolName} refused — headless conversation has no approval channel")
-                            executedTools += tool.copy(
+                            return tool.copy(
                                 output = listOf(UIMessagePart.Text(headlessRefusal))
                             )
-                            return@forEach
                         }
 
                         // Loop-guard: check whether the model has already called this exact
@@ -1238,7 +1280,7 @@ class GenerationLoop(
                         if (loopDecision.block) {
                             loopGuardTripCount++
                             Log.w(TAG, "generateText: loop-guard tripped on $signature (${priorOccurrences + 1} repeat, trip #$loopGuardTripCount this turn); injecting bail-out envelope")
-                            executedTools += tool.copy(
+                            return tool.copy(
                                 output = listOf(
                                     UIMessagePart.Text(
                                         json.encodeToString(
@@ -1264,7 +1306,6 @@ class GenerationLoop(
                             // Skip the actual execution. The next generation step will see
                             // this envelope and (if the model is well-prompted by the skill
                             // docs) will pivot to a different approach.
-                            return@forEach
                         }
                         // Pre-parse args BEFORE the runCatching block so we can surface a
                         // clean structured envelope when the LLM provider truncates the
@@ -1279,7 +1320,7 @@ class GenerationLoop(
                         if (parsedArgs.isFailure) {
                             val cause = parsedArgs.exceptionOrNull()
                             Log.w(TAG, "tool ${tool.toolName} args failed to parse (likely truncated stream)", cause)
-                            executedTools += tool.copy(
+                            return tool.copy(
                                 output = listOf(
                                     UIMessagePart.Text(
                                         json.encodeToString(buildJsonObject {
@@ -1309,7 +1350,6 @@ class GenerationLoop(
                                     )
                                 )
                             )
-                            return@forEach
                         }
                         // Resolve the tool def BEFORE the runCatching block, same reason as
                         // parsedArgs above: this is not a random tool-body throw, so it gets
@@ -1322,7 +1362,7 @@ class GenerationLoop(
                         val toolDef = toolsInternal.find { toolDef -> toolDef.name == tool.toolName }
                         if (toolDef == null) {
                             Log.w(TAG, "tool ${tool.toolName} not found among ${toolsInternal.size} tools available this turn")
-                            executedTools += tool.copy(
+                            return tool.copy(
                                 output = listOf(
                                     UIMessagePart.Text(
                                         json.encodeToString(buildJsonObject {
@@ -1339,9 +1379,8 @@ class GenerationLoop(
                                     )
                                 )
                             )
-                            return@forEach
                         }
-                        runCatching {
+                        return runCatching {
                             val args = parsedArgs.getOrThrow()
                             if (BuildConfig.DEBUG) {
                                 Log.i(TAG, "generateText: executing tool ${toolDef.name} with args: ${redactSecrets(args)}")
@@ -1354,14 +1393,16 @@ class GenerationLoop(
                             // existing emit-and-persist plumbing — see ChatService chunk
                             // handler's needsImmediatePersist branch.
                             val markedTool = tool.copy(executionStartedAt = System.currentTimeMillis())
-                            run {
-                                val lastMsg = messages.lastOrNull()
-                                if (lastMsg != null) {
-                                    val markedParts = lastMsg.parts.map { p ->
-                                        if (p is UIMessagePart.Tool && p.toolCallId == tool.toolCallId) markedTool else p
+                            if (!parallelBatch) {
+                                run {
+                                    val lastMsg = messages.lastOrNull()
+                                    if (lastMsg != null) {
+                                        val markedParts = lastMsg.parts.map { p ->
+                                            if (p is UIMessagePart.Tool && p.toolCallId == tool.toolCallId) markedTool else p
+                                        }
+                                        messages = messages.dropLast(1) + lastMsg.copy(parts = markedParts)
+                                        emit(GenerationChunk.Messages(messages))
                                     }
-                                    messages = messages.dropLast(1) + lastMsg.copy(parts = markedParts)
-                                    emit(GenerationChunk.Messages(messages))
                                 }
                             }
                             // Hard-cap individual tool execution at the remaining wall-clock
@@ -1409,7 +1450,7 @@ class GenerationLoop(
                             // Persist a redacted copy of tool args so password/private_key never
                             // stay in conversation history (and thus never re-enter the next
                             // provider request even if a code path forgets to redact on encode).
-                            executedTools += markedTool.copy(
+                            return markedTool.copy(
                                 input = redactSecrets(markedTool.inputAsJson()).toString(),
                                 output = maybeTruncateToolOutput(
                                     toolCallId = tool.toolCallId,
@@ -1435,7 +1476,7 @@ class GenerationLoop(
                             // user-visible "java.lang.IllegalStateException at ..." walls
                             // for what was usually a one-line "name is required" problem.
                             Log.w(TAG, "tool ${tool.toolName} threw", it)
-                            executedTools += tool.copy(
+                            return tool.copy(
                                 output = listOf(
                                     UIMessagePart.Text(
                                         json.encodeToString(
@@ -1461,11 +1502,21 @@ class GenerationLoop(
                                     )
                                 )
                             )
-                        }
+                        }.getOrThrow()
                     }
                 }
             }
 
+            if (parallelBatch) {
+                // runOneTool 只可能抛 CancellationException(用户停止) — 在 coroutineScope 里
+                // 传播即可同时取消其余兄弟工具; 其它错误都已在函数内转为结构化 envelope.
+                executedTools += coroutineScope {
+                    val deferreds = toolsToProcess.map { tool -> async { runOneTool(tool) } }
+                    deferreds.map { it.await() }
+                }
+            } else {
+                toolsToProcess.forEach { tool -> executedTools += runOneTool(tool) }
+            }
             if (executedTools.isEmpty()) {
                 // No results to add (all tools were pending)
                 break

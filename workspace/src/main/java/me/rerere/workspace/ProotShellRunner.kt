@@ -86,6 +86,66 @@ class ProotShellRunner(
                 environment()["TMPDIR"] = context.tempDir.absolutePath
             }
 
+    /**
+     * 启动一个常驻会话进程: 与 [execute] 相同的 root/mounts/env, 但 shell 直接从 stdin
+     * 逐行读命令(不再是一次性 -c 'eval "$2"'). 由 [PersistentShellSessionPool] 持有复用;
+     * 失败(缺 proot/启动异常)返回 null, 调用方回落一次性执行.
+     */
+    fun startPersistent(context: WorkspaceShellContext): Process? {
+        if (!WorkspaceManager.isUsableRootfs(context.linuxDir)) return null
+        val proot = File(nativeLibraryDir, PROOT_EXEC)
+        val loader = File(nativeLibraryDir, PROOT_LOADER)
+        if (!proot.isFile || !loader.isFile) return null
+
+        val command = mutableListOf(
+            proot.absolutePath,
+            "--root-id",
+            "--link2symlink",
+            "--kill-on-exit",
+            "-r",
+            context.linuxDir.absolutePath,
+            "-w",
+            context.prootCwd(),
+            "-b",
+            "${context.filesDir.absolutePath}:$WORKSPACE_DIR",
+        )
+        context.bindMounts.forEach { mount ->
+            if (mount.source.exists()) {
+                command += "-b"
+                command += "${mount.source.absolutePath}:${mount.target.trimEnd('/')}"
+            }
+        }
+        WorkspaceManager.KERNEL_FS_MOUNTS.forEach { path ->
+            if (File(path).exists()) {
+                command += "-b"
+                command += path
+            }
+        }
+        command += listOf(WorkspaceManager.rootfsShell(context.linuxDir), "-l")
+
+        return try {
+            ProcessBuilder(command)
+                .redirectErrorStream(false)
+                .apply {
+                    environment()["PROOT_LOADER"] = loader.absolutePath
+                    environment()["PROOT_TMP_DIR"] = context.tempDir.absolutePath
+                    environment()["TMPDIR"] = context.tempDir.absolutePath
+                    // 一次性路径用 /usr/bin/env -i 重建环境; 常驻路径改为增量注入同样的变量
+                    environment()["HOME"] = "/root"
+                    environment()["PATH"] = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                    environment()["TERM"] = "xterm-256color"
+                    environment()["LANG"] = "C.UTF-8"
+                    environment()["LC_ALL"] = "C.UTF-8"
+                    environment()["CI"] = "true"
+                    environment()["NO_COLOR"] = "1"
+                    environment()["PAGER"] = "cat"
+                }
+                .start()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun buildCommand(
         context: WorkspaceShellContext,
         proot: File,

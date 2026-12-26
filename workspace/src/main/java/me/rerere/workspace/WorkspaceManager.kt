@@ -13,6 +13,7 @@ class WorkspaceManager(
     private val baseDir: File,
     private val config: WorkspaceConfig = WorkspaceConfig(),
     private val shellRunner: WorkspaceShellRunner = HostShellRunner(),
+    private val persistentShellPool: PersistentShellSessionPool? = null,
     private val bindMounts: List<WorkspaceBindMount> = emptyList(),
 ) {
     private val fileSystem = WorkspaceFileSystem(config)
@@ -56,6 +57,7 @@ class WorkspaceManager(
     fun deleteWorkspace(root: String): Boolean = synchronized(backgroundLifecycleLock) {
         // 先杀掉该 workspace 所有后台进程, 再删目录, 避免进程仍持有已删除目录下的 fd
         killAllBackground(root)
+        persistentShellPool?.evict(root)
         workspaceDir(root).deleteRecursively()
     }
 
@@ -251,21 +253,27 @@ class WorkspaceManager(
         require(command.isNotBlank()) { "Command is required" }
         val workingDir = resolveCommandWorkingDir(root, cwd)
 
-        return shellRunner.execute(
-            WorkspaceShellContext(
-                root = root,
-                command = command,
-                cwd = cwd,
-                filesDir = filesDir(root),
-                linuxDir = linuxDir(root),
-                tempDir = tempDir(root),
-                workingDir = workingDir,
-                timeoutMillis = timeoutMillis,
-                stdin = stdin,
-                bindMounts = bindMounts,
-                shellCompatibilityMode = shellCompatibilityMode,
-            )
+        val context = WorkspaceShellContext(
+            root = root,
+            command = command,
+            cwd = cwd,
+            filesDir = filesDir(root),
+            linuxDir = linuxDir(root),
+            tempDir = tempDir(root),
+            workingDir = workingDir,
+            timeoutMillis = timeoutMillis,
+            stdin = stdin,
+            bindMounts = bindMounts,
+            shellCompatibilityMode = shellCompatibilityMode,
         )
+        // 常驻会话优先(省掉每次 proot 启动); stdin 管道注入与兼容模式走一次性 runner,
+        // 会话异常(null)时同样回落, 一次性路径永远是兜底.
+        if (stdin == null && !shellCompatibilityMode) {
+            persistentShellPool?.let { pool ->
+                runCatching { pool.execute(context) }.getOrNull()?.let { return it }
+            }
+        }
+        return shellRunner.execute(context)
     }
 
     /**
@@ -318,6 +326,11 @@ class WorkspaceManager(
     private fun areaDir(root: String, area: WorkspaceStorageArea): File = when (area) {
         WorkspaceStorageArea.FILES -> filesDir(root)
         WorkspaceStorageArea.LINUX -> linuxDir(root)
+    }
+
+    /** 丢弃某工作区的常驻 shell 会话(重装 rootfs 后旧 shell 持有已删除目录的 fd). */
+    fun closeShellSession(root: String) {
+        persistentShellPool?.evict(root)
     }
 
     fun cleanupAllTempDirs() {

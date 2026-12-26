@@ -37,6 +37,8 @@ object RuntimePolicyPrompt {
             } else {
                 appendLine("- Turn limits: tool steps are unlimited this turn.")
             }
+            // 与 GenerationLoop Track A 并行执行配套: 只读工具同消息批量下发才能被并发跑
+            appendLine("- Batch independent read-only tool calls together in one message; the app executes them concurrently.")
         }.trim()
     }
 }
