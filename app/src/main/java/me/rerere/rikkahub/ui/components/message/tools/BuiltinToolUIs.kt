@@ -1,7 +1,9 @@
 package me.rerere.rikkahub.ui.components.message.tools
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -63,15 +66,19 @@ import me.rerere.hugeicons.stroke.QuillWrite01
 import me.rerere.hugeicons.stroke.Refresh01
 import me.rerere.hugeicons.stroke.Search01
 import me.rerere.hugeicons.stroke.Settings03
+import me.rerere.hugeicons.stroke.Smile
 import me.rerere.hugeicons.stroke.Calendar03
 import me.rerere.hugeicons.stroke.CalendarAdd01
 import me.rerere.hugeicons.stroke.SmartPhone01
 import me.rerere.hugeicons.stroke.Time02
 import me.rerere.hugeicons.stroke.VolumeHigh
 import me.rerere.rikkahub.R
+import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.event.AppEvent
 import me.rerere.rikkahub.data.event.AppEventBus
+import me.rerere.rikkahub.data.petsprite.PetSprite
 import me.rerere.rikkahub.data.repository.MemoryRepository
+import me.rerere.rikkahub.ui.components.petsprite.PetSpriteView
 import me.rerere.rikkahub.ui.components.richtext.MarkdownBlock
 import me.rerere.rikkahub.ui.components.ui.Favicon
 import me.rerere.rikkahub.ui.components.ui.FaviconRow
@@ -80,7 +87,6 @@ import me.rerere.rikkahub.utils.JsonInstantPretty
 import me.rerere.rikkahub.utils.jsonPrimitiveOrNull
 import me.rerere.rikkahub.utils.openUrl
 import me.rerere.rikkahub.utils.toLocalString
-import org.koin.compose.koinInject
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -979,5 +985,54 @@ object ShowLocationOnMapToolUI : ToolUIRenderer {
         context.content.getStringContent("summary")?.let { return it }
         val q = context.arguments.getStringContent("query").orEmpty()
         return if (q.isNotBlank()) "Map: $q" else "Open map"
+    }
+}
+
+/**
+ * 像素宠物工具卡片（Heracles 移植）：创建成功后在步骤展开处内联渲染像素预览。
+ * `pet_sprite_created` 直接解析结果里的 sprite；`pet_sprite_from_image` 从设置里
+ * 按 id 找应用端像素化并保存的宠物。
+ */
+object CreatePetSpriteToolUI : ToolUIRenderer {
+    override val toolName: String = "create_pet_sprite"
+
+    override fun icon(context: ToolUIContext): ImageVector = HugeIcons.Smile
+
+    @Composable
+    override fun title(context: ToolUIContext): String =
+        stringResource(R.string.chat_message_tool_create_pet_sprite)
+
+    override fun hasSummary(context: ToolUIContext): Boolean =
+        context.content?.jsonObjectOrNull?.get("ok")?.jsonPrimitive?.contentOrNull == "true"
+
+    @Composable
+    override fun Summary(context: ToolUIContext) {
+        val obj = context.content?.jsonObjectOrNull ?: return
+        val action = obj["action"]?.jsonPrimitive?.contentOrNull
+        val sprite = when (action) {
+            "pet_sprite_created" -> obj["sprite"]?.jsonObjectOrNull?.let {
+                runCatching { PetSprite.json.decodeFromJsonElement(PetSprite.serializer(), it) }.getOrNull()
+            }?.copy(isCustom = true)
+
+            "pet_sprite_from_image" -> {
+                val id = obj["id"]?.jsonPrimitive?.contentOrNull
+                val settingsStore: SettingsStore = koinInject()
+                val settings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
+                settings.customPetSprites.firstOrNull { it.id == id }
+            }
+
+            else -> null
+        }
+        if (sprite == null) return
+        Box(
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .size(140.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            PetSpriteView(sprite = sprite, size = 120.dp)
+        }
     }
 }

@@ -301,6 +301,7 @@ private fun hubItemIcon(id: SettingsHubItemId): ImageVector = when (id) {
     SettingsHubItemId.TOOL_APPROVALS -> HugeIcons.Tick01
     SettingsHubItemId.ACCESSIBILITY -> HugeIcons.SmartPhone01
     SettingsHubItemId.DIGITAL_ASSISTANT -> HugeIcons.Message01
+    SettingsHubItemId.SPRITE -> HugeIcons.Smile
     SettingsHubItemId.NOTIF_ACCESS -> HugeIcons.Notification01
     SettingsHubItemId.PERMISSIONS -> HugeIcons.Shield01
     SettingsHubItemId.SHIZUKU -> HugeIcons.Console

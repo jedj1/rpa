@@ -1134,6 +1134,10 @@ class LocalTools(
             tools.add(webFetchTool(okHttpClient))
             tools.add(webExtractTool(okHttpClient))
         }
+        // Pixel desktop pet — always-on (like web_fetch); the tool only validates the
+        // request, the chat UI applies the result (pixelizes the image / parses the ASCII
+        // art, saves and activates the pet).
+        tools.add(createPetSpriteTool())
         // Phase 25 — Phase 3 second cut + ExternalStorage + Archive.
         if (options.contains(LocalToolOption.SmsSend)) {
             tools.add(me.rerere.rikkahub.data.ai.tools.local.smsSendTool(context))

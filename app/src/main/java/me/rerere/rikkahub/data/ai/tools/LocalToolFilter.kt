@@ -41,6 +41,7 @@ object LocalToolFilter {
         "check_app_updates",
         "web_fetch",
         "web_extract",
+        "create_pet_sprite",
     )
 
     /**

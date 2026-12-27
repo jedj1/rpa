@@ -28,6 +28,7 @@ enum class SettingsHubItemId {
     TOOL_APPROVALS,
     ACCESSIBILITY,
     DIGITAL_ASSISTANT,
+    SPRITE,
     NOTIF_ACCESS,
     PERMISSIONS,
     SHIZUKU,
@@ -197,6 +198,12 @@ val settingsHubItems: Map<SettingsHubItemId, SettingsHubItemDef> = listOf(
         route = Screen.SettingDigitalAssistant,
         classic = SettingsHubItemCopy(R.string.setting_page_digital_assistant, R.string.setting_page_digital_assistant_desc),
         reorganized = SettingsHubItemCopy(R.string.setting_page_digital_assistant, R.string.setting_page_digital_assistant_desc),
+    ),
+    SettingsHubItemDef(
+        id = SettingsHubItemId.SPRITE,
+        route = Screen.SettingSprite,
+        classic = SettingsHubItemCopy(R.string.setting_page_sprite, R.string.setting_page_sprite_desc),
+        reorganized = SettingsHubItemCopy(R.string.setting_page_sprite, R.string.setting_page_sprite_desc),
     ),
     SettingsHubItemDef(
         id = SettingsHubItemId.NOTIF_ACCESS,

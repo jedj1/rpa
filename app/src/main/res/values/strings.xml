@@ -3236,4 +3236,16 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="setting_page_digital_assistant">Digital Assistant</string>
   <string name="setting_page_digital_assistant_desc">Chat with the assistant over any app</string>
   <string name="setting_digital_assistant_page_title">Digital Assistant</string>
+  <string name="setting_page_sprite">Sprite</string>
+  <string name="setting_page_sprite_desc">A pixel pet that lives on top of the chat input bar</string>
+  <string name="setting_sprite_page_title">Sprite</string>
+  <string name="setting_sprite_enable">Pixel pet</string>
+  <string name="setting_sprite_enable_desc">Show the pixel pet walking on top of the input bar</string>
+  <string name="setting_sprite_pets">Pets</string>
+  <string name="setting_sprite_custom_pets">Created by assistant</string>
+  <string name="setting_sprite_delete">Delete</string>
+  <string name="chat_pet_switched">Pet switched: %1$s</string>
+  <string name="chat_pet_no_image">No reference image found in the chat</string>
+  <string name="chat_pet_pixelize_failed">Failed to pixelize the image into a pet</string>
+  <string name="chat_message_tool_create_pet_sprite">Create pixel pet</string>
 </resources>

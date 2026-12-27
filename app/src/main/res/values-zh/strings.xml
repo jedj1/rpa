@@ -2925,4 +2925,16 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="setting_page_digital_assistant">数字助理</string>
   <string name="setting_page_digital_assistant_desc">在任何应用上与助理聊天</string>
   <string name="setting_digital_assistant_page_title">数字助理</string>
+  <string name="setting_page_sprite">像素宠物</string>
+  <string name="setting_page_sprite_desc">在输入框上方散步的像素小宠物</string>
+  <string name="setting_sprite_page_title">像素宠物</string>
+  <string name="setting_sprite_enable">像素宠物</string>
+  <string name="setting_sprite_enable_desc">在输入框上方显示散步的像素小宠物</string>
+  <string name="setting_sprite_pets">宠物形象</string>
+  <string name="setting_sprite_custom_pets">助手创建的形象</string>
+  <string name="setting_sprite_delete">删除</string>
+  <string name="chat_pet_switched">已切换宠物：%1$s</string>
+  <string name="chat_pet_no_image">未在对话中找到参考图片</string>
+  <string name="chat_pet_pixelize_failed">图片像素化失败</string>
+  <string name="chat_message_tool_create_pet_sprite">创建像素宠物</string>
 </resources>

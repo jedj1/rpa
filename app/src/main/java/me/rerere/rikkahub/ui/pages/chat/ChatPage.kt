@@ -40,6 +40,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,6 +81,8 @@ import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.provider.BuiltInTools
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
@@ -93,6 +96,7 @@ import me.rerere.rikkahub.R
 import me.rerere.rikkahub.costguards.TokenBudgetTracker
 import me.rerere.rikkahub.data.usage.TurnFooter
 import me.rerere.rikkahub.data.datastore.Settings
+import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.datastore.findProvider
 import me.rerere.rikkahub.data.datastore.getCurrentAssistant
 import me.rerere.rikkahub.data.datastore.getSelectedASRProvider
@@ -101,6 +105,11 @@ import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.TemporaryChatRegistry
+import me.rerere.rikkahub.data.petsprite.PetSprite
+import me.rerere.rikkahub.data.petsprite.activeOrDefault
+import me.rerere.rikkahub.data.petsprite.decodeImageToRgba
+import me.rerere.rikkahub.data.petsprite.kBuiltinPetSprites
+import me.rerere.rikkahub.data.petsprite.pixelizeRgbaToPetSprite
 import me.rerere.hugeicons.stroke.ViewOff
 import me.rerere.rikkahub.data.repository.WorkspaceRepository
 import me.rerere.rikkahub.service.ChatError
@@ -112,6 +121,7 @@ import me.rerere.rikkahub.ui.components.ai.FilesPicker
 import me.rerere.rikkahub.ui.components.ai.SearchMode
 import me.rerere.rikkahub.ui.components.ai.completion.WorkspaceCompletionProvider
 import me.rerere.rikkahub.ui.components.ai.rememberChatAttachmentPickerActions
+import me.rerere.rikkahub.ui.components.petsprite.PixelPetOverlay
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.context.LocalTTSState
 import me.rerere.rikkahub.ui.context.LocalToaster
@@ -128,6 +138,9 @@ import me.rerere.rikkahub.utils.toMessagePart
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
@@ -164,6 +177,83 @@ fun ChatPage(
     val mergedStatus = listOfNotNull(processingStatus, subAgentStatus)
         .joinToString(separator = "  ·  ")
         .ifBlank { null }
+
+    // ---- 像素桌面宠物 (Sprite, ported from Heracles) ----
+    // 庆祝触发：一轮生成结束时 ++，宠物连跳欢呼。
+    var petCelebrateTick by remember { mutableIntStateOf(0) }
+    var petPrevLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(loadingJob) {
+        val loading = loadingJob != null
+        if (petPrevLoading && !loading) petCelebrateTick++
+        petPrevLoading = loading
+    }
+    // 应用 create_pet_sprite 工具结果：ASCII 直接建宠；图片走像素化管线。
+    val petSettingsStore: SettingsStore = koinInject()
+    val petToaster = LocalToaster.current
+    val petContext = LocalContext.current
+    var petAppliedTools by remember { mutableStateOf(setOf<String>()) }
+    LaunchedEffect(conversation) {
+        val tools = conversation.messages
+            .flatMap { it.parts }
+            .filterIsInstance<UIMessagePart.Tool>()
+            .filter { it.toolName == "create_pet_sprite" && it.isExecuted }
+        for (tool in tools) {
+            if (tool.toolCallId in petAppliedTools) continue
+            val raw = tool.output.filterIsInstance<UIMessagePart.Text>().firstOrNull()?.text ?: continue
+            val obj = runCatching { PetSprite.json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: continue
+            when (obj["action"]?.jsonPrimitive?.contentOrNull) {
+                "pet_sprite_created" -> {
+                    petAppliedTools = petAppliedTools + tool.toolCallId
+                    val sprite = PetSprite.tryParseFromToolResult(raw)
+                    if (sprite != null) {
+                        petSettingsStore.update { st ->
+                            st.copy(
+                                petEnabled = true,
+                                petStyleId = sprite.id,
+                                customPetSprites = st.customPetSprites.filterNot { it.id == sprite.id } + sprite,
+                            )
+                        }
+                        petToaster.show(petContext.getString(R.string.chat_pet_switched, sprite.name))
+                    }
+                }
+
+                "pet_sprite_from_image" -> {
+                    petAppliedTools = petAppliedTools + tool.toolCallId
+                    val id = obj["id"]?.jsonPrimitive?.contentOrNull
+                        ?.takeIf { it.isNotBlank() } ?: "custom-${System.currentTimeMillis()}"
+                    val name = obj["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "Pet"
+                    val gridSize = obj["grid_size"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 32
+                    val imageSource = conversation.messages.asReversed()
+                        .flatMap { it.parts }
+                        .filterIsInstance<UIMessagePart.Image>()
+                        .map { it.url }
+                        .firstOrNull { url ->
+                            url.startsWith("content://") || (url.startsWith("/") && File(url).exists())
+                        }
+                    val sprite = if (imageSource == null) null else withContext(Dispatchers.IO) {
+                        runCatching {
+                            val (rgba, w, h) = decodeImageToRgba(petContext, imageSource) ?: return@withContext null
+                            pixelizeRgbaToPetSprite(rgba, w, h, id = id, name = name, gridSize = gridSize)
+                        }.getOrNull()
+                    }
+                    if (imageSource == null) {
+                        petToaster.show(petContext.getString(R.string.chat_pet_no_image), ToastType.Error)
+                    } else if (sprite == null) {
+                        petToaster.show(petContext.getString(R.string.chat_pet_pixelize_failed), ToastType.Error)
+                    } else {
+                        petSettingsStore.update { st ->
+                            st.copy(
+                                petEnabled = true,
+                                petStyleId = sprite.id,
+                                customPetSprites = st.customPetSprites.filterNot { it.id == sprite.id } + sprite,
+                            )
+                        }
+                        petToaster.show(petContext.getString(R.string.chat_pet_switched, sprite.name))
+                    }
+                }
+            }
+        }
+    }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     // 与抽屉共享同一个 activity 级 ChatDrawerVM，返回键才能先退出多选而不是关掉抽屉。
@@ -824,6 +914,18 @@ private fun ChatPageContent(
                             )
                         )
                 )
+
+                // ★ 像素桌面宠物：走在输入框上边框（Sprite 设置页开关）
+                if (setting.petEnabled) {
+                    PixelPetOverlay(
+                        sprite = (kBuiltinPetSprites + setting.customPetSprites)
+                            .activeOrDefault(setting.petStyleId),
+                        spriteSize = 64.dp,
+                        celebrateTick = petCelebrateTick,
+                        groundInset = 6.dp,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
 
                 Box(
                     modifier = Modifier

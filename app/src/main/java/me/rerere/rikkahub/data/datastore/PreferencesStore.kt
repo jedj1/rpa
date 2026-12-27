@@ -57,6 +57,7 @@ import me.rerere.rikkahub.data.model.Lorebook
 import me.rerere.rikkahub.data.model.PromptInjection
 import me.rerere.rikkahub.data.model.QuickMessage
 import me.rerere.rikkahub.data.model.Tag
+import me.rerere.rikkahub.data.petsprite.PetSprite
 import me.rerere.rikkahub.data.sync.BackupItem
 import me.rerere.rikkahub.data.sync.s3.S3Config
 import me.rerere.rikkahub.subagent.SubAgentDefaults
@@ -181,6 +182,11 @@ class SettingsStore(
         val NETWORK_SETTING = stringPreferencesKey("network_setting")
         val DEVELOPER_MODE = booleanPreferencesKey("developer_mode")
 
+        // 像素桌面宠物 (Sprite settings page)
+        val PET_ENABLED = booleanPreferencesKey("pet_enabled")
+        val PET_STYLE_ID = stringPreferencesKey("pet_style_id")
+        val CUSTOM_PET_SPRITES = stringPreferencesKey("custom_pet_sprites")
+
         // 模型选择
         val FAVORITE_MODELS = stringPreferencesKey("favorite_models")
         val SELECT_MODEL = stringPreferencesKey("chat_model")
@@ -299,6 +305,10 @@ class SettingsStore(
                     )
                 )
                 preferences[NETWORK_SETTING] = JsonInstant.encodeToString(settings.networkSetting)
+
+                preferences[PET_ENABLED] = settings.petEnabled
+                preferences[PET_STYLE_ID] = settings.petStyleId
+                preferences[CUSTOM_PET_SPRITES] = JsonInstant.encodeToString(settings.customPetSprites)
 
                 preferences[FAVORITE_MODELS] = JsonInstant.encodeToString(settings.favoriteModels)
                 preferences[SELECT_MODEL] = settings.chatModelId.toString()
@@ -528,6 +538,16 @@ class SettingsStore(
                     Log.w(TAG, "Failed to decode displaySetting, using default", it)
                     DisplaySetting()
                 }.copy(enableLatexRendering = true),
+                petEnabled = preferences[PET_ENABLED] ?: true,
+                petStyleId = preferences[PET_STYLE_ID] ?: "heracles",
+                customPetSprites = runCatching {
+                    preferences[CUSTOM_PET_SPRITES]?.let { raw ->
+                        JsonInstant.decodeFromString<List<PetSprite>>(raw)
+                    }
+                }.getOrElse {
+                    Log.w(TAG, "Failed to decode customPetSprites, using default", it)
+                    null
+                } ?: emptyList(),
                 networkSetting = runCatching {
                     JsonInstant.decodeFromString<NetworkSetting>(preferences[NETWORK_SETTING] ?: "{}")
                 }.getOrElse {
@@ -976,6 +996,10 @@ data class Settings(
     val customThemes: List<CustomTheme> = emptyList(),
     val developerMode: Boolean = false,
     val displaySetting: DisplaySetting = DisplaySetting(),
+    // 像素桌面宠物（Sprite 设置页）：开关 + 当前形象 + create_pet_sprite 产出的自定义宠物
+    val petEnabled: Boolean = true,
+    val petStyleId: String = "heracles",
+    val customPetSprites: List<PetSprite> = emptyList(),
     val networkSetting: NetworkSetting = NetworkSetting(),
     val favoriteModels: List<Uuid> = emptyList(),
     val chatModelId: Uuid = Uuid.random(),
