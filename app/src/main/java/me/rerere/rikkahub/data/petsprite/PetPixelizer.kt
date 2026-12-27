@@ -34,7 +34,7 @@ fun pixelizeRgbaToPetSprite(
     gridSize: Int = 32,
 ): PetSprite? {
     val g = gridSize.coerceIn(24, 40)
-    if (width <= 0 || height <= 0 || rgba.size < width * height * 4) return null
+    if (width <= 0 || height <= 0 || rgba.size < width * height) return null
 
     // 1. alpha mask (1 = foreground)
     val total = width * height
