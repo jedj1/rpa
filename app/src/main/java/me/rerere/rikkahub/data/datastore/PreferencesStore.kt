@@ -342,7 +342,7 @@ class SettingsStore(
                     preferences[CONTEXT_COMPACTION_TARGET_TOKENS_K] =
                         targetTokensK.coerceIn(1, Int.MAX_VALUE / 1_000)
                 } ?: preferences.remove(CONTEXT_COMPACTION_TARGET_TOKENS_K)
-                preferences[RESPONSE_STREAM_MAX_RETRIES] = settings.responseStreamMaxRetries.coerceIn(0, 10)
+                preferences[RESPONSE_STREAM_MAX_RETRIES] = settings.responseStreamMaxRetries.coerceIn(0, 100)
 
                 preferences[PROVIDERS] = JsonInstant.encodeToString(settings.providers)
                 preferences[DELETED_BUILTIN_PROVIDER_IDS] = JsonInstant.encodeToString(
@@ -464,7 +464,7 @@ class SettingsStore(
                 contextCompactionTargetTokensK = preferences[CONTEXT_COMPACTION_TARGET_TOKENS_K]
                     ?.coerceIn(1, Int.MAX_VALUE / 1_000),
                 responseStreamMaxRetries = (preferences[RESPONSE_STREAM_MAX_RETRIES] ?: 5)
-                    .coerceIn(0, 10),
+                    .coerceIn(0, 100),
                 assistantTags = preferences[ASSISTANT_TAGS]?.let { raw ->
                     runCatching { JsonInstant.decodeFromString<List<Tag>>(raw) }.getOrElse {
                         Log.w(TAG, "Failed to decode assistantTags, using default", it)

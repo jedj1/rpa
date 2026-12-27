@@ -527,9 +527,9 @@ private fun StreamRetryCountField(
     OutlinedTextField(
         value = text,
         onValueChange = { new ->
-            text = new.filter { it.isDigit() }.take(2)
+            text = new.filter { it.isDigit() }.take(3)
             text.toIntOrNull()?.let { parsed ->
-                val normalized = parsed.coerceIn(0, 10)
+                val normalized = parsed.coerceIn(0, 100)
                 if (normalized != value) onCommit(normalized)
             }
         },
@@ -540,7 +540,7 @@ private fun StreamRetryCountField(
             .fillMaxWidth()
             .onFocusChanged { focusState ->
                 if (!focusState.isFocused) {
-                    val normalized = text.toIntOrNull()?.coerceIn(0, 10) ?: value
+                    val normalized = text.toIntOrNull()?.coerceIn(0, 100) ?: value
                     text = normalized.toString()
                     if (normalized != value) onCommit(normalized)
                 }
