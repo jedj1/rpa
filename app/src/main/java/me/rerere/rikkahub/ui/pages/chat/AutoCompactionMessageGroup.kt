@@ -33,10 +33,16 @@ internal data class AutoCompactionMessageGroup(
                 // 插话：转成带 `rikkahub.interjection` 标记的 Text part，
                 // 渲染层（ChatMessage）把它画成内嵌卡片，前后两段 assistant
                 // 在视觉上保持同一条连续消息。
-                // Real image parts pass through so attached photos still render as photos
-                // instead of being flattened into a text placeholder.
+                // Real attachment parts (image / document / audio / video) pass through so
+                // attached files still render normally instead of being flattened into a
+                // text placeholder.
                 listOf(interjectionPart(message)) +
-                    message.parts.filterIsInstance<UIMessagePart.Image>()
+                    message.parts.filter {
+                        it is UIMessagePart.Image ||
+                            it is UIMessagePart.Document ||
+                            it is UIMessagePart.Audio ||
+                            it is UIMessagePart.Video
+                    }
             } else {
                 message.parts
             }
@@ -46,15 +52,11 @@ internal data class AutoCompactionMessageGroup(
     )
 }
 
-/** 插话内容压成一段文本；非文本附件降级为占位符，卡片里至少能看到用户说了什么。 */
+/** 插话文本压成一段文字；附件全部原样透传（见 displayMessage），不再降级为占位符。 */
 private fun interjectionPart(message: UIMessage): UIMessagePart.Text {
     val text = message.parts.mapNotNull { part ->
         when (part) {
             is UIMessagePart.Text -> part.text
-            is UIMessagePart.Image -> null
-            is UIMessagePart.Video -> "[视频]"
-            is UIMessagePart.Audio -> "[音频]"
-            is UIMessagePart.Document -> "[文件] ${part.fileName}"
             else -> null
         }
     }.filter { it.isNotBlank() }.joinToString("\n").ifBlank { "…" }
