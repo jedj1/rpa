@@ -71,7 +71,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -1111,7 +1110,7 @@ private fun AssistantAvatarCard(
             },
         )
         AvatarChipRow(
-            label = stringResource(R.string.setting_avatar_look),
+            labelId = R.string.setting_avatar_look,
             options = AvatarLook.entries.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
             selected = AvatarLook.entries.indexOf(avatar.look),
         ) { i -> update { it.copy(look = AvatarLook.entries[i]) } }
@@ -1156,17 +1155,17 @@ private fun AssistantAvatarCard(
             },
         )
         AvatarChipRow(
-            label = stringResource(R.string.setting_avatar_eyes),
+            labelId = R.string.setting_avatar_eyes,
             options = AvatarEyeStyle.entries.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
             selected = AvatarEyeStyle.entries.indexOf(avatar.eyes),
         ) { i -> update { it.copy(eyes = AvatarEyeStyle.entries[i]) } }
         AvatarChipRow(
-            label = stringResource(R.string.setting_avatar_eye_size),
+            labelId = R.string.setting_avatar_eye_size,
             options = AvatarSizeQualifier.entries.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
             selected = AvatarSizeQualifier.entries.indexOf(avatar.eyeSize),
         ) { i -> update { it.copy(eyeSize = AvatarSizeQualifier.entries[i]) } }
         AvatarChipRow(
-            label = stringResource(R.string.setting_avatar_size),
+            labelId = R.string.setting_avatar_size,
             options = AvatarSizeQualifier.entries.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
             selected = AvatarSizeQualifier.entries.indexOf(avatar.size),
         ) { i -> update { it.copy(size = AvatarSizeQualifier.entries[i]) } }
@@ -1174,13 +1173,13 @@ private fun AssistantAvatarCard(
 }
 
 private fun CardGroupScope.AvatarChipRow(
-    label: String,
+    labelId: Int,
     options: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
     item(
-        headlineContent = { Text(label) },
+        headlineContent = { Text(stringResource(labelId)) },
         supportingContent = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

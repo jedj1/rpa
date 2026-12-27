@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContentColor
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -37,6 +37,7 @@ import me.rerere.rikkahub.data.petsprite.PetSprite
 import me.rerere.rikkahub.data.petsprite.drawPetSprite
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -97,6 +98,7 @@ fun PixelPetOverlay(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val stageW = constraints.maxWidth.toFloat()
+        val stageH = constraints.maxHeight.toFloat()
         state.stageW = stageW
 
         val maxX = max(edgePad, stageW - sizePx - edgePad)
@@ -353,11 +355,11 @@ private class PetOverlayState {
         if (landSquash > 0) landSquash = max(0f, landSquash - d * 6.5f)
         if (fxTimer > 0) fxTimer = max(0f, fxTimer - d)
         if (mode != PetMode.DRAG && abs(dragTilt) > 0.002f) {
-            dragTilt *= Math.pow(0.02, d).toFloat()
+            dragTilt *= 0.02f.pow(d)
             if (abs(dragTilt) <= 0.002f) dragTilt = 0f
         }
         when (mode) {
-            PetMode.DRAG -> dragTilt *= Math.pow(0.08, d).toFloat()
+            PetMode.DRAG -> dragTilt *= 0.08f.pow(d)
 
             PetMode.FALL -> {
                 vy -= gravity * d

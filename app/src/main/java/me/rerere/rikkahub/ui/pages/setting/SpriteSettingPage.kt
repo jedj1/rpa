@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -41,9 +42,9 @@ import me.rerere.rikkahub.ui.components.petsprite.PetSpriteView
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.ui.theme.CustomColors
 import me.rerere.rikkahub.utils.plus
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Check
+import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.Delete01
+import me.rerere.hugeicons.stroke.Tick01
 import org.koin.androidx.compose.koinViewModel
 
 /**
@@ -78,27 +79,20 @@ fun SpriteSettingPage(vm: SettingVM = koinViewModel()) {
         ) {
             item(key = "pet_enable") {
                 CardGroup {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.setting_sprite_enable))
-                            Text(
-                                stringResource(R.string.setting_sprite_enable_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    item(
+                        headlineContent = { Text(stringResource(R.string.setting_sprite_enable)) },
+                        supportingContent = {
+                            Text(stringResource(R.string.setting_sprite_enable_desc))
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = settings.petEnabled,
+                                onCheckedChange = { enabled ->
+                                    vm.updateSettings { it.copy(petEnabled = enabled) }
+                                },
                             )
-                        }
-                        Switch(
-                            checked = settings.petEnabled,
-                            onCheckedChange = { enabled ->
-                                vm.updateSettings { it.copy(petEnabled = enabled) }
-                            },
-                        )
-                    }
+                        },
+                    )
                 }
             }
 
@@ -194,7 +188,7 @@ private fun PetGridItem(
             }
             if (selected) {
                 Icon(
-                    Icons.Rounded.Check,
+                    HugeIcons.Tick01,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
@@ -211,7 +205,7 @@ private fun PetGridItem(
                         .size(28.dp),
                 ) {
                     Icon(
-                        Icons.Rounded.Delete,
+                        HugeIcons.Delete01,
                         contentDescription = stringResource(R.string.setting_sprite_delete),
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(16.dp),

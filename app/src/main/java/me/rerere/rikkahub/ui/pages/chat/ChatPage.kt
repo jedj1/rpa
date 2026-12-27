@@ -81,6 +81,7 @@ import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.rerere.ai.provider.BuiltInTools
@@ -179,21 +180,14 @@ fun ChatPage(
         .ifBlank { null }
 
     // ---- 像素桌面宠物 (Sprite, ported from Heracles) ----
-    // 庆祝触发：一轮生成结束时 ++，宠物连跳欢呼。
-    var petCelebrateTick by remember { mutableIntStateOf(0) }
-    var petPrevLoading by remember { mutableStateOf(false) }
-    LaunchedEffect(loadingJob) {
-        val loading = loadingJob != null
-        if (petPrevLoading && !loading) petCelebrateTick++
-        petPrevLoading = loading
-    }
     // 应用 create_pet_sprite 工具结果：ASCII 直接建宠；图片走像素化管线。
     val petSettingsStore: SettingsStore = koinInject()
     val petToaster = LocalToaster.current
     val petContext = LocalContext.current
     var petAppliedTools by remember { mutableStateOf(setOf<String>()) }
     LaunchedEffect(conversation) {
-        val tools = conversation.messages
+        val tools = conversation.messageNodes
+            .flatMap { node -> node.messages }
             .flatMap { it.parts }
             .filterIsInstance<UIMessagePart.Tool>()
             .filter { it.toolName == "create_pet_sprite" && it.isExecuted }
@@ -223,7 +217,8 @@ fun ChatPage(
                         ?.takeIf { it.isNotBlank() } ?: "custom-${System.currentTimeMillis()}"
                     val name = obj["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "Pet"
                     val gridSize = obj["grid_size"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 32
-                    val imageSource = conversation.messages.asReversed()
+                    val imageSource = conversation.messageNodes.asReversed()
+                        .flatMap { node -> node.messages.asReversed() }
                         .flatMap { it.parts }
                         .filterIsInstance<UIMessagePart.Image>()
                         .map { it.url }
@@ -916,6 +911,13 @@ private fun ChatPageContent(
                 )
 
                 // ★ 像素桌面宠物：走在输入框上边框（Sprite 设置页开关）
+                var petCelebrateTick by remember { mutableIntStateOf(0) }
+                var petPrevLoading by remember { mutableStateOf(false) }
+                LaunchedEffect(loadingJob) {
+                    val loading = loadingJob != null
+                    if (petPrevLoading && !loading) petCelebrateTick++
+                    petPrevLoading = loading
+                }
                 if (setting.petEnabled) {
                     PixelPetOverlay(
                         sprite = (kBuiltinPetSprites + setting.customPetSprites)
