@@ -158,6 +158,8 @@ import me.rerere.rikkahub.data.usage.UsageCallContext
 import me.rerere.rikkahub.data.usage.UsagePurpose
 
 private const val TAG = "ChatService"
+/** 自动续跑: max consecutive self-sent "Continue" turns before we hand back to the user. */
+private const val AUTO_CONTINUE_MAX_CHAIN = 3
 private const val COMPACTION_REQUEST_TIMEOUT_MS = 3 * 60_000L
 private const val COMPACTION_TOTAL_TIMEOUT_MS = 8 * 60_000L
 private const val COMPACTION_MAX_REQUEST_OUTPUT_TOKENS = 16_384
@@ -473,6 +475,16 @@ class ChatService(
 
     // 统一会话管理
     private val sessions = ConcurrentHashMap<Uuid, ConversationSession>()
+
+    /**
+     * 自动续跑 guard: consecutive auto-continues per conversation. Bumped when ChatService
+     * itself re-sends "Continue" after a stalled turn, reset whenever anything else sends a
+     * message into the queue, capped at [AUTO_CONTINUE_MAX_CHAIN] so a model that keeps
+     * stalling cannot loop forever.
+     */
+    private val autoContinueChains = ConcurrentHashMap<Uuid, AtomicInteger>()
+    private fun autoContinueChain(conversationId: Uuid): AtomicInteger =
+        autoContinueChains.computeIfAbsent(conversationId) { AtomicInteger(0) }
     private val _sessionsVersion = MutableStateFlow(0L)
 
     // Title/suggestion aux-generation jobs, keyed per conversation - see AuxJobRegistry.
@@ -735,6 +747,7 @@ class ChatService(
                         session.messageQueue.failReplyWaiters(context.getString(R.string.chat_page_voice_tool_approval))
                     }
                     appScope.launch { dispatchNextQueuedMessage(id) }
+                    if (cause == null) appScope.launch { maybeAutoContinue(id) }
                 },
             ).also {
                 _sessionsVersion.value++
@@ -751,6 +764,7 @@ class ChatService(
         }
         if (sessions.remove(conversationId, session)) {
             session.cleanup()
+            autoContinueChains.remove(conversationId)
             // Evict the per-conversation mutex so it doesn't accumulate forever.
             // dropSession() already removes it; removeSession() (idle eviction path)
             // was previously missing this cleanup, causing a slow leak on heavy-use
@@ -962,12 +976,55 @@ class ChatService(
 
     fun sendMessage(conversationId: Uuid, content: List<UIMessagePart>, answer: Boolean = true) {
         if (content.isEmptyInputMessage()) return
+        // Anything a human (or a tool callback) sends breaks the auto-continue chain.
+        autoContinueChain(conversationId).set(0)
         val session = getOrCreateSession(conversationId)
         synchronized(session) {
             if (session.messageQueue.state.value.messages.isEmpty()) session.messageQueue.resume()
             session.messageQueue.enqueue(content, answer)
             dispatchNextQueuedMessage(conversationId)
         }
+    }
+
+    /**
+     * 自动续跑 — after a clean turn end, if the toggle is on and the turn "stalled"
+     * (the same condition that surfaces the manual "Continue" chip), re-send "Continue"
+     * through the normal send path instead of waiting for a tap. Two guards keep it from
+     * running away: failure-ended turns never auto-continue (the chip stays manual there),
+     * and consecutive auto-continues are capped at [AUTO_CONTINUE_MAX_CHAIN] — any manual
+     * send resets the chain.
+     */
+    private suspend fun maybeAutoContinue(conversationId: Uuid) {
+        runCatching {
+            val settings = settingsStore.settingsFlow.first()
+            if (!settings.autoContinueEnabled) return
+            val session = sessions[conversationId] ?: return
+            if (session.isGenerating) return
+            // A pending tool approval is part of the current turn, not a stall.
+            if (session.state.value.currentMessages.any { message ->
+                    message.parts.any { it is UIMessagePart.Tool && it.isPending }
+                }
+            ) return
+            val chain = autoContinueChain(conversationId)
+            if (chain.get() >= AUTO_CONTINUE_MAX_CHAIN) return
+            // Same stall condition the manual chip is built from (handleMessageComplete).
+            val stalled = runCatching { isStalledTurn(succeeded = true, lastMessage = session.state.value.currentMessages.lastOrNull()) }
+                .getOrDefault(false)
+            if (!stalled) return
+            // A queued message or a just-started follow-up turn means someone got there first.
+            if (session.messageQueue.state.value.messages.isNotEmpty()) return
+            if (session.getJob() != null) return
+            if (chain.incrementAndGet() > AUTO_CONTINUE_MAX_CHAIN) return
+            autoContinueNow(conversationId)
+        }.onFailure { Log.w(TAG, "maybeAutoContinue failed", it) }
+    }
+
+    private fun autoContinueNow(conversationId: Uuid) {
+        Log.i(TAG, "auto-continue: re-sending Continue ($conversationId)")
+        sendMessage(
+            conversationId,
+            listOf(UIMessagePart.Text(context.getString(R.string.chat_suggestion_continue))),
+        )
     }
 
     /**

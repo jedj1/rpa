@@ -125,6 +125,18 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
                         },
                     )
                     item(
+                        headlineContent = { Text(stringResource(R.string.setting_page_general_auto_continue_title)) },
+                        supportingContent = { Text(stringResource(R.string.setting_page_general_auto_continue_desc)) },
+                        trailingContent = {
+                            Switch(
+                                checked = settings.autoContinueEnabled,
+                                onCheckedChange = {
+                                    vm.updateSettings(settings.copy(autoContinueEnabled = it))
+                                }
+                            )
+                        },
+                    )
+                    item(
                         headlineContent = { Text(stringResource(R.string.setting_display_page_loading_indicator_style_title)) },
                         supportingContent = {
                             Text(stringResource(R.string.setting_display_page_loading_indicator_style_desc))

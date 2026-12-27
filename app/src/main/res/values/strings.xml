@@ -1056,6 +1056,8 @@
   <string name="setting_page_settings_hub_style_reorganized">Reorganized</string>
 
   <string name="setting_page_general_group_conversation">Conversation</string>
+  <string name="setting_page_general_auto_continue_title">Auto-continue</string>
+  <string name="setting_page_general_auto_continue_desc">When a reply ends without answering (the "Continue" chip appears), send Continue automatically instead of waiting for a tap. Failures still need a manual tap; at most 3 automatic continues in a row.</string>
   <string name="setting_page_general_group_navigation">Scrolling &amp; navigation</string>
   <string name="setting_page_general_group_feedback">Feedback</string>
   <string name="setting_page_general_group_input_media">Input &amp; media</string>

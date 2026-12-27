@@ -244,6 +244,7 @@ class SettingsStore(
         val SUB_AGENT_DISPATCH_PROFILE = stringPreferencesKey("sub_agent_dispatch_profile")
         val SUB_AGENT_MANUAL_MAX_TRIPS = intPreferencesKey("sub_agent_manual_max_trips")
         val SUB_AGENT_MANUAL_TIMEOUT_SECONDS = intPreferencesKey("sub_agent_manual_timeout_seconds")
+        val AUTO_CONTINUE_ENABLED = booleanPreferencesKey("auto_continue_enabled")
 
         // 搜索
         val SEARCH_SERVICES = stringPreferencesKey("search_services")
@@ -378,6 +379,7 @@ class SettingsStore(
                 settings.subAgentManualTimeoutSeconds?.let {
                     preferences[SUB_AGENT_MANUAL_TIMEOUT_SECONDS] = it
                 }
+                preferences[AUTO_CONTINUE_ENABLED] = settings.autoContinueEnabled
 
                 preferences[SEARCH_SERVICES] = JsonInstant.encodeToString(settings.searchServices)
                 preferences[SEARCH_COMMON] = JsonInstant.encodeToString(settings.searchCommonOptions)
@@ -536,6 +538,7 @@ class SettingsStore(
                 }.getOrDefault(SubAgentDispatchProfile.NEVER),
                 subAgentManualMaxTrips = preferences[SUB_AGENT_MANUAL_MAX_TRIPS],
                 subAgentManualTimeoutSeconds = preferences[SUB_AGENT_MANUAL_TIMEOUT_SECONDS],
+                autoContinueEnabled = preferences[AUTO_CONTINUE_ENABLED] ?: false,
                 dynamicColor = preferences[DYNAMIC_COLOR] != false,
                 themeId = preferences[THEME_ID] ?: PresetThemes[0].id,
                 customThemes = preferences[CUSTOM_THEMES]?.let { raw ->
@@ -1088,6 +1091,10 @@ data class Settings(
     // the engine-wide SubAgentDefaults.MAX_* limits at dispatch time).
     val subAgentManualMaxTrips: Int? = null,
     val subAgentManualTimeoutSeconds: Int? = null,
+    // 自动续跑: when on, a stalled-but-successful turn (the "Continue" chip case) re-sends
+    // "Continue" itself instead of waiting for a tap. Failure-ended turns still show the
+    // manual chip; consecutive auto-continues are capped in ChatService.
+    val autoContinueEnabled: Boolean = false,
     /**
      * Names of bundled default-on skills (see [DEFAULT_AUTO_ENABLED_SKILLS]) that have already
      * been seeded into the default assistants' enabledSkills exactly once. Mirrors

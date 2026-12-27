@@ -1004,6 +1004,8 @@
   <string name="setting_page_settings_hub_style_reorganized">新版</string>
 
   <string name="setting_page_general_group_conversation">会话</string>
+  <string name="setting_page_general_auto_continue_title">自动继续</string>
+  <string name="setting_page_general_auto_continue_desc">回复没说完而出现“继续”按钮时，自动发送“继续”，无需手动点击。失败的回合仍需手动点击；连续自动继续最多 3 次。</string>
   <string name="setting_page_general_group_navigation">滚动与导航</string>
   <string name="setting_page_general_group_feedback">反馈效果</string>
   <string name="setting_page_general_group_input_media">输入与媒体</string>
