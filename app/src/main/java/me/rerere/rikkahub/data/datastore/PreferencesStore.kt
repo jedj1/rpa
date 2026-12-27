@@ -1163,6 +1163,8 @@ enum class ChatFontFamily {
 
 @Serializable
 data class DisplaySetting(
+    /** Assistant avatar (voice overlay + previews): character, look, glow, eyes, size. */
+    val assistantAvatar: AgentAvatarSettings = AgentAvatarSettings(),
     val userAvatar: Avatar = Avatar.Dummy,
     val userNickname: String = "",
     val useAppIconStyleLoadingIndicator: Boolean = true,

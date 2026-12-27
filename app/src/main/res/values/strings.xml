@@ -601,6 +601,14 @@
   <string name="overlay_permission_needed">Allow “Display over other apps” to use the floating chat window</string>
   <string name="overlay_no_active_chat">No active chat to show</string>
   <string name="overlay_send_failed">Could not send — try again</string>
+  <string name="setting_avatar_title">Assistant appearance</string>
+  <string name="setting_avatar_desc">Shown in voice conversations</string>
+  <string name="setting_avatar_character">Character</string>
+  <string name="setting_avatar_look">Look</string>
+  <string name="setting_avatar_glow">Glow</string>
+  <string name="setting_avatar_eyes">Eyes</string>
+  <string name="setting_avatar_eye_size">Eye size</string>
+  <string name="setting_avatar_size">Size</string>
   <string name="notification_live_update_tool">Running tool: %s</string>
   <string name="notification_live_update_writing">Writing response...</string>
   <string name="notification_web_server_running">Web Server Running</string>

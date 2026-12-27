@@ -3,6 +3,22 @@ package me.rerere.rikkahub.ui.pages.setting
 import android.content.Intent
 
 import me.rerere.hugeicons.HugeIcons
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.Alignment
+import me.rerere.rikkahub.data.datastore.AgentAvatarSettings
+import me.rerere.rikkahub.data.datastore.AvatarCharacter
+import me.rerere.rikkahub.data.datastore.AvatarEyeStyle
+import me.rerere.rikkahub.data.datastore.AvatarLook
+import me.rerere.rikkahub.data.datastore.AvatarSizeQualifier
+import me.rerere.rikkahub.ui.components.avatar.AgentAvatarPreview
 import me.rerere.hugeicons.stroke.Tick01
 import me.rerere.hugeicons.stroke.StopCircle
 import me.rerere.hugeicons.stroke.DragDropHorizontal
@@ -72,6 +88,7 @@ import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.AppDropdownMenu
 import me.rerere.rikkahub.ui.components.ui.AppMenuEntry
 import me.rerere.rikkahub.ui.components.ui.CardGroup
+import me.rerere.rikkahub.ui.components.ui.CardGroupScope
 import me.rerere.rikkahub.ui.components.ui.SettingSlider
 import me.rerere.rikkahub.ui.components.ui.AutoAIIcon
 import me.rerere.rikkahub.ui.components.ui.Tag
@@ -324,6 +341,7 @@ private fun TTSProviderList(
     ) {
         item(key = "playback-behaviour", contentType = "header") {
             TtsPlaybackBehaviourCard(settings = settings, onUpdateSettings = onUpdateSettings)
+            AssistantAvatarCard(settings = settings, onUpdateSettings = onUpdateSettings)
         }
         items(settings.ttsProviders, key = { it.id }) { provider ->
             ReorderableItem(
@@ -1017,6 +1035,178 @@ private fun ASRProviderItem(
             }
         }
     }
+}
+
+/**
+ * Assistant avatar customization: character, look, glow, eyes, eye size, size — the same
+ * parameter set the voice overlay draws with (see AgentAvatar.kt).
+ */
+@Composable
+private fun AssistantAvatarCard(
+    settings: Settings,
+    onUpdateSettings: (Settings) -> Unit,
+) {
+    val displaySetting = settings.displaySetting
+    val avatar = displaySetting.assistantAvatar
+
+    fun update(transform: (AgentAvatarSettings) -> AgentAvatarSettings) {
+        onUpdateSettings(settings.copy(displaySetting = displaySetting.copy(assistantAvatar = transform(avatar))))
+    }
+
+    CardGroup(
+        modifier = Modifier.padding(bottom = 8.dp),
+        title = { Text(stringResource(R.string.setting_avatar_title)) },
+    ) {
+        item(
+            headlineContent = { Text(stringResource(R.string.setting_avatar_desc)) },
+            supportingContent = {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    AgentAvatarPreview(avatar)
+                }
+            },
+        )
+        item(
+            headlineContent = { Text(stringResource(R.string.setting_avatar_character)) },
+            supportingContent = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(vertical = 6.dp),
+                ) {
+                    AvatarCharacter.entries.forEach { ch ->
+                        val selected = ch == avatar.character
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .border(
+                                    width = if (selected) 2.dp else 1.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                    shape = RoundedCornerShape(14.dp),
+                                )
+                                .clickable { update { it.copy(character = ch) } }
+                                .padding(8.dp),
+                        ) {
+                            AgentAvatarPreview(
+                                config = AgentAvatarSettings(
+                                    character = ch,
+                                    look = avatar.look,
+                                    eyes = avatar.eyes,
+                                    eyeSize = avatar.eyeSize,
+                                    size = AvatarSizeQualifier.SMALL,
+                                    glowArgb = avatar.glowArgb,
+                                ),
+                                modifier = Modifier.size(64.dp),
+                            )
+                            Text(
+                                ch.name.lowercase().replaceFirstChar { it.uppercase() },
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
+            },
+        )
+        AvatarChipRow(
+            label = stringResource(R.string.setting_avatar_look),
+            options = AvatarLook.entries.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+            selected = AvatarLook.entries.indexOf(avatar.look),
+        ) { i -> update { it.copy(look = AvatarLook.entries[i]) } }
+        item(
+            headlineContent = { Text(stringResource(R.string.setting_avatar_glow)) },
+            supportingContent = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp),
+                ) {
+                    val presets = listOf(
+                        null to "Default",
+                        0xFFFFFFFF to null,
+                        0xFF4C8DF6 to null,
+                        0xFF6B5CE7 to null,
+                        0xFF9B7BE8 to null,
+                        0xFF52D6A8 to null,
+                        0xFFF58FB0 to null,
+                        0xFFF6C15C to null,
+                        0xFFF26D6D to null,
+                    )
+                    presets.forEach { (argb, _) ->
+                        val color = argb?.let { androidx.compose.ui.graphics.Color(it.toInt()) }
+                        val selected = avatar.glowArgb == argb
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(color ?: MaterialTheme.colorScheme.surfaceVariant)
+                                .border(
+                                    width = if (selected) 3.dp else 1.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                )
+                                .clickable { update { it.copy(glowArgb = argb) } },
+                        )
+                    }
+                }
+            },
+        )
+        AvatarChipRow(
+            label = stringResource(R.string.setting_avatar_eyes),
+            options = AvatarEyeStyle.entries.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+            selected = AvatarEyeStyle.entries.indexOf(avatar.eyes),
+        ) { i -> update { it.copy(eyes = AvatarEyeStyle.entries[i]) } }
+        AvatarChipRow(
+            label = stringResource(R.string.setting_avatar_eye_size),
+            options = AvatarSizeQualifier.entries.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+            selected = AvatarSizeQualifier.entries.indexOf(avatar.eyeSize),
+        ) { i -> update { it.copy(eyeSize = AvatarSizeQualifier.entries[i]) } }
+        AvatarChipRow(
+            label = stringResource(R.string.setting_avatar_size),
+            options = AvatarSizeQualifier.entries.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+            selected = AvatarSizeQualifier.entries.indexOf(avatar.size),
+        ) { i -> update { it.copy(size = AvatarSizeQualifier.entries[i]) } }
+    }
+}
+
+private fun CardGroupScope.AvatarChipRow(
+    label: String,
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    item(
+        headlineContent = { Text(label) },
+        supportingContent = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(vertical = 6.dp),
+            ) {
+                options.forEachIndexed { i, option ->
+                    val picked = i == selected
+                    Surface(
+                        onClick = { onSelect(i) },
+                        shape = RoundedCornerShape(50),
+                        color = if (picked) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                    ) {
+                        Text(
+                            option,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            color = if (picked) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        },
+    )
 }
 
 /**

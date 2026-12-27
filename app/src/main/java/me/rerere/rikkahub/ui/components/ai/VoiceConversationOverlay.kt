@@ -45,6 +45,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import me.rerere.hugeicons.HugeIcons
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import me.rerere.rikkahub.data.datastore.AgentAvatarSettings
+import me.rerere.rikkahub.data.datastore.AvatarExpression
+import me.rerere.rikkahub.data.datastore.AvatarSizeQualifier
+import me.rerere.rikkahub.data.datastore.detectAvatarExpression
+import me.rerere.rikkahub.ui.components.avatar.drawAgentAvatarBody
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Mic01
 import me.rerere.hugeicons.stroke.Voice
@@ -66,6 +74,7 @@ internal fun VoiceConversationOverlay(
     speakChunks: Int = 0,
     scrimAlpha: Float = 0.94f,
     showRing: Boolean = true,
+    avatar: AgentAvatarSettings = AgentAvatarSettings(),
 ) {
     Box(
         modifier = modifier
@@ -82,12 +91,21 @@ internal fun VoiceConversationOverlay(
             verticalArrangement = Arrangement.spacedBy(18.dp),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
         ) {
+            // Expression follows the phase; while speaking, reply keywords add flavour.
+            val expression = when (state.phase) {
+                VoicePhase.Connecting, VoicePhase.Transcribing -> AvatarExpression.THINKING
+                VoicePhase.Error -> AvatarExpression.ALERT
+                VoicePhase.Speaking -> detectAvatarExpression(state.lastReply.orEmpty()) ?: AvatarExpression.HAPPY
+                else -> AvatarExpression.NEUTRAL
+            }
             VoiceOrb(
                 phase = state.phase,
                 muted = state.muted,
                 speakChunk = speakChunk,
                 speakChunks = speakChunks,
                 showRing = showRing,
+                avatar = avatar,
+                expression = expression,
                 modifier = Modifier.size(180.dp),
             )
 
@@ -219,8 +237,22 @@ private fun VoiceOrb(
     speakChunk: Int,
     speakChunks: Int,
     showRing: Boolean,
+    avatar: AgentAvatarSettings,
+    expression: AvatarExpression,
     modifier: Modifier = Modifier,
 ) {
+    // Random double-blink so the avatar reads as alive.
+    val blink = remember { Animatable(1f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay((1800..4200).random().toLong())
+            blink.animateTo(0.08f, tween(70))
+            blink.animateTo(1f, tween(90))
+            kotlinx.coroutines.delay(140)
+            blink.animateTo(0.08f, tween(70))
+            blink.animateTo(1f, tween(90))
+        }
+    }
     val color = when (phase) {
         VoicePhase.Connecting -> MaterialTheme.colorScheme.outline
         VoicePhase.Transcribing -> MaterialTheme.colorScheme.tertiary
@@ -228,6 +260,8 @@ private fun VoiceOrb(
         VoicePhase.Error -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.primary
     }
+    // User-chosen glow wins; otherwise keep the phase tint.
+    val glow = avatar.glowArgb?.let { Color(it.toInt()) } ?: color
     // Muted settles the orb: slow breathing, no ripples, dimmed - it reads as "alive but idle".
     val settled = muted || phase == VoicePhase.Connecting
     val active = phase == VoicePhase.Listening || phase == VoicePhase.Speaking
@@ -302,7 +336,7 @@ private fun VoiceOrb(
                     .size(210.dp * pulse)
                     .graphicsLayer { alpha = 0.62f * dim }
                     .clip(CircleShape)
-                    .background(color)
+                    .background(glow)
                     .blur(52.dp),
             )
         } else {
@@ -336,72 +370,26 @@ private fun VoiceOrb(
             }
         }
 
-        // Core: a radial-gradient sphere clipped to a circle. All moving layers live inside
-        // the clip so the wave and the rotating light stay inside the sphere's edge.
-        Box(
+        // Core: the configured assistant character, drawn procedurally (see AgentAvatar.kt).
+        val bodySide = when (avatar.size) {
+            AvatarSizeQualifier.SMALL -> 100.dp
+            AvatarSizeQualifier.MEDIUM -> 118.dp
+            AvatarSizeQualifier.LARGE -> 136.dp
+        }
+        Canvas(
             modifier = Modifier
-                .size(118.dp * pulse)
-                .graphicsLayer { alpha = dim }
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            color.copy(alpha = 0.95f),
-                            color.copy(alpha = 0.82f),
-                            color.copy(alpha = 0.55f),
-                        ),
-                    ),
-                ),
-            contentAlignment = Alignment.Center,
+                .size(bodySide * pulse)
+                .graphicsLayer { alpha = dim },
         ) {
-            // Rotating light sweep - the shimmer that makes the surface feel liquid.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { rotationZ = sweep }
-                    .background(
-                        Brush.sweepGradient(
-                            listOf(
-                                Color.Transparent,
-                                Color.White.copy(alpha = 0.30f),
-                                Color.Transparent,
-                                Color.Transparent,
-                                color.copy(alpha = 0.35f),
-                                Color.Transparent,
-                            ),
-                        ),
-                    ),
-            )
-            // The wave: two wide discs whose TOP edges ride across the core's middle,
-            // bobbing out of phase - clipped by the core's circle, they read as a liquid
-            // surface with a moving horizon instead of static fills.
-            Box(
-                modifier = Modifier
-                    .offset(y = (-61f + swell1).dp)
-                    .size(240.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.16f)),
-            )
-            Box(
-                modifier = Modifier
-                    .offset(y = (-61f + swell2).dp)
-                    .size(200.dp)
-                    .clip(CircleShape)
-                    .background(color.copy(alpha = 0.50f)),
-            )
-            // Specular highlight: light catching the top-left of the material.
-            Box(
-                modifier = Modifier
-                    .offset(x = (-26).dp, y = (-30).dp)
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.30f))
-                    .let { if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) it.blur(14.dp) else it },
+            drawAgentAvatarBody(
+                sidePx = size.width,
+                config = avatar,
+                expression = expression,
+                blink = blink.value,
             )
         }
     }
 }
-
 @Composable
 private fun phaseLabel(phase: VoicePhase): String = when (phase) {
     VoicePhase.Off -> ""
