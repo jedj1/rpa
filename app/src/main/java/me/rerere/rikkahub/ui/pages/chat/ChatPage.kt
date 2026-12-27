@@ -184,13 +184,19 @@ fun ChatPage(
     val petSettingsStore: SettingsStore = koinInject()
     val petToaster = LocalToaster.current
     val petContext = LocalContext.current
-    var petAppliedTools by remember { mutableStateOf(setOf<String>()) }
+    var petAppliedTools by remember(conversation.id) { mutableStateOf(setOf<String>()) }
+    var petSeededConversation by remember(conversation.id) { mutableStateOf(false) }
     LaunchedEffect(conversation) {
         val tools = conversation.messageNodes
             .flatMap { node -> node.messages }
             .flatMap { it.parts }
             .filterIsInstance<UIMessagePart.Tool>()
             .filter { it.toolName == "create_pet_sprite" && it.isExecuted }
+        if (!petSeededConversation) {
+            // 历史工具结果只在工具执行当下生效一次；宠物是全局设置，重进旧会话不允许回放旧结果重置它。
+            petSeededConversation = true
+            petAppliedTools = tools.mapTo(HashSet()) { it.toolCallId }
+        }
         for (tool in tools) {
             if (tool.toolCallId in petAppliedTools) continue
             val raw = tool.output.filterIsInstance<UIMessagePart.Text>().firstOrNull()?.text ?: continue
