@@ -205,11 +205,25 @@ class SubAgentEngine(
                 "sub-agent dispatch is disabled (profile = $profile). Do all work inline.",
             )
         }
-        val cleaned = (validation as SubAgentRequestValidator.Result.Ok).request.let {
-            it.copy(
-                maxTrips = SubAgentDispatchProfileRules.clampMaxTrips(profile, it.maxTrips),
-                timeoutSeconds = SubAgentDispatchProfileRules.clampTimeout(profile, it.timeoutSeconds),
+        val cleaned = (validation as SubAgentRequestValidator.Result.Ok).request.let { req ->
+            val clamped = req.copy(
+                maxTrips = SubAgentDispatchProfileRules.clampMaxTrips(profile, req.maxTrips),
+                timeoutSeconds = SubAgentDispatchProfileRules.clampTimeout(profile, req.timeoutSeconds),
             )
+            // Manual trips/timeout overrides from Settings → Sub-agents replace the
+            // profile-clamped values, so typing a bigger number genuinely lifts the preset
+            // (the engine-wide MAX_* bounds still apply). Best-effort like every other
+            // settings read on the dispatch path.
+            val settings = runCatching { settingsStore.settingsFlow.first() }.getOrNull()
+            if (settings == null) clamped else {
+                val (trips, timeout) = SubAgentDispatchProfileRules.applyOverrides(
+                    clamped.maxTrips,
+                    clamped.timeoutSeconds,
+                    settings.subAgentManualMaxTrips,
+                    settings.subAgentManualTimeoutSeconds,
+                )
+                clamped.copy(maxTrips = trips, timeoutSeconds = timeout)
+            }
         }
 
         // P2-13 — the budget gate. Judged before a concurrency slot is taken, so an

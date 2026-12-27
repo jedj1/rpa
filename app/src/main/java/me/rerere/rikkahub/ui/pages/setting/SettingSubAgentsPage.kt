@@ -261,10 +261,11 @@ fun SettingSubAgentsPage(
                         }
                         val caps = SubAgentDispatchProfileRules.caps(profile)
                         Text(
-                            text = "Global: ${'$'}{caps.globalCap} | Per-assistant: ${'$'}{caps.perAssistantCap} | Max trips: ${'$'}{caps.maxTripsCeiling} | Timeout: ${'$'}{caps.timeoutCeilingSec}s",
+                            text = "Global: ${caps.globalCap} | Per-assistant: ${caps.perAssistantCap} | Max trips: ${caps.maxTripsCeiling} | Timeout: ${caps.timeoutCeilingSec}s",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        ManualCapsItem(settings = settings)
                     }
                 }
 
@@ -1405,6 +1406,108 @@ private fun GlobalConcurrencyItem(settings: Settings) {
                             )
                         },
                     )
+                }
+            },
+        )
+    }
+}
+
+/**
+ * Manual max-trips / timeout overrides for sub-agent dispatches. Typing a number here
+ * replaces the selected dispatch profile's preset for every dispatch (still bounded by
+ * [SubAgentDefaults.MAX_MAX_TRIPS] / [SubAgentDefaults.MAX_TIMEOUT_SECONDS]); leaving a
+ * field empty keeps the profile preset. Both fields commit on focus loss, like
+ * [GlobalConcurrencyItem] above.
+ */
+@Composable
+private fun ManualCapsItem(settings: Settings) {
+    val prefs = koinInject<SettingsStore>()
+    val scope = rememberCoroutineScope()
+    val caps = SubAgentDispatchProfileRules.caps(settings.subAgentDispatchProfile)
+    var tripsInput by remember(settings.subAgentManualMaxTrips) {
+        mutableStateOf(settings.subAgentManualMaxTrips?.toString().orEmpty())
+    }
+    var timeoutInput by remember(settings.subAgentManualTimeoutSeconds) {
+        mutableStateOf(settings.subAgentManualTimeoutSeconds?.toString().orEmpty())
+    }
+
+    fun commitTrips(value: String) {
+        val normalized = value.toIntOrNull()
+            ?.coerceIn(1, SubAgentDefaults.MAX_MAX_TRIPS)
+        tripsInput = normalized?.toString().orEmpty()
+        scope.launch {
+            prefs.update { current ->
+                if (current.subAgentManualMaxTrips == normalized) {
+                    current
+                } else {
+                    current.copy(subAgentManualMaxTrips = normalized)
+                }
+            }
+        }
+    }
+
+    fun commitTimeout(value: String) {
+        val normalized = value.toIntOrNull()
+            ?.coerceIn(1, SubAgentDefaults.MAX_TIMEOUT_SECONDS)
+        timeoutInput = normalized?.toString().orEmpty()
+        scope.launch {
+            prefs.update { current ->
+                if (current.subAgentManualTimeoutSeconds == normalized) {
+                    current
+                } else {
+                    current.copy(subAgentManualTimeoutSeconds = normalized)
+                }
+            }
+        }
+    }
+
+    CardGroup {
+        item(
+            headlineContent = { Text(stringResource(R.string.setting_sub_agents_manual_caps)) },
+            supportingContent = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(
+                            R.string.setting_sub_agents_manual_caps_desc,
+                            SubAgentDefaults.MAX_MAX_TRIPS,
+                            SubAgentDefaults.MAX_TIMEOUT_SECONDS,
+                        )
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = tripsInput,
+                            onValueChange = { value -> tripsInput = value.filter(Char::isDigit).take(3) },
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.setting_sub_agents_manual_trips)) },
+                            placeholder = { Text(stringResource(R.string.setting_sub_agents_manual_preset, caps.maxTripsCeiling)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { focusState ->
+                                    if (!focusState.isFocused) {
+                                        commitTrips(tripsInput)
+                                    }
+                                },
+                        )
+                        OutlinedTextField(
+                            value = timeoutInput,
+                            onValueChange = { value -> timeoutInput = value.filter(Char::isDigit).take(5) },
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.setting_sub_agents_manual_timeout)) },
+                            placeholder = { Text(stringResource(R.string.setting_sub_agents_manual_preset, caps.timeoutCeilingSec)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { focusState ->
+                                    if (!focusState.isFocused) {
+                                        commitTimeout(timeoutInput)
+                                    }
+                                },
+                        )
+                    }
                 }
             },
         )

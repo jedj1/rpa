@@ -79,6 +79,26 @@ class SubAgentDispatchProfileTest {
     }
 
     @Test
+    fun `applyOverrides replaces values and lifts the profile preset`() {
+        // A manual override replaces the profile-clamped value ...
+        val (trips, timeout) = SubAgentDispatchProfileRules.applyOverrides(8, 300, 25, 1200)
+        assertEquals(25, trips)
+        assertEquals(1200, timeout)
+        // ... null keeps the profile-clamped value ...
+        val (t2, to2) = SubAgentDispatchProfileRules.applyOverrides(8, 300, null, null)
+        assertEquals(8, t2)
+        assertEquals(300, to2)
+        // ... and the engine-wide bounds still bound the manual number.
+        val (t3, to3) = SubAgentDispatchProfileRules.applyOverrides(8, 300, 999, 99_999)
+        assertEquals(30, t3)
+        assertEquals(3600, to3)
+        // A manual number below the request stays a floor (dispatches never get shortened).
+        val (t4, to4) = SubAgentDispatchProfileRules.applyOverrides(20, 900, 10, 60)
+        assertEquals(20, t4)
+        assertEquals(900, to4)
+    }
+
+    @Test
     fun `effectivePerAssistantCap is the assistant's own setting`() {
         // The owner's per-assistant number is authoritative; the profile no longer min()'s it down.
         // NORMAL cap=3, assistant=5 → 5

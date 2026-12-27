@@ -2486,6 +2486,11 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="setting_sub_agents_profile_normal">常规</string>
   <string name="setting_sub_agents_profile_burst">高并发</string>
   <string name="setting_sub_agents_profile_unleashed">全派发</string>
+  <string name="setting_sub_agents_manual_caps">手动 trips / 超时</string>
+  <string name="setting_sub_agents_manual_caps_desc">覆盖当前派发姿态，对所有派发生效。留空则使用姿态预设（输入框灰色提示）。最大 %1$d trips / %2$d 秒。</string>
+  <string name="setting_sub_agents_manual_trips">最大 trips</string>
+  <string name="setting_sub_agents_manual_timeout">超时（秒）</string>
+  <string name="setting_sub_agents_manual_preset">预设 %1$d</string>
   <string name="setting_sub_agents_page_title">子智能体配置</string>
   <string name="setting_sub_agents_page_empty">暂无子智能体配置</string>
   <string name="setting_sub_agents_page_empty_hint">添加一个配置，以便助手可以按名称向其派发子智能体。</string>

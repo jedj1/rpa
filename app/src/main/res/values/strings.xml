@@ -2559,6 +2559,11 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="setting_sub_agents_profile_normal">Normal</string>
   <string name="setting_sub_agents_profile_burst">Burst</string>
   <string name="setting_sub_agents_profile_unleashed">All-out</string>
+  <string name="setting_sub_agents_manual_caps">Manual trips / timeout</string>
+  <string name="setting_sub_agents_manual_caps_desc">Overrides the selected posture for every dispatch. Leave a field empty to use the posture preset (shown as the gray hint). Max %1$d trips / %2$d seconds.</string>
+  <string name="setting_sub_agents_manual_trips">Max trips</string>
+  <string name="setting_sub_agents_manual_timeout">Timeout (seconds)</string>
+  <string name="setting_sub_agents_manual_preset">preset %1$d</string>
   <string name="setting_sub_agents_page_title">Sub-agent profiles</string>
   <string name="setting_sub_agents_page_empty">No sub-agent profiles yet</string>
   <string name="setting_sub_agents_page_empty_hint">Add one so the assistant can dispatch a sub-agent to it by name.</string>

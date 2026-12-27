@@ -242,6 +242,8 @@ class SettingsStore(
          */
         val SUB_AGENT_GLOBAL_CONCURRENCY_CAP = intPreferencesKey("sub_agent_global_concurrency_cap")
         val SUB_AGENT_DISPATCH_PROFILE = stringPreferencesKey("sub_agent_dispatch_profile")
+        val SUB_AGENT_MANUAL_MAX_TRIPS = intPreferencesKey("sub_agent_manual_max_trips")
+        val SUB_AGENT_MANUAL_TIMEOUT_SECONDS = intPreferencesKey("sub_agent_manual_timeout_seconds")
 
         // 搜索
         val SEARCH_SERVICES = stringPreferencesKey("search_services")
@@ -368,6 +370,14 @@ class SettingsStore(
                     }
                 preferences[SUB_AGENT_DISPATCH_PROFILE] =
                     settings.subAgentDispatchProfile.name
+                // Null is stored as absence (the key's default) so an untouched field never
+                // pins a stale override.
+                settings.subAgentManualMaxTrips?.let {
+                    preferences[SUB_AGENT_MANUAL_MAX_TRIPS] = it
+                }
+                settings.subAgentManualTimeoutSeconds?.let {
+                    preferences[SUB_AGENT_MANUAL_TIMEOUT_SECONDS] = it
+                }
 
                 preferences[SEARCH_SERVICES] = JsonInstant.encodeToString(settings.searchServices)
                 preferences[SEARCH_COMMON] = JsonInstant.encodeToString(settings.searchCommonOptions)
@@ -524,6 +534,8 @@ class SettingsStore(
                         preferences[SUB_AGENT_DISPATCH_PROFILE] ?: ""
                     )
                 }.getOrDefault(SubAgentDispatchProfile.NEVER),
+                subAgentManualMaxTrips = preferences[SUB_AGENT_MANUAL_MAX_TRIPS],
+                subAgentManualTimeoutSeconds = preferences[SUB_AGENT_MANUAL_TIMEOUT_SECONDS],
                 dynamicColor = preferences[DYNAMIC_COLOR] != false,
                 themeId = preferences[THEME_ID] ?: PresetThemes[0].id,
                 customThemes = preferences[CUSTOM_THEMES]?.let { raw ->
@@ -1071,6 +1083,11 @@ data class Settings(
      * The five-level dispatch posture (拍板: default NEVER). See [SubAgentDispatchProfile].
      */
     val subAgentDispatchProfile: SubAgentDispatchProfile = SubAgentDispatchProfile.NEVER,
+    // Manual dispatch caps per profile, set in Settings → Sub-agents. Null = use the
+    // selected profile's built-in ceiling; a number here overrides it (still bounded by
+    // the engine-wide SubAgentDefaults.MAX_* limits at dispatch time).
+    val subAgentManualMaxTrips: Int? = null,
+    val subAgentManualTimeoutSeconds: Int? = null,
     /**
      * Names of bundled default-on skills (see [DEFAULT_AUTO_ENABLED_SKILLS]) that have already
      * been seeded into the default assistants' enabledSkills exactly once. Mirrors
