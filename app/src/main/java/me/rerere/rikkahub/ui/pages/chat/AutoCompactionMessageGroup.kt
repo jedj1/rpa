@@ -33,7 +33,10 @@ internal data class AutoCompactionMessageGroup(
                 // 插话：转成带 `rikkahub.interjection` 标记的 Text part，
                 // 渲染层（ChatMessage）把它画成内嵌卡片，前后两段 assistant
                 // 在视觉上保持同一条连续消息。
-                listOf(interjectionPart(message))
+                // Real image parts pass through so attached photos still render as photos
+                // instead of being flattened into a text placeholder.
+                listOf(interjectionPart(message)) +
+                    message.parts.filterIsInstance<UIMessagePart.Image>()
             } else {
                 message.parts
             }
@@ -48,7 +51,7 @@ private fun interjectionPart(message: UIMessage): UIMessagePart.Text {
     val text = message.parts.mapNotNull { part ->
         when (part) {
             is UIMessagePart.Text -> part.text
-            is UIMessagePart.Image -> "[图片]"
+            is UIMessagePart.Image -> null
             is UIMessagePart.Video -> "[视频]"
             is UIMessagePart.Audio -> "[音频]"
             is UIMessagePart.Document -> "[文件] ${part.fileName}"

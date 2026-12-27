@@ -348,6 +348,7 @@ private val classicSections: List<SettingsHubSectionDef> = listOf(
         items = listOf(
             SettingsHubItemId.ACCESSIBILITY,
             SettingsHubItemId.DIGITAL_ASSISTANT,
+            SettingsHubItemId.SPRITE,
             SettingsHubItemId.NOTIF_ACCESS,
             SettingsHubItemId.PERMISSIONS,
             SettingsHubItemId.SHIZUKU,
@@ -431,6 +432,7 @@ private val reorganizedSections: List<SettingsHubSectionDef> = listOf(
         items = listOf(
             SettingsHubItemId.ACCESSIBILITY,
             SettingsHubItemId.DIGITAL_ASSISTANT,
+            SettingsHubItemId.SPRITE,
             SettingsHubItemId.NOTIF_ACCESS,
             SettingsHubItemId.PERMISSIONS,
             SettingsHubItemId.SHIZUKU,

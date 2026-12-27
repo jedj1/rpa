@@ -599,6 +599,9 @@ private fun ChatPageContent(
 
     TTSAutoPlay(vm = vm, setting = setting, conversation = conversation)
 
+    // Measured bottom-bar height for the pixel pet overlay (hoisted out of the Scaffold).
+    var petBottomBarHeight by remember { mutableStateOf(0.dp) }
+
     Surface(
         color = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize()
@@ -910,24 +913,9 @@ private fun ChatPageContent(
                         )
                 )
 
-                // ★ 像素桌面宠物：走在输入框上边框（Sprite 设置页开关）
-                var petCelebrateTick by remember { mutableIntStateOf(0) }
-                var petPrevLoading by remember { mutableStateOf(false) }
-                LaunchedEffect(loadingJob) {
-                    val loading = loadingJob != null
-                    if (petPrevLoading && !loading) petCelebrateTick++
-                    petPrevLoading = loading
-                }
-                if (setting.petEnabled) {
-                    PixelPetOverlay(
-                        sprite = (kBuiltinPetSprites + setting.customPetSprites)
-                            .activeOrDefault(setting.petStyleId),
-                        spriteSize = 64.dp,
-                        celebrateTick = petCelebrateTick,
-                        groundInset = 6.dp,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                }
+                // The pixel pet overlay is mounted OUTSIDE the Scaffold (see below) so it
+                // paints above the bottom bar; here we only report the measured bar height.
+                petBottomBarHeight = bottomBarHeight
 
                 Box(
                     modifier = Modifier
@@ -972,6 +960,27 @@ private fun ChatPageContent(
                     )
                 }
             }
+        }
+
+        // ★ Pixel desktop pet: walks on the input bar's top border (Sprite settings toggle).
+        // Must live OUTSIDE the Scaffold — Scaffold's bottomBar always paints over its content,
+        // so an in-content overlay would hide the pet behind the input bar.
+        var petCelebrateTick by remember { mutableIntStateOf(0) }
+        var petPrevLoading by remember { mutableStateOf(false) }
+        LaunchedEffect(loadingJob) {
+            val loading = loadingJob != null
+            if (petPrevLoading && !loading) petCelebrateTick++
+            petPrevLoading = loading
+        }
+        if (setting.petEnabled && petBottomBarHeight > 0.dp) {
+            PixelPetOverlay(
+                sprite = (kBuiltinPetSprites + setting.customPetSprites)
+                    .activeOrDefault(setting.petStyleId),
+                spriteSize = 64.dp,
+                celebrateTick = petCelebrateTick,
+                groundInset = 6.dp,
+                modifier = Modifier.fillMaxSize().padding(bottom = petBottomBarHeight),
+            )
         }
 
         if (showFilesSheet) {
