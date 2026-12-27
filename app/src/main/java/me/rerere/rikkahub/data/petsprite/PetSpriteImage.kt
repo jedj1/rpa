@@ -6,8 +6,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
+import coil3.request.allowHardware
+import coil3.size.Size
 import java.io.File
 import kotlin.math.max
+import kotlinx.coroutines.runBlocking
 
 /**
  * Android glue for the pixel pet: bitmap decoding and lossless PNG rendering.
@@ -131,9 +134,9 @@ private fun decodeViaCoil(
         .data(data)
         .decoderFactory(coil3.svg.SvgDecoder.Factory())
         .allowHardware(false)
-        .size(coil3.Size(maxDim, maxDim))
+        .size(Size(maxDim, maxDim))
         .build()
-    val image = coil3.SingletonImageLoader.get(context).execute(request).image ?: return null
+    val image = runBlocking { coil3.SingletonImageLoader.get(context).execute(request).image }
     val bitmap = (image as? coil3.BitmapImage)?.bitmap ?: return null
     val safe = if (bitmap.config != Bitmap.Config.ARGB_8888) {
         val copy = bitmap.copy(Bitmap.Config.ARGB_8888, false)
