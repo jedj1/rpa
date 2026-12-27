@@ -405,7 +405,7 @@ private fun shiftUp(grid: List<String>, dy: Int): List<String> {
 private fun synthesizeWalkFrame(idle: List<String>, liftBody: Boolean, footShift: Int): List<String> {
     val g = idle.size
     val cols = idle.first().length
-    val base = if (liftBody) shiftUp(idle, 1) else idle.toMutableList()
+    val base: MutableList<String> = if (liftBody) shiftUp(idle, 1).toMutableList() else idle.toMutableList()
     val footStart = max(0, g - 3)
     for (r in footStart until g) {
         val row = base[r]

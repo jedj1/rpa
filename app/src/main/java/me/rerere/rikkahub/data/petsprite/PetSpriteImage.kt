@@ -84,7 +84,7 @@ fun drawPetSprite(canvas: Canvas, sprite: PetSprite, frame: String, size: Float,
     for (r in 0 until rows) {
         val row = grid[r]
         for (c in 0 until minOf(row.length, cols)) {
-            val color = sprite.palette[row[c]] ?: continue
+            val color = sprite.palette[row[c].toString()] ?: continue
             paint.color = color.toInt()
             canvas.drawRect(
                 RectF(

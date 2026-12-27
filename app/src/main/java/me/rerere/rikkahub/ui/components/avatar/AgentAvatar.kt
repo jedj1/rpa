@@ -194,7 +194,7 @@ private fun orbPalette(look: AvatarLook): Palette = when (look) {
     AvatarLook.GALAXY -> Palette(Color(0xFF3A2E6E), Color(0xFF12101F), EYE_LIGHT)
 }
 
-private fun drawOrbBody(s: Float, c: Offset, r: Float, look: AvatarLook) {
+private fun DrawScope.drawOrbBody(s: Float, c: Offset, r: Float, look: AvatarLook) {
     val p = orbPalette(look)
     if (look == AvatarLook.GALAXY) {
         drawCircle(
@@ -232,7 +232,7 @@ private fun drawOrbBody(s: Float, c: Offset, r: Float, look: AvatarLook) {
     )
 }
 
-private fun drawDotBody(c: Offset, r: Float) {
+private fun DrawScope.drawDotBody(c: Offset, r: Float) {
     drawCircle(
         brush = Brush.radialGradient(
             listOf(Color(0xFF5C86FF), Color(0xFF2E56E0)),
@@ -245,7 +245,7 @@ private fun drawDotBody(c: Offset, r: Float) {
     drawOvalRect(Color.White.copy(alpha = 0.4f), Offset(c.x - r * 0.34f, c.y - r * 0.42f), r * 0.5f, r * 0.3f)
 }
 
-private fun drawBlobBody(c: Offset, r: Float) {
+private fun DrawScope.drawBlobBody(c: Offset, r: Float) {
     drawOval(
         brush = Brush.radialGradient(
             listOf(Color(0xFFD3E8C9), Color(0xFFA8CCA0)),
@@ -257,7 +257,7 @@ private fun drawBlobBody(c: Offset, r: Float) {
     )
 }
 
-private fun drawBitBody(s: Float, c: Offset, r: Float) {
+private fun DrawScope.drawBitBody(s: Float, c: Offset, r: Float) {
     // Pixel robot: dark rounded panel + green CRT head.
     val body = Color(0xFF151B0C)
     val green = Color(0xFF7CE84F)
@@ -284,7 +284,7 @@ private fun drawBitBody(s: Float, c: Offset, r: Float) {
     drawRoundRect(px, Offset(c.x - r * 0.30f, c.y + r * 0.12f), Size(r * 0.60f, r * 0.10f), CornerRadius(2f))
 }
 
-private fun drawSproutBody(c: Offset, r: Float) {
+private fun DrawScope.drawSproutBody(c: Offset, r: Float) {
     drawBlobBody(c, r)
     // Stem + leaf on top.
     val stem = Color(0xFF7FA86B)
@@ -298,7 +298,7 @@ private fun drawSproutBody(c: Offset, r: Float) {
     }
 }
 
-private fun drawMoonBody(c: Offset, r: Float) {
+private fun DrawScope.drawMoonBody(c: Offset, r: Float) {
     val moon = Path().apply { addOval(Rect(Offset(c.x - r, c.y - r), Size(r * 2f, r * 2f))) }
     val bite = Path().apply {
         addOval(Rect(Offset(c.x - r * 0.15f, c.y - r * 1.05f), Size(r * 1.7f, r * 1.7f)))
@@ -307,7 +307,7 @@ private fun drawMoonBody(c: Offset, r: Float) {
     drawPath(crescent, Color(0xFFF6C64A))
 }
 
-private fun drawCloudBody(c: Offset, r: Float) {
+private fun DrawScope.drawCloudBody(c: Offset, r: Float) {
     val cloud = Color(0xFFE9EFF9)
     drawCircle(cloud, r * 0.55f, Offset(c.x - r * 0.5f, c.y + r * 0.12f))
     drawCircle(cloud, r * 0.72f, Offset(c.x, c.y - r * 0.12f))
@@ -320,7 +320,7 @@ private fun drawCloudBody(c: Offset, r: Float) {
     )
 }
 
-private fun drawCatBody(c: Offset, r: Float) {
+private fun DrawScope.drawCatBody(c: Offset, r: Float) {
     val fur = Color(0xFFF2E4CF)
     // Ears behind the head.
     for (dx in listOf(-1f, 1f)) {
