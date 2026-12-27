@@ -2713,6 +2713,13 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="assistant_page_max_tool_steps_hint">0 = 不限制，或 1 到 1000000。</string>
   <string name="assistant_page_sub_agent_model">子 agent 模型</string>
   <string name="assistant_page_sub_agent_model_desc">派发未指定模型时子 agent 使用的模型。指向更便宜的模型可降低编排成本；留空则继承当前会话模型。</string>
+  <string name="assistant_sub_agent_models_title">子 agent 模型轮换</string>
+  <string name="assistant_sub_agent_models_desc">子 agent 按顺序轮换使用所选模型（第 1 个派发用第 1 个模型，第 2 个用第 2 个，超出后回到第 1 个）。并行派发分散到多个服务商，避免全部挤在同一个模型上触发限流。列表为空时回退到下方单个模型。</string>
+  <string name="assistant_sub_agent_models_slot">槽位 %1$d</string>
+  <string name="assistant_sub_agent_models_add">添加模型</string>
+  <string name="assistant_sub_agent_models_none">未选择模型 — 使用下方单个模型</string>
+  <string name="assistant_sub_agent_models_count">%1$d 个模型轮换中</string>
+  <string name="assistant_sub_agent_models_fallback">回退模型（轮换列表为空时使用）</string>
   <string name="assistant_page_sub_agent_system_prompt">子 agent 系统提示词</string>
   <string name="assistant_page_sub_agent_system_prompt_desc">对本助手派发的每个子 agent 生效的常驻指令。留空时使用内置默认值。</string>
   <string name="setting_sub_agents_page_token_budget">编排 token 上限</string>

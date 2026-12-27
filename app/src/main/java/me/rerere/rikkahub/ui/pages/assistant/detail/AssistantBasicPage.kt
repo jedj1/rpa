@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.ArrowRight01
+import me.rerere.rikkahub.ui.context.LocalNavController
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -1107,18 +1111,29 @@ internal fun AssistantBasicContent(
                     Text(stringResource(R.string.assistant_page_sub_agent_model_desc))
                 },
                 content = {
-                    ModelSelector(
-                        modelId = assistant.subAgentModelId,
-                        providers = providers,
-                        type = ModelType.CHAT,
-                        onSelect = {
-                            onUpdate(
-                                assistant.copy(
-                                    subAgentModelId = it.id
+                    val navController = LocalNavController.current
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                navController.navigate(Screen.AssistantSubAgentModels(id))
+                            }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (assistant.subAgentModelIds.isEmpty()) {
+                                stringResource(R.string.assistant_sub_agent_models_none)
+                            } else {
+                                stringResource(
+                                    R.string.assistant_sub_agent_models_count,
+                                    assistant.subAgentModelIds.size
                                 )
-                            )
-                        },
-                    )
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(HugeIcons.ArrowRight01, contentDescription = null)
+                    }
                 }
             )
 

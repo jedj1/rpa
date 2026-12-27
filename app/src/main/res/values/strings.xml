@@ -3081,6 +3081,13 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="assistant_page_max_tool_steps_hint">0 = unlimited, or 1 to 1000000.</string>
   <string name="assistant_page_sub_agent_model">Sub-agent model</string>
   <string name="assistant_page_sub_agent_model_desc">Model sub-agents run on when a dispatch names none. Point it at a cheaper model to cut orchestration cost; unset inherits the conversation\'s model.</string>
+  <string name="assistant_sub_agent_models_title">Sub-agent models</string>
+  <string name="assistant_sub_agent_models_desc">Sub-agents rotate through the picked models in order (1st dispatch → 1st model, 2nd → 2nd, then wraps). Spreads parallel dispatches across providers so one model\'s rate limit is not hit by all of them at once. Empty list falls back to the single model below.</string>
+  <string name="assistant_sub_agent_models_slot">Slot %1$d</string>
+  <string name="assistant_sub_agent_models_add">Add a model</string>
+  <string name="assistant_sub_agent_models_none">No models picked — using the single model below</string>
+  <string name="assistant_sub_agent_models_count">%1$d model(s) in rotation</string>
+  <string name="assistant_sub_agent_models_fallback">Fallback model (used when the rotation list is empty)</string>
   <string name="assistant_page_sub_agent_system_prompt">Sub-agent system prompt</string>
   <string name="assistant_page_sub_agent_system_prompt_desc">Standing instructions for every sub-agent this assistant dispatches. A built-in default applies while empty.</string>
   <string name="setting_sub_agents_page_token_budget">Orchestration token budget</string>

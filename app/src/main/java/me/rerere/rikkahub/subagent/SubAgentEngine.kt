@@ -568,15 +568,25 @@ class SubAgentEngine(
         // own, so the run keeps inheriting the parent's assistant verbatim (the pre-P2-04
         // behaviour).
         val childAssistant = SubAgentSurface.resolveChildAssistant(parentAssistant, definition)
+        val rotationModels = parentAssistant?.subAgentModelIds.orEmpty()
         val modelResolution = resolveSubAgentModel(
             SubAgentModelResolver.resolve(request.modelId, settings.providers),
             definition,
-            // The assistant-level default ("run this assistant's sub-agents on model X") sits
-            // below an explicit model_id and the expert's model, above plain inheritance.
-            parentAssistant?.subAgentModelId,
+            // The rotation list supersedes the single-model default when set; the single
+            // field stays as the fallback for existing data.
+            if (rotationModels.isEmpty()) parentAssistant?.subAgentModelId else null,
         )
         val resolvedChatModelId = when (modelResolution) {
-            is SubAgentModelResolver.Result.Inherit -> null
+            is SubAgentModelResolver.Result.Inherit ->
+                if (rotationModels.isNotEmpty()) {
+                    // Round-robin by how many runs this assistant already has active. The
+                    // current run is already in PENDING (addPending happened in dispatch),
+                    // so -1 maps the FIRST dispatch to models[0] and wraps from there.
+                    val active = registry.activeCountForAssistant(parentAsstUuid.toString())
+                    rotationModels.getOrElse((active - 1).mod(rotationModels.size)) {
+                        rotationModels.first()
+                    }
+                } else null
             is SubAgentModelResolver.Result.Resolved -> modelResolution.modelId
             is SubAgentModelResolver.Result.Failed -> {
                 markTerminal(runId, SubAgentStatus.FAILED, modelResolution.message)

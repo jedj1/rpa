@@ -66,6 +66,11 @@ data class Assistant(
     // empty system prompt → built-in focused-sub-agent prompt). Each assistant has its
     // own concurrency cap; the engine additionally enforces a global cap across assistants.
     val subAgentModelId: Uuid? = null,
+    // Sub-agent model routing: models sub-agents rotate through when a dispatch names
+    // none. First dispatch uses models[0], next uses models[1], wrapping around — spreads
+    // a parallel burst across providers to dodge per-model rate limits. Empty list keeps
+    // the single [subAgentModelId] behaviour.
+    val subAgentModelIds: List<Uuid> = emptyList(),
     val subAgentSystemPrompt: String = "",
     val maxConcurrentSubAgents: Int = 3,
     /**
