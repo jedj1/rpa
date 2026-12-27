@@ -342,6 +342,7 @@ object LocalToolGroups {
         LocalToolOption.VirtualDisplay,
         LocalToolOption.KeyboardControl,
         LocalToolOption.ModelControl,
+        LocalToolOption.PetSprite,
     )
 
     private val index: Map<LocalToolOption, Int> =

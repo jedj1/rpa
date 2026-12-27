@@ -2,7 +2,10 @@ package me.rerere.rikkahub.data.petsprite
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -44,14 +47,47 @@ data class PetSprite(
     companion object {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-        /** Parse a `create_pet_sprite` tool result into a custom pet, or null. */
+        /**
+         * Parse a `create_pet_sprite` tool result into a custom pet, or null.
+         *
+         * The tool returns palette colors as hex strings ("#RRGGBB"), but the model stores
+         * them as ARGB Longs — normalise before decoding, or every parse fails on a type
+         * mismatch and the sprite is silently dropped.
+         */
         fun tryParseFromToolResult(raw: String?): PetSprite? = runCatching {
             val obj = json.parseToJsonElement(raw ?: return null).jsonObject
             if (obj["ok"]?.jsonPrimitive?.contentOrNull != "true") return null
             if (obj["action"]?.jsonPrimitive?.contentOrNull != "pet_sprite_created") return null
             val sprite = obj["sprite"]?.jsonObject ?: return null
-            json.decodeFromJsonElement(serializer(), JsonObject(sprite)).copy(isCustom = true)
+            json.decodeFromJsonElement(serializer(), JsonObject(normalizeSpriteJson(sprite))).copy(isCustom = true)
         }.getOrNull()
+
+        /**
+         * Palette-hex -> ARGB Long normalisation for an incoming sprite JSON object.
+         *
+         * A "#RRGGBB"/"#AARRGGBB" string becomes its ARGB Long; a transparent entry (null, ".",
+         * empty) becomes null; an already-numeric palette entry is left untouched. Anything else
+         * is passed through so a malformed entry drops one color instead of the whole sprite.
+         */
+        private fun normalizeSpriteJson(sprite: JsonObject): Map<String, JsonElement> {
+            val palette = sprite["palette"] as? JsonObject ?: return sprite
+            val normalized = buildJsonObject {
+                for ((k, v) in palette) {
+                    val raw = (v as? JsonPrimitive)?.contentOrNull
+                    val long = if (raw == null) null else parseHexColor(raw)
+                    put(k, if (long != null) JsonPrimitive(long) else v)
+                }
+            }
+            return sprite + ("palette" to normalized)
+        }
+
+        /** "#RRGGBB" or "#AARRGGBB" -> ARGB Long; anything else (or clear) -> null. */
+        private fun parseHexColor(value: String): Long? {
+            val hex = value.trim().removePrefix("#")
+            if (hex.length != 6 && hex.length != 8) return null
+            val rgb = hex.toLongOrNull(16) ?: return null
+            return if (hex.length == 6) 0xFF000000L or rgb else rgb
+        }
     }
 }
 

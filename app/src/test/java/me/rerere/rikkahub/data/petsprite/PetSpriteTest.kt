@@ -2,6 +2,7 @@ package me.rerere.rikkahub.data.petsprite
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -45,6 +46,25 @@ class PetSpriteTest {
         val parsed = PetSprite.tryParseFromToolResult(raw)
         assertNotNull(parsed)
         assertEquals("custom-test", parsed!!.id)
+        assertTrue(parsed.isCustom)
+    }
+
+    @Test
+    fun `tool result with hex palette colors parses into a custom sprite`() {
+        // The tool emits palette colors as "#RRGGBB" strings; the model stores ARGB Longs.
+        val raw = """
+            {"ok":true,"action":"pet_sprite_created","message":"ok",
+             "sprite":{"id":"custom-hex","name":"spd",
+                       "palette":{".":null,"r":"#FF0000"},
+                       "idle":["rr","rr"],"walk1":["rr","rr"],
+                       "walk2":["rr","rr"],"drag":["rr","rr"],
+                       "tap":["rr","rr"],"fall":["rr","rr"],"celebrate":["rr","rr"]}}
+        """.trimIndent()
+        val parsed = PetSprite.tryParseFromToolResult(raw)
+        assertNotNull(parsed)
+        assertEquals("custom-hex", parsed!!.id)
+        assertEquals(0xFFFF0000L, parsed.palette["r"]!!.toLong())
+        assertNull(parsed.palette["."])
         assertTrue(parsed.isCustom)
     }
 

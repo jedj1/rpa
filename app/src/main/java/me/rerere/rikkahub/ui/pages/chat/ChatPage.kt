@@ -109,6 +109,7 @@ import me.rerere.rikkahub.data.model.TemporaryChatRegistry
 import me.rerere.rikkahub.data.petsprite.PetSprite
 import me.rerere.rikkahub.data.petsprite.activeOrDefault
 import me.rerere.rikkahub.data.petsprite.decodeImageToRgba
+import me.rerere.rikkahub.data.petsprite.isReadableImageSource
 import me.rerere.rikkahub.data.petsprite.kBuiltinPetSprites
 import me.rerere.rikkahub.data.petsprite.pixelizeRgbaToPetSprite
 import me.rerere.hugeicons.stroke.ViewOff
@@ -141,7 +142,6 @@ import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
@@ -222,9 +222,7 @@ fun ChatPage(
                         .flatMap { it.parts }
                         .filterIsInstance<UIMessagePart.Image>()
                         .map { it.url }
-                        .firstOrNull { url ->
-                            url.startsWith("content://") || (url.startsWith("/") && File(url).exists())
-                        }
+                        .firstOrNull { url -> isReadableImageSource(url) }
                     val sprite = if (imageSource == null) null else withContext(Dispatchers.IO) {
                         runCatching {
                             val (rgba, w, h) = decodeImageToRgba(petContext, imageSource) ?: return@withContext null

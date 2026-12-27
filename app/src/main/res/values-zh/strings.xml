@@ -2248,6 +2248,8 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="assistant_page_local_tools_sms_send_title">发送短信</string>
   <string name="assistant_page_local_tools_sms_send_desc">以编程方式发送短信。需要 SEND_SMS 权限。每次调用都需授权。</string>
   <string name="assistant_page_local_tools_wallpaper_title">壁纸</string>
+  <string name="assistant_page_local_tools_pet_sprite_title">像素宠物</string>
+  <string name="assistant_page_local_tools_pet_sprite_desc">让助手根据图片或 ASCII 点阵创建像素桌面宠物，并切换到输入框上方显示（create_pet_sprite）。</string>
   <string name="assistant_page_local_tools_wallpaper_desc">使用本地图片设置主屏幕或锁屏壁纸。每次调用都需授权。</string>
   <string name="assistant_page_local_tools_keystore_title">密钥库</string>
   <string name="assistant_page_local_tools_keystore_desc">使用硬件支持的密钥（Android Keystore）生成、签名、加密和解密。共 7 个工具。</string>

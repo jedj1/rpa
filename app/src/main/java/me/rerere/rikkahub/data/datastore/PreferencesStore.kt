@@ -34,9 +34,11 @@ import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.registry.ModelRegistry
 import me.rerere.rikkahub.AppScope
+import me.rerere.rikkahub.data.agentdef.LocalToolGroups
 import me.rerere.rikkahub.data.ai.AssistantResolver
 import me.rerere.rikkahub.data.ai.ContextWindowResolver
 import me.rerere.rikkahub.data.ai.mcp.McpServerConfig
+import me.rerere.rikkahub.data.ai.tools.LocalToolOption
 import me.rerere.rikkahub.data.gemini.DENIED_MODEL_IDS
 import me.rerere.rikkahub.data.ai.prompts.DEFAULT_COMPRESS_PROMPT
 import me.rerere.rikkahub.data.ai.prompts.DEFAULT_OCR_PROMPT
@@ -286,6 +288,7 @@ class SettingsStore(
 
         // 统计
         val LAUNCH_COUNT = intPreferencesKey("launch_count")
+        val PET_SPRITE_TOOL_SEEDED = booleanPreferencesKey("pet_sprite_tool_seeded")
 
         // Uses the same DataStore singleton without starting settings flows or requiring Koin.
         internal suspend fun restoreBeforeInitialization(context: Context, settings: Settings) {
@@ -400,6 +403,7 @@ class SettingsStore(
                 preferences[AI_LOG_LEVEL] = settings.aiLogLevel.preferenceName
                 preferences[BACKUP_REMINDER_CONFIG] = JsonInstant.encodeToString(settings.backupReminderConfig)
                 preferences[LAUNCH_COUNT] = settings.launchCount
+                preferences[PET_SPRITE_TOOL_SEEDED] = settings.petSpriteToolSeeded
             }
         }
     }
@@ -634,6 +638,7 @@ class SettingsStore(
                     }
                 } ?: BackupReminderConfig(),
                 launchCount = preferences[LAUNCH_COUNT] ?: 0,
+                petSpriteToolSeeded = preferences[PET_SPRITE_TOOL_SEEDED] == true,
             )
         }
         .map {
@@ -733,6 +738,14 @@ class SettingsStore(
                 }.toMutableList()
             }
             val newAutoEnabled = it.autoEnabledDefaultSkills + DEFAULT_AUTO_ENABLED_SKILLS
+            // One-shot add of the pixel-pet tool group to every assistant: the tool was
+            // always-on before it gained a toggle, so an upgrade must not silently lose it.
+            if (!it.petSpriteToolSeeded) {
+                assistants = assistants.map { assistant ->
+                    if (LocalToolOption.PetSprite in assistant.localTools) assistant
+                    else assistant.copy(localTools = LocalToolGroups.order(assistant.localTools + LocalToolOption.PetSprite))
+                }.toMutableList()
+            }
             val ttsProviders = it.ttsProviders.ifEmpty { DEFAULT_TTS_PROVIDERS }.toMutableList()
             DEFAULT_TTS_PROVIDERS.forEach { defaultTTSProvider ->
                 if (ttsProviders.none { provider -> provider.id == defaultTTSProvider.id }) {
@@ -744,6 +757,7 @@ class SettingsStore(
                 assistants = assistants,
                 autoEnabledDefaultSkills = newAutoEnabled,
                 ttsProviders = ttsProviders,
+                petSpriteToolSeeded = true,
             )
         }
         .map { settings ->
@@ -1116,6 +1130,13 @@ data class Settings(
     val errorCardAutoDismiss: Boolean = false,
     val backupReminderConfig: BackupReminderConfig = BackupReminderConfig(),
     val launchCount: Int = 0,
+    /**
+     * One-shot marker for the create_pet_sprite tool group. The tool used to be always-on;
+     * now it is a `LocalToolOption.PetSprite` toggle, so every pre-existing assistant has it
+     * added to its localTools once (and the marker stops a later deliberate disable from
+     * being undone on the next launch).
+     */
+    val petSpriteToolSeeded: Boolean = false,
 ) {
     companion object {
         // 构造一个用于初始化的settings, 但它不能用于保存，防止使用初始值存储

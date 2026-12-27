@@ -233,6 +233,11 @@ sealed class LocalToolOption {
 
     // P2-37 model-roster tools (model_list / model_add / model_update / model_delete)
     @Serializable @SerialName("model_control")        data object ModelControl        : LocalToolOption()
+
+    // Pixel desktop pet (create_pet_sprite). The tool only validates the request; the chat UI
+    // applies the result (pixelizes the reference image or parses the ASCII art, saves the
+    // sprite and switches to it).
+    @Serializable @SerialName("pet_sprite")           data object PetSprite          : LocalToolOption()
 }
 
 /**
@@ -1134,10 +1139,12 @@ class LocalTools(
             tools.add(webFetchTool(okHttpClient))
             tools.add(webExtractTool(okHttpClient))
         }
-        // Pixel desktop pet — always-on (like web_fetch); the tool only validates the
-        // request, the chat UI applies the result (pixelizes the image / parses the ASCII
-        // art, saves and activates the pet).
-        tools.add(createPetSpriteTool())
+        // Pixel desktop pet — toggleable per assistant (LocalToolOption.PetSprite). The tool only
+        // validates the request; the chat UI applies the result (pixelizes the image / parses the
+        // ASCII art, saves and activates the pet).
+        if (options.contains(LocalToolOption.PetSprite)) {
+            tools.add(createPetSpriteTool())
+        }
         // Phase 25 — Phase 3 second cut + ExternalStorage + Archive.
         if (options.contains(LocalToolOption.SmsSend)) {
             tools.add(me.rerere.rikkahub.data.ai.tools.local.smsSendTool(context))

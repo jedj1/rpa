@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
+import java.io.File
 import kotlin.math.max
 
 /**
@@ -14,15 +15,34 @@ import kotlin.math.max
  * bottom-anchored, flipped around the sprite center when [flipX]).
  */
 
+/**
+ * True when [src] points at an image this app can decode: a `content://` uri, a
+ * `file://` uri, or a bare absolute path that exists. Chat attachments are stored as
+ * `file://` uris by FilesManager, so a plain `startsWith("/")` test misses every one of them.
+ */
+fun isReadableImageSource(src: String): Boolean = when {
+    src.startsWith("content://") -> true
+    src.startsWith("file://") -> File(src.removePrefix("file://")).exists()
+    src.startsWith("/") -> File(src).exists()
+    else -> false
+}
+
 /** Decode an image file/content uri downsampled to <=[maxDim] and extract ARGB pixels. */
 fun decodeImageToRgba(context: android.content.Context, src: String, maxDim: Int = 320): Triple<IntArray, Int, Int>? = runCatching {
+    // Only content:// goes through the resolver; everything else (including file:// uris
+    // written by FilesManager) must be handed to BitmapFactory as a plain filesystem path.
+    val src = if (src.startsWith("file://")) src.removePrefix("file://") else src
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     if (src.startsWith("content://")) {
         context.contentResolver.openInputStream(Uri.parse(src))?.use { BitmapFactory.decodeStream(it, null, bounds) }
     } else {
         BitmapFactory.decodeFile(src, bounds)
     }
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+        // BitmapFactory can't rasterize SVGs (bounds decode comes back empty). Fall back to
+        // the Coil loader — coil-svg's SvgDecoder is already on the classpath.
+        return decodeViaCoil(context, src, maxDim)
+    }
     var sample = 1
     while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxDim) sample *= 2
     val opts = BitmapFactory.Options().apply { inSampleSize = sample }
@@ -99,3 +119,30 @@ fun drawPetSprite(canvas: Canvas, sprite: PetSprite, frame: String, size: Float,
     }
     canvas.restore()
 }
+
+/** BitmapFactory fallback for formats it cannot read (SVG via coil-svg). */
+private fun decodeViaCoil(
+    context: android.content.Context,
+    src: String,
+    maxDim: Int,
+): Triple<IntArray, Int, Int>? = runCatching {
+    val data: Any = if (src.startsWith("content://")) Uri.parse(src) else File(src)
+    val request = coil3.request.ImageRequest.Builder(context)
+        .data(data)
+        .decoderFactory(coil3.svg.SvgDecoder.Factory())
+        .allowHardware(false)
+        .size(coil3.Size(maxDim, maxDim))
+        .build()
+    val image = coil3.SingletonImageLoader.get(context).execute(request).image ?: return null
+    val bitmap = (image as? coil3.BitmapImage)?.bitmap ?: return null
+    val safe = if (bitmap.config != Bitmap.Config.ARGB_8888) {
+        val copy = bitmap.copy(Bitmap.Config.ARGB_8888, false)
+        bitmap.recycle()
+        copy
+    } else bitmap
+    val w = safe.width
+    val h = safe.height
+    val pixels = IntArray(w * h)
+    safe.getPixels(pixels, 0, w, 0, 0, w, h)
+    Triple(pixels, w, h)
+}.getOrNull()
