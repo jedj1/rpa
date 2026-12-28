@@ -465,8 +465,6 @@ class ChatVM(
         chatService.clearTranslationField(_conversationId, messageId)
     }
 
-    // Plan mode: per-conversation, in-memory posture (see ConversationPlanMode). Reads flow
-    // through chatService's planModeFlow so the composer chip updates live even mid-turn.
     fun updateConversation(newConversation: Conversation) {
         chatService.updateConversationState(_conversationId) {
             newConversation
