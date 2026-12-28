@@ -623,14 +623,10 @@ private fun ChatPageContent(
             bottomBar = {
                 val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
                 val voiceState by vm.voiceSession.state.collectAsStateWithLifecycle()
-                val planMode by me.rerere.rikkahub.data.ai.limits.ConversationPlanMode
-                    .stateFlow.collectAsStateWithLifecycle()
                 ChatInput(
                     onStartVoiceMode = onStartVoiceMode,
                     voiceState = voiceState,
                     onStopVoiceMode = vm.voiceSession::stop,
-                    planMode = planMode[conversation.id] ?: false,
-                    onTogglePlanMode = vm::togglePlanMode,
                     state = inputState,
                     messageQueue = messageQueue,
                     onRemoveQueuedMessage = vm::removeQueuedMessage,

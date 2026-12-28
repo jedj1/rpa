@@ -1261,26 +1261,6 @@ class GenerationLoop(
                             )
                         }
 
-                        // Plan mode: while the conversation's plan chip is on, only
-                        // read-only research tools (+ ask_user / sub-agent coordination)
-                        // execute; everything else comes back as a structured refusal so the
-                        // model folds the action into its plan. Sits beside the hardline /
-                        // headless floors so it also covers the resume path (tools arriving
-                        // already Approved).
-                        if (conversationId != null &&
-                            me.rerere.rikkahub.data.ai.limits.ConversationPlanMode
-                                .isEnabled(conversationId) &&
-                            !me.rerere.rikkahub.data.ai.limits.ConversationPlanMode
-                                .allowsTool(tool.toolName, tool.input)
-                        ) {
-                            Log.w(TAG, "generateText: ${tool.toolName} refused — plan mode blocks write/action tools")
-                            return tool.copy(
-                                output = listOf(UIMessagePart.Text(
-                                    me.rerere.rikkahub.data.ai.limits.ConversationPlanMode
-                                        .refusalEnvelope(tool.toolName)
-                                ))
-                            )
-                        }
 
                         // Loop-guard: check whether the model has already called this exact
                         // tool with the same args multiple times in this turn. Refuse a
@@ -1735,13 +1715,6 @@ class GenerationLoop(
                 buildRecentChatsPrompt(assistant, conversationRepo)
             } else ""
             val toolPrompts = tools.map { tool -> tool.systemPrompt(model, messages) }
-            // Plan mode: when the conversation's plan chip is on, tell the model up front that
-            // write/action tools are blocked and it should research + plan instead. Appended
-            // to the volatile section so the stable (cacheable) prefix is untouched.
-            val planModePrompt = conversationId
-                ?.takeIf { me.rerere.rikkahub.data.ai.limits.ConversationPlanMode.isEnabled(it) }
-                ?.let { me.rerere.rikkahub.data.ai.limits.ConversationPlanMode.POLICY_PROMPT }
-                ?: ""
             // Split into stable (assistant + tools) and volatile (memory + recent chats +
             // addendum) so prompt caching survives memory injection: the stable part is the
             // cached prefix, the volatile part sits after it. See SystemPromptBuilder.
@@ -1751,7 +1724,6 @@ class GenerationLoop(
                 recentChatsPrompt = recentChatsPrompt,
                 toolPrompts = toolPrompts,
                 systemAddendum = systemAddendum,
-                policyPrompt = planModePrompt,
             )
             val systemParts = buildList {
                 if (stableSystem.isNotBlank()) add(UIMessagePart.Text(stableSystem))

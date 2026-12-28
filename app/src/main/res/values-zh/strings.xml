@@ -1617,7 +1617,6 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="chat_drawer_statistics">统计数据</string>
   <string name="chat_message_tool_schedule_job_warning">⏰ 定时任务自主运行，无需逐个工具授权。批准此项后，任务在每次触发时都能以完整工具访问权限运行。被 HARDLINE 拦截的命令仍然无法运行。</string>
   <string name="chat_select_model_first">请先选择模型</string>
-  <string name="plan_mode">规划模式</string>
   <string name="chat_stop_generation_before_delete">请先停止生成再删除消息</string>
   <string name="image_preview_saved">图片已保存</string>
   <string name="attachment_open_failed">无法打开此文件</string>
