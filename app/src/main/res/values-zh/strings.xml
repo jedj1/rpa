@@ -1542,6 +1542,7 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="assistant_page_local_tools_storage_title">存储信息</string>
   <string name="assistant_page_local_tools_sub_agents_desc">让助手将专注的子任务（研究、多步骤工作）作为独立的大模型运行派发到后台。每次运行都需授权、有上限（每个助手默认并发 3 个，全局上限可配置（默认 30）），且内部仍然适用 HARDLINE。</string>
   <string name="assistant_page_local_tools_sub_agents_title">子智能体</string>
+  <string name="assistant_page_local_tools_knowledge_title">知识库（RAG）</string>
   <string name="assistant_page_local_tools_system_intents_desc">让助手为你预填系统应用，由你最终确认：日历事件、新建联系人、邮件编辑器、短信编辑器、WiFi 设置、地图。没有你在目标应用中的点击，不会保存或发送任何内容。</string>
   <string name="assistant_page_local_tools_system_intents_title">系统 Intent</string>
   <string name="assistant_page_local_tools_telegram_desc">将助手作为 Telegram 机器人运行 — 收发消息、文件，管理 /命令。完全通过工具配置（设置 token、白名单、默认聊天，然后启用）。前台服务处理长轮询。</string>

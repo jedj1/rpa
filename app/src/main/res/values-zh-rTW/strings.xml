@@ -1311,6 +1311,7 @@
   <string name="assistant_page_local_tools_storage_title">儲存空間資訊</string>
   <string name="assistant_page_local_tools_sub_agents_desc">讓助理將專注的子任務（研究、多步驟工作）作為獨立的大型語言模型執行派發到背景。每次執行都需授權、有上限（每個助理預設並行 3 個，全域上限可設定（預設 30）），且內部仍然適用 HARDLINE。</string>
   <string name="assistant_page_local_tools_sub_agents_title">子代理</string>
+  <string name="assistant_page_local_tools_knowledge_title">知識庫（RAG）</string>
   <string name="assistant_page_local_tools_system_intents_desc">讓助理為你預先填寫系統應用程式，由你最終確認：日曆活動、新增聯絡人、電子郵件編輯器、簡訊編輯器、WiFi 設定、地圖。沒有你在目標應用程式中的點選，不會儲存或傳送任何內容。</string>
   <string name="assistant_page_local_tools_system_intents_title">系統 Intent</string>
   <string name="assistant_page_local_tools_telegram_desc">將助理作為 Telegram 機器人執行 — 收發訊息、檔案，管理 /指令。完全透過工具設定（設定 token、白名單、預設聊天，然後啟用）。前景服務處理長輪詢。</string>

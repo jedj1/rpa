@@ -836,6 +836,7 @@ internal fun localToolTitleRes(option: LocalToolOption): Int = when (option) {
         LocalToolOption.McpControl -> R.string.assistant_page_local_tools_mcp_control_title
         LocalToolOption.ExternalAutomation -> R.string.assistant_page_local_tools_external_automation_title
         LocalToolOption.Reliability -> R.string.assistant_page_local_tools_reliability_title
+        LocalToolOption.Knowledge -> R.string.assistant_page_local_tools_knowledge_title
         LocalToolOption.SubAgents -> R.string.assistant_page_local_tools_sub_agents_title
         LocalToolOption.ModelControl -> R.string.assistant_page_local_tools_model_control_title
         LocalToolOption.CostGuards -> R.string.assistant_page_local_tools_cost_guards_title

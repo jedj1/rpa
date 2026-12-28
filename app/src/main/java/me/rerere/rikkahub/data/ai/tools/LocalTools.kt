@@ -234,6 +234,9 @@ sealed class LocalToolOption {
     // P2-37 model-roster tools (model_list / model_add / model_update / model_delete)
     @Serializable @SerialName("model_control")        data object ModelControl        : LocalToolOption()
 
+    // RAG knowledge base (knowledge_add / knowledge_list / knowledge_delete / knowledge_search).
+    @Serializable @SerialName("knowledge")        data object Knowledge          : LocalToolOption()
+
     // Pixel desktop pet (create_pet_sprite). The tool only validates the request; the chat UI
     // applies the result (pixelizes the reference image or parses the ASCII art, saves the
     // sprite and switches to it).
@@ -1229,6 +1232,14 @@ class LocalTools(
                     modelCanSeeVideos = invocationContext.modelCanSeeVideos,
                 )
             )
+        }
+        if (options.contains(LocalToolOption.Knowledge)) {
+            // RAG knowledge base. All four are advisory reads/adds over process memory — no
+            // approval surface. See data/knowledge/.
+            tools.add(me.rerere.rikkahub.data.knowledge.KnowledgeTools.addTool())
+            tools.add(me.rerere.rikkahub.data.knowledge.KnowledgeTools.listTool())
+            tools.add(me.rerere.rikkahub.data.knowledge.KnowledgeTools.deleteTool())
+            tools.add(me.rerere.rikkahub.data.knowledge.KnowledgeTools.searchTool())
         }
         if (options.contains(LocalToolOption.ModelControl)) {
             // P2-37 — the model roster. The read side is free (settings → text); the three

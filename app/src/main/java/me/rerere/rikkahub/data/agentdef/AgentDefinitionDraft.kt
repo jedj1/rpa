@@ -308,6 +308,8 @@ object LocalToolGroups {
         LocalToolOption.ImageGeneration,
         // P2-33b video generation tool
         LocalToolOption.VideoGeneration,
+        // RAG knowledge base tools
+        LocalToolOption.Knowledge,
         LocalToolOption.MicRecorder,
         LocalToolOption.SpeechToText,
         LocalToolOption.Fingerprint,

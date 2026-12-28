@@ -225,6 +225,12 @@ val appModule = module {
             genMediaRepository = get(),
         )
     }
+    // RAG: the retrieval gateway resolves Settings lazily (embeddings degrade to BM25).
+    init {
+        me.rerere.rikkahub.data.knowledge.KnowledgeRetrieverGateway.settingsProvider = {
+            runCatching { get<me.rerere.rikkahub.data.datastore.SettingsStore>().settingsFlow.first() }.getOrNull()
+        }
+    }
 
     single {
         UpdateChecker(

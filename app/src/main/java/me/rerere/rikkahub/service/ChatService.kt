@@ -1865,6 +1865,36 @@ class ChatService(
             } else {
                 compactedMessageView!!.messages
             }
+            // RAG (ponytail-min): when this assistant carries the Knowledge tools and the
+            // store is non-empty, retrieve chunks for the newest user message once per turn
+            // and append them to the system addendum. Any failure degrades to no injection.
+            val ragAddendum = runCatching {
+                if (!assistant.localTools.contains(
+                        me.rerere.rikkahub.data.ai.tools.LocalToolOption.Knowledge
+                    ) || me.rerere.rikkahub.data.knowledge.KnowledgeStore.isEmpty()
+                ) {
+                    ""
+                } else {
+                    val latest = conversation.currentMessages.lastOrNull {
+                        it.role == MessageRole.USER
+                    }?.parts?.filterIsInstance<UIMessagePart.Text>()?.joinToString(" ") { it.text }
+                    if (latest.isNullOrBlank()) "" else {
+                        val chunks = me.rerere.rikkahub.data.knowledge
+                            .KnowledgeRetrieverGateway.retrieve(latest, 4)
+                        if (chunks.isEmpty()) "" else buildString {
+                            append("[Knowledge base context — retrieved chunks, request-only. " +
+                                "Cite the document title when you use one.]")
+                            chunks.forEach { c ->
+                                append("\n--- ")
+                                append(c.docTitle)
+                                append(" ---\n")
+                                append(c.text)
+                            }
+                        }
+                    }
+                }
+            }.getOrDefault("")
+
             generationLoop.generateText(
                 settings = settings,
                 model = model,
@@ -1881,8 +1911,11 @@ class ChatService(
                 // anything else) gets its runtime context into the system prompt without
                 // having to plumb a parameter all the way through sendMessage. Returns null
                 // for in-app conversations that didn't register one.
-                systemAddendum = me.rerere.rikkahub.data.ai.tools
-                    .ConversationSystemAddendum.get(conversationId),
+                // RAG chunks (when any) ride the same request-only addendum channel.
+                systemAddendum = listOf(
+                    me.rerere.rikkahub.data.ai.tools.ConversationSystemAddendum.get(conversationId),
+                    ragAddendum.ifBlank { null },
+                ).filter { !it.isNullOrBlank() }.joinToString("\n\n").ifBlank { null },
                 isToolAutoApproved = { toolName ->
                     // The decision itself is pure — see ToolApprovalPolicy (unit-tested). Here
                     // we only supply the async inputs: the persisted blacklist + mode (one
