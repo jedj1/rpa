@@ -2210,6 +2210,7 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="ocr_status_recognizing">Recognizing image…</string>
   <string name="share_sheet_title">Share your LLM models</string>
   <string name="chat_select_model_first">Please select a model first</string>
+  <string name="plan_mode">Plan mode</string>
   <string name="image_preview_saving">Saving…</string>
   <string name="image_preview_saved">Image saved</string>
   <string name="attachment_open_failed">Cannot open this file</string>

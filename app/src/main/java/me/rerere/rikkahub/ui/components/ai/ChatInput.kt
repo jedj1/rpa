@@ -94,6 +94,8 @@ import me.rerere.asr.ASRStatus
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.Brain02
+import me.rerere.hugeicons.stroke.Idea
+import me.rerere.rikkahub.ui.components.ui.ToggleSurface
 import me.rerere.hugeicons.stroke.ArrowUp02
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Fullscreen
@@ -164,6 +166,11 @@ fun ChatInput(
     onStartVoiceMode: (() -> Unit)? = null,
     voiceState: VoiceSessionState = VoiceSessionState(),
     onStopVoiceMode: () -> Unit = {},
+    // Plan mode: per-conversation posture. The chip lives with the other composer toggles;
+    // the loop reads the live state each step, so flipping mid-turn takes effect on the
+    // model's very next request.
+    planMode: Boolean = false,
+    onTogglePlanMode: () -> Unit = {},
 ) {
     val toaster = LocalToaster.current
     val assistant = settings.getCurrentAssistant()
@@ -383,6 +390,12 @@ fun ChatInput(
                             onUpdateSearchService = onUpdateSearchService,
                         )
                     }
+                    val planButton: @Composable () -> Unit = {
+                        PlanModeChip(
+                            enabled = planMode,
+                            onClick = onTogglePlanMode,
+                        )
+                    }
                     ChatInputBar(
                         expanded = expanded,
                         modifier = Modifier.fillMaxWidth(),
@@ -404,8 +417,11 @@ fun ChatInput(
                                     onUpdateModelReasoningLevel = onUpdateModelReasoningLevel,
                                 )
 
+                                if (!cleanLayout) planButton()
+
                                 // Clean layout groups the tools on the left: model, then search.
                                 if (cleanLayout) searchButton()
+                                if (cleanLayout) planButton()
                             }
                         },
                         center = {
@@ -620,6 +636,32 @@ private fun ModelReasoningChip(
  * so tapping the bar made it flash open and immediately close again.
  */
 @Composable
+/**
+ * Plan-mode toggle chip. Mirror of SearchPickerButton's ToggleSurface styling: a 30dp round
+ * toggle in the composer's left cluster. On = Idea icon in the active container color.
+ */
+@Composable
+private fun PlanModeChip(
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    ToggleSurface(
+        modifier = modifier.size(30.dp),
+        shape = CircleShape,
+        checked = enabled,
+        onClick = onClick,
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = HugeIcons.Idea,
+                contentDescription = stringResource(R.string.plan_mode),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
 private fun ChatInputBar(
     expanded: Boolean,
     modifier: Modifier = Modifier,
