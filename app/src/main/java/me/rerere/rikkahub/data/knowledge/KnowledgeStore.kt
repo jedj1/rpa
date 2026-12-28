@@ -84,7 +84,7 @@ object KnowledgeStore {
     /** Attach embeddings to an existing doc's chunks (suspend — hits the embeddings API). */
     suspend fun attachEmbeddings(
         docId: Uuid,
-        embedder: suspend (List<String>) -> List<List<Float>?>,
+        embedder: suspend (List<String>) -> List<List<Float>?>?,
     ) {
         val list = chunks[docId] ?: return
         val texts = list.map { it.text }
