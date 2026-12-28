@@ -147,6 +147,11 @@ class RikkaHubApp : Application() {
         // storage friction. Termux-style: private, persistent, OS-blessed.
         me.rerere.rikkahub.data.ai.tools.local.AgentWorkspace.init(this)
 
+        // PathSafetyGuard's own-sandbox whitelist must come from the *runtime* dataDir,
+        // not BuildConfig — repackaged builds (apktool rename foo.debug -> foo.deb)
+        // would otherwise have their own private dir rejected as "another app's".
+        me.rerere.rikkahub.data.ai.tools.local.PathSafetyGuard.init(this)
+
         // TermuxPreferences is already constructed transitively via eagerlyInitChatService()
         // above (ChatService -> LocalTools -> TermuxPreferences), which runs its init{}
         // restore + persister wiring for TermuxIntegration.lastVerifiedOkAtMs (GitHub #14).

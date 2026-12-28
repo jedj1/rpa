@@ -16,7 +16,7 @@ import java.io.File
  * Why this directory:
  *  - `/data/data/<own-package>/files/` has stayed open for app-private writes since
  *    Android 1; immune to scoped-storage tightening across releases.
- *  - PathSafetyGuard's OWN_APP_PREFIXES already allows it; no policy change needed.
+ *  - PathSafetyGuard's own-app prefixes (runtime-derived) already allow it; no policy change needed.
  *  - Excluded from cloud backup via the existing `exclude domain="file" path=""` (no, we
  *    DON'T want that — workspace state should restore on device migration, not be wiped).
  *    Backup default is "include this dir"; explicit exclude only for skill secrets.
