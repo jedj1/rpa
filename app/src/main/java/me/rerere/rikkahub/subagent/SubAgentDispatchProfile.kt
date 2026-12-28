@@ -75,8 +75,8 @@ object SubAgentDispatchProfileRules {
             globalCap = SubAgentDefaults.MAX_GLOBAL_CONCURRENCY_CAP,
             perAssistantCap = SubAgentDefaults.MAX_PER_ASSISTANT_CAP,
             slotWaitMs = 120_000L,
-            maxTripsCeiling = 60,
-            timeoutCeilingSec = 3600,
+            maxTripsCeiling = SubAgentDefaults.MAX_MAX_TRIPS,
+            timeoutCeilingSec = SubAgentDefaults.MAX_TIMEOUT_SECONDS,
             descriptionTone = DescriptionTone.UNLEASHED,
         )
     }
@@ -110,9 +110,10 @@ object SubAgentDispatchProfileRules {
 
     /**
      * Per-profile manual overrides from Settings → Sub-agents ("manual trips/timeout"). `null`
-     * means "keep the (already profile-clamped) value"; a number RAISES the ceiling — the
-     * result is never below the profile-clamped value, so a small manual number cannot
-     * shorten a dispatch. Both are bounded by the engine-wide
+     * means "keep the (already profile-clamped) value"; a positive number RAISES the ceiling —
+     * the result is never below the profile-clamped value, so a small manual number cannot
+     * shorten a dispatch. `0` means unlimited and wins outright (the one number that may lower
+     * the effective cap, by removing it). Both are bounded by the engine-wide
      * [SubAgentDefaults.MAX_MAX_TRIPS] / [SubAgentDefaults.MAX_TIMEOUT_SECONDS] — that is
      * the whole point of typing the number in: lifting the profile preset.
      */
@@ -122,10 +123,16 @@ object SubAgentDispatchProfileRules {
         maxTripsOverride: Int?,
         timeoutOverride: Int?,
     ): Pair<Int, Int> {
-        val trips = maxTripsOverride?.coerceIn(1, SubAgentDefaults.MAX_MAX_TRIPS)
-            ?.let { maxOf(maxTrips, it) } ?: maxTrips
-        val timeout = timeoutOverride?.coerceIn(1, SubAgentDefaults.MAX_TIMEOUT_SECONDS)
-            ?.let { maxOf(timeoutSeconds, it) } ?: timeoutSeconds
+        val trips = when {
+            maxTripsOverride == null -> maxTrips
+            maxTripsOverride == 0 -> 0 // unlimited wins over any profile preset
+            else -> maxOf(maxTrips, maxTripsOverride.coerceIn(1, SubAgentDefaults.MAX_MAX_TRIPS))
+        }
+        val timeout = when {
+            timeoutOverride == null -> timeoutSeconds
+            timeoutOverride == 0 -> 0 // unlimited wins over any profile preset
+            else -> maxOf(timeoutSeconds, timeoutOverride.coerceIn(1, SubAgentDefaults.MAX_TIMEOUT_SECONDS))
+        }
         return trips to timeout
     }
 }

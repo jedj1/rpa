@@ -695,7 +695,11 @@ class SubAgentEngine(
             //    building each model request. The validator already guaranteed the value is one
             //    of VALID_REASONING_LEVELS, so the enum lookup here cannot miss.
             ConversationSystemAddendum.set(conv.id, systemPromptAddendum)
-            ConversationToolStepLimits.set(conv.id, request.maxTrips)
+            // max_trips = 0 means unlimited. ConversationToolStepLimits.set treats < 1 as a
+            // "clear" (falling back to the assistant's own cap), so a plain clear would NOT be
+            // unlimited — park Int.MAX_VALUE instead, which GenerationLoop's <= 0 branch plus
+            // the assistant cap path both read as "no cap in practice".
+            ConversationToolStepLimits.set(conv.id, if (request.maxTrips == 0) Int.MAX_VALUE else request.maxTrips)
             request.reasoningLevel?.let { raw ->
                 ReasoningLevel.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
                     ?.let { ConversationReasoningOverrides.set(conv.id, it) }
@@ -712,7 +716,11 @@ class SubAgentEngine(
             val firstMessage = mediaParts + listOf(UIMessagePart.Text(taskWithWrapup))
             chatService.sendMessage(conv.id, firstMessage)
 
-            val deadlineMs = System.currentTimeMillis() + request.timeoutSeconds * 1000L
+            // timeout_seconds = 0 means unlimited: park the deadline at Long.MAX_VALUE so the
+            // TIMED_OUT branches below can never fire (remainingMs stays enormous) and the run
+            // ends only when the model finishes on its own.
+            val deadlineMs = if (request.timeoutSeconds == 0) Long.MAX_VALUE
+            else System.currentTimeMillis() + request.timeoutSeconds * 1000L
             val maxAttempts = 1 + request.retryOnFailure.coerceIn(0, SubAgentDefaults.MAX_RETRY_ON_FAILURE)
             var attempt = 0
             var generationFailed = false

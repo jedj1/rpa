@@ -1433,7 +1433,7 @@ private fun ManualCapsItem(settings: Settings) {
 
     fun commitTrips(value: String) {
         val normalized = value.toIntOrNull()
-            ?.coerceIn(1, SubAgentDefaults.MAX_MAX_TRIPS)
+            ?.coerceIn(0, SubAgentDefaults.MAX_MAX_TRIPS) // 0 = unlimited
         tripsInput = normalized?.toString().orEmpty()
         scope.launch {
             prefs.update { current ->
@@ -1448,7 +1448,7 @@ private fun ManualCapsItem(settings: Settings) {
 
     fun commitTimeout(value: String) {
         val normalized = value.toIntOrNull()
-            ?.coerceIn(1, SubAgentDefaults.MAX_TIMEOUT_SECONDS)
+            ?.coerceIn(0, SubAgentDefaults.MAX_TIMEOUT_SECONDS) // 0 = unlimited
         timeoutInput = normalized?.toString().orEmpty()
         scope.launch {
             prefs.update { current ->
@@ -1479,7 +1479,7 @@ private fun ManualCapsItem(settings: Settings) {
                     ) {
                         OutlinedTextField(
                             value = tripsInput,
-                            onValueChange = { value -> tripsInput = value.filter(Char::isDigit).take(3) },
+                            onValueChange = { value -> tripsInput = value.filter(Char::isDigit).take(7) },
                             singleLine = true,
                             label = { Text(stringResource(R.string.setting_sub_agents_manual_trips)) },
                             placeholder = { Text(stringResource(R.string.setting_sub_agents_manual_preset, caps.maxTripsCeiling)) },
@@ -1494,7 +1494,7 @@ private fun ManualCapsItem(settings: Settings) {
                         )
                         OutlinedTextField(
                             value = timeoutInput,
-                            onValueChange = { value -> timeoutInput = value.filter(Char::isDigit).take(5) },
+                            onValueChange = { value -> timeoutInput = value.filter(Char::isDigit).take(7) },
                             singleLine = true,
                             label = { Text(stringResource(R.string.setting_sub_agents_manual_timeout)) },
                             placeholder = { Text(stringResource(R.string.setting_sub_agents_manual_preset, caps.timeoutCeilingSec)) },

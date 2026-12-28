@@ -43,8 +43,8 @@ class SubAgentDispatchProfileTest {
         assertEquals(1_000_000, c.globalCap)
         assertEquals(1_000_000, c.perAssistantCap)
         assertEquals(120_000L, c.slotWaitMs)
-        assertEquals(60, c.maxTripsCeiling)
-        assertEquals(3600, c.timeoutCeilingSec)
+        assertEquals(SubAgentDefaults.MAX_MAX_TRIPS, c.maxTripsCeiling)
+        assertEquals(SubAgentDefaults.MAX_TIMEOUT_SECONDS, c.timeoutCeilingSec)
     }
 
     @Test
@@ -90,12 +90,20 @@ class SubAgentDispatchProfileTest {
         assertEquals(300, to2)
         // ... and the engine-wide bounds still bound the manual number.
         val (t3, to3) = SubAgentDispatchProfileRules.applyOverrides(8, 300, 999, 99_999)
-        assertEquals(30, t3)
-        assertEquals(3600, to3)
+        assertEquals(999, t3)
+        assertEquals(99_999, to3)
         // A manual number below the request stays a floor (dispatches never get shortened).
         val (t4, to4) = SubAgentDispatchProfileRules.applyOverrides(20, 900, 10, 60)
         assertEquals(20, t4)
         assertEquals(900, to4)
+        // 0 = unlimited wins outright, lifting even the profile preset.
+        val (t5, to5) = SubAgentDispatchProfileRules.applyOverrides(8, 300, 0, 0)
+        assertEquals(0, t5)
+        assertEquals(0, to5)
+        // 0 coexisting with a null override: null keeps the profile value.
+        val (t6, to6) = SubAgentDispatchProfileRules.applyOverrides(8, 300, null, 0)
+        assertEquals(8, t6)
+        assertEquals(0, to6)
     }
 
     @Test
@@ -115,15 +123,23 @@ class SubAgentDispatchProfileTest {
     fun `clampMaxTrips respects ceiling`() {
         assertEquals(8, SubAgentDispatchProfileRules.clampMaxTrips(SubAgentDispatchProfile.ASSIST, 100))
         assertEquals(30, SubAgentDispatchProfileRules.clampMaxTrips(SubAgentDispatchProfile.NORMAL, 100))
-        assertEquals(60, SubAgentDispatchProfileRules.clampMaxTrips(SubAgentDispatchProfile.UNLEASHED, 100))
+        assertEquals(100, SubAgentDispatchProfileRules.clampMaxTrips(SubAgentDispatchProfile.UNLEASHED, 100))
         assertEquals(5, SubAgentDispatchProfileRules.clampMaxTrips(SubAgentDispatchProfile.NORMAL, 5))
+        // 0 = unlimited passes through every ceiling untouched.
+        SubAgentDispatchProfile.entries.forEach {
+            assertEquals(0, SubAgentDispatchProfileRules.clampMaxTrips(it, 0))
+        }
     }
 
     @Test
     fun `clampTimeout respects ceiling`() {
         assertEquals(300, SubAgentDispatchProfileRules.clampTimeout(SubAgentDispatchProfile.ASSIST, 9999))
         assertEquals(1800, SubAgentDispatchProfileRules.clampTimeout(SubAgentDispatchProfile.NORMAL, 9999))
-        assertEquals(3600, SubAgentDispatchProfileRules.clampTimeout(SubAgentDispatchProfile.UNLEASHED, 9999))
+        assertEquals(9999, SubAgentDispatchProfileRules.clampTimeout(SubAgentDispatchProfile.UNLEASHED, 9999))
         assertEquals(100, SubAgentDispatchProfileRules.clampTimeout(SubAgentDispatchProfile.NORMAL, 100))
+        // 0 = unlimited passes through every ceiling untouched.
+        SubAgentDispatchProfile.entries.forEach {
+            assertEquals(0, SubAgentDispatchProfileRules.clampTimeout(it, 0))
+        }
     }
 }

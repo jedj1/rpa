@@ -22,9 +22,14 @@ class SubAgentRequestValidationTest {
         assertEquals("go research X", ok.request.task)
     }
 
-    @Test fun `timeout below 1 rejected`() {
-        val r = SubAgentRequestValidator.validate(SubAgentRequest(task = "x", timeoutSeconds = 0))
+    @Test fun `negative timeout rejected`() {
+        val r = SubAgentRequestValidator.validate(SubAgentRequest(task = "x", timeoutSeconds = -1))
         assertEquals("invalid_timeout", (r as SubAgentRequestValidator.Result.Reject).error)
+    }
+
+    @Test fun `zero timeout accepted as unlimited`() {
+        val r = SubAgentRequestValidator.validate(SubAgentRequest(task = "x", timeoutSeconds = 0))
+        assertTrue(r is SubAgentRequestValidator.Result.Ok)
     }
 
     @Test fun `timeout above max rejected`() {
@@ -34,12 +39,17 @@ class SubAgentRequestValidationTest {
         assertEquals("invalid_timeout", (r as SubAgentRequestValidator.Result.Reject).error)
     }
 
-    @Test fun `max trips below 1 rejected`() {
-        val r = SubAgentRequestValidator.validate(SubAgentRequest(task = "x", maxTrips = 0))
+    @Test fun `negative max trips rejected`() {
+        val r = SubAgentRequestValidator.validate(SubAgentRequest(task = "x", maxTrips = -1))
         assertEquals("invalid_max_trips", (r as SubAgentRequestValidator.Result.Reject).error)
     }
 
-    @Test fun `max trips above 30 rejected`() {
+    @Test fun `zero max trips accepted as unlimited`() {
+        val r = SubAgentRequestValidator.validate(SubAgentRequest(task = "x", maxTrips = 0))
+        assertTrue(r is SubAgentRequestValidator.Result.Ok)
+    }
+
+    @Test fun `max trips above ceiling rejected`() {
         val r = SubAgentRequestValidator.validate(
             SubAgentRequest(task = "x", maxTrips = SubAgentDefaults.MAX_MAX_TRIPS + 1)
         )

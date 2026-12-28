@@ -65,9 +65,11 @@ object SubAgentDefaults {
      * still ask for up to [MAX_TIMEOUT_SECONDS] explicitly.
      */
     const val DEFAULT_TIMEOUT_SECONDS = 600
-    const val MAX_TIMEOUT_SECONDS = 3600
+    /** Engine-wide ceiling; 0 = unlimited (run until the model finishes on its own). */
+    const val MAX_TIMEOUT_SECONDS = 1_000_000
     const val DEFAULT_MAX_TRIPS = 12
-    const val MAX_MAX_TRIPS = 30
+    /** Engine-wide ceiling; 0 = unlimited (no tool-loop cap). */
+    const val MAX_MAX_TRIPS = 1_000_000
     const val MAX_LABEL_LENGTH = 60
     /** Compiled-in default; the live ceiling is `Settings.subAgentGlobalConcurrencyCap`. */
     const val GLOBAL_CONCURRENCY_CAP = 30
@@ -149,7 +151,9 @@ data class SubAgentRequest(
     val tools: List<String>? = null,
     val runInBackground: Boolean = true,
     val noResult: Boolean = false,
+    /** Wall-clock cap for the run in seconds; 0 = unlimited (no deadline). */
     val timeoutSeconds: Int = SubAgentDefaults.DEFAULT_TIMEOUT_SECONDS,
+    /** Tool-loop (model round trip) cap; 0 = unlimited. */
     val maxTrips: Int = SubAgentDefaults.DEFAULT_MAX_TRIPS,
     /**
      * Per-run thinking depth: one of [SubAgentDefaults.VALID_REASONING_LEVELS], validated by
@@ -221,10 +225,13 @@ object SubAgentRequestValidator {
         if (task.isEmpty()) {
             return Result.Reject("invalid_task", "task is required and may not be blank")
         }
-        if (request.timeoutSeconds < 1) {
+        // 0 = unlimited: the run has no wall-clock deadline (or no tool-loop cap) and ends
+        // when the model finishes on its own — same convention as Assistant.maxToolSteps.
+        // Negative values are still rejected.
+        if (request.timeoutSeconds < 0) {
             return Result.Reject(
                 "invalid_timeout",
-                "timeout_seconds must be at least 1; got ${request.timeoutSeconds}"
+                "timeout_seconds must be 0 (unlimited) or a positive number of seconds; got ${request.timeoutSeconds}"
             )
         }
         if (request.timeoutSeconds > SubAgentDefaults.MAX_TIMEOUT_SECONDS) {
@@ -233,10 +240,10 @@ object SubAgentRequestValidator {
                 "timeout_seconds exceeds max ${SubAgentDefaults.MAX_TIMEOUT_SECONDS}; got ${request.timeoutSeconds}"
             )
         }
-        if (request.maxTrips < 1) {
+        if (request.maxTrips < 0) {
             return Result.Reject(
                 "invalid_max_trips",
-                "max_trips must be at least 1; got ${request.maxTrips}"
+                "max_trips must be 0 (unlimited) or a positive number of tool-loop steps; got ${request.maxTrips}"
             )
         }
         if (request.maxTrips > SubAgentDefaults.MAX_MAX_TRIPS) {

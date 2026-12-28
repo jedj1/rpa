@@ -218,16 +218,25 @@ fun subagentDispatchTool(
                                 "notify, so silent work never fails in silence.",
                         )
                     })
-                    put("timeout_seconds", buildJsonObject { put("type", "integer") })
+                    put("timeout_seconds", buildJsonObject {
+                        put("type", "integer")
+                        put(
+                            "description",
+                            "Wall-clock cap for the run in seconds. 0 = unlimited (run until " +
+                                "the model finishes on its own); default " +
+                                "${SubAgentDefaults.DEFAULT_TIMEOUT_SECONDS}, max " +
+                                "${SubAgentDefaults.MAX_TIMEOUT_SECONDS}. Omit to use the default.",
+                        )
+                    })
                     put("max_trips", buildJsonObject {
                         put("type", "integer")
                         put(
                             "description",
                             "Hard cap on the sub-agent's tool-loop steps (model round trips " +
                                 "with tool calls), default ${SubAgentDefaults.DEFAULT_MAX_TRIPS}, " +
-                                "max ${SubAgentDefaults.MAX_MAX_TRIPS}. The turn force-ends when " +
-                                "the cap is hit, so size it to the task: a lookup needs 2-3, " +
-                                "multi-step work needs more.",
+                                "max ${SubAgentDefaults.MAX_MAX_TRIPS}. 0 = unlimited (no cap; " +
+                                "the turn ends when the model finishes on its own). Size it to " +
+                                "the task: a lookup needs 2-3, multi-step work needs more.",
                         )
                     })
                     put("retry_on_failure", buildJsonObject {
