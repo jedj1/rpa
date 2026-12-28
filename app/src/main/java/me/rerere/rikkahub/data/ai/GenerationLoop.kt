@@ -864,9 +864,16 @@ class GenerationLoop(
                     // instruction). They must NOT be added to the loop's `messages` var:
                     // generateInternal writes that list back via onUpdateMessages, and
                     // anything in it ends up rendered and persisted in the chat page.
-                    val injections = conversationId
-                        ?.let { ConversationInjections.drain(it) }
-                        .orEmpty()
+                    val injections = buildList {
+                        // Completion notices (existing transport).
+                        conversationId?.let { addAll(ConversationInjections.drain(it)) }
+                        // Sub-agent mid-run notes (both directions): this conversation may be a
+                        // parent holding notes FROM its running agents, or a child holding a
+                        // note FROM its dispatcher. Same request-only transport.
+                        conversationId?.let {
+                            addAll(me.rerere.rikkahub.subagent.SubAgentComm.drainAll(it.toString()))
+                        }
+                    }
                     steered = generateInternal(
                         assistant = assistant,
                         settings = settings,

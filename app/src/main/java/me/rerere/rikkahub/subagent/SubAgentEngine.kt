@@ -638,6 +638,13 @@ class SubAgentEngine(
         conversationRepo.insertConversation(conv)
         chatService.initializeConversation(conv.id)
         HeadlessConversations.mark(conv.id)
+        // Mid-run comms: register the child conversation so subagent_send can address the
+        // running agent, and so the child's notify_parent can resolve its dispatcher. Both
+        // maps are process-scoped and released in the run body's finally.
+        me.rerere.rikkahub.subagent.SubAgentComm.registerChild(conv.id, runId)
+        me.rerere.rikkahub.subagent.SubAgentComm.registryLookupParent = { rid ->
+            registry.get(rid)?.parentChatId
+        }
         // P2-12d — attribute this run's model calls to it, so the ledger can price the
         // dispatch and the parent→child tree has a run id to hang off. The parent id is the
         // conversation that dispatched it (the same value written to agent_runs.parent_run_id).
@@ -827,6 +834,7 @@ class SubAgentEngine(
             notifyParentIfBackground(parentChatId, registry.get(runId))
         } finally {
             HeadlessConversations.unmark(conv.id)
+            me.rerere.rikkahub.subagent.SubAgentComm.unregisterChild(conv.id)
             // Release the per-conversation runtime overrides registered at the top, so a
             // cancelled / failed / timed-out run cannot leave a stale addendum, step cap or
             // reasoning level behind. All clears are unconditional and safe on a

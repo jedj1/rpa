@@ -480,6 +480,113 @@ fun subagentGetTool(registry: SubAgentRegistry): Tool = Tool(
     },
 )
 
+/**
+ * Parent → agent mid-run message. The dispatcher sends new information / course corrections to
+ * a RUNNING sub-agent; the note lands in the child's request-only injection queue and is seen
+ * on the child's next model request.
+ */
+fun subagentSendTool(registry: SubAgentRegistry): Tool = Tool(
+    name = "subagent_send",
+    description = (
+        "Send a mid-run message to a RUNNING sub-agent: new information discovered since the " +
+            "dispatch, a course correction, narrowed scope, or a question it should answer in " +
+            "its final summary. The note reaches the agent on its next model request without " +
+            "interrupting the run. Fails with not_a_sub_agent / already_finished for ids that " +
+            "are not live runs. Read-only from the user's perspective — no approval."
+        ),
+    parameters = {
+        InputSchema.Obj(
+            properties = buildJsonObject {
+                put("id", buildJsonObject {
+                    put("type", "string")
+                    put("description", "The sub-agent run id (from subagent_dispatch / subagent_list).")
+                })
+                put("message", buildJsonObject {
+                    put("type", "string")
+                    put("description", "Short note for the agent: what changed and what to do with it.")
+                })
+            },
+            required = listOf("id", "message"),
+        )
+    },
+    execute = { args ->
+        val id = args.jsonObject["id"]?.jsonPrimitive?.contentOrNull
+            ?: return@Tool errEnv("invalid_id", "id is required")
+        val message = args.jsonObject["message"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        if (message.isEmpty()) return@Tool errEnv("invalid_message", "message is required")
+        // The child conversation id is resolved through the engine's registration map; the
+        // registry alone does not carry it.
+        val convId = me.rerere.rikkahub.subagent.SubAgentComm.childConversationId(id, registry)
+            ?: return@Tool errEnv("not_a_sub_agent", "no live sub-agent conversation for run $id")
+        when (val r = me.rerere.rikkahub.subagent.SubAgentComm.sendToChild(convId, message, registry)) {
+            is me.rerere.rikkahub.subagent.SubAgentComm.SendResult.Queued ->
+                listOf(UIMessagePart.Text(buildJsonObject {
+                    put("ok", true)
+                    put("id", id)
+                    put("detail", "queued; the agent sees it on its next model request")
+                }.toString()))
+            is me.rerere.rikkahub.subagent.SubAgentComm.SendResult.Finished ->
+                errEnv("already_finished", "run $id is ${r.status.name}; cannot send mid-run messages")
+            is me.rerere.rikkahub.subagent.SubAgentComm.SendResult.BadId,
+            is me.rerere.rikkahub.subagent.SubAgentComm.SendResult.NotASubAgent,
+            -> errEnv("not_a_sub_agent", "no live sub-agent conversation for run $id")
+        }
+    },
+)
+
+/**
+ * Agent → parent mid-run note. Inside a sub-agent run, send an interim finding to the
+ * dispatcher's conversation: something that changes the parent's instructions is worth saying
+ * NOW, not only in the final summary.
+ */
+fun subagentNotifyParentTool(
+    callerContext: me.rerere.rikkahub.data.ai.tools.ToolInvocationContext,
+): Tool = Tool(
+    name = "notify_parent",
+    description = (
+        "Send a mid-run note to the conversation that dispatched you (only meaningful inside a " +
+            "sub-agent run). Use it when a finding CHANGES what the dispatcher should do: the " +
+            "premise is wrong, a blocking risk appeared, or instructions conflict with the " +
+            "evidence. The note arrives on the dispatcher's next model request without ending " +
+            "your run — keep working afterwards, and still deliver the final summary. Do not " +
+            "use it for progress chatter."
+        ),
+    parameters = {
+        InputSchema.Obj(
+            properties = buildJsonObject {
+                put("message", buildJsonObject {
+                    put("type", "string")
+                    put("description", "The finding + what the dispatcher should do with it.")
+                })
+            },
+            required = listOf("message"),
+        )
+    },
+    execute = { args ->
+        val message = args.jsonObject["message"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        if (message.isEmpty()) return@Tool errEnv("invalid_message", "message is required")
+        // Inside a sub-agent run, callerConversationId is THIS run's conversation; the parent
+        // is resolved through the engine's registration (child conv → run → parentChatId).
+        // Called outside a run (parent conversation itself), there is no registration and the
+        // tool degrades to a structured no_parent envelope instead of misdelivering.
+        val myConvId = callerContext.callerConversationId
+            ?: return@Tool errEnv("no_parent", "notify_parent is only meaningful inside a sub-agent run")
+        val parentChatId = me.rerere.rikkahub.subagent.SubAgentComm.parentChatIdForChild(myConvId)
+        if (parentChatId == null) {
+            return@Tool errEnv("no_parent", "notify_parent is only meaningful inside a sub-agent run")
+        }
+        val ok = me.rerere.rikkahub.subagent.SubAgentComm.pushToParent(parentChatId, message)
+        if (ok) {
+            listOf(UIMessagePart.Text(buildJsonObject {
+                put("ok", true)
+                put("detail", "queued; the dispatcher sees it on its next model request")
+            }.toString()))
+        } else {
+            errEnv("no_parent", "dispatcher conversation could not be resolved")
+        }
+    },
+)
+
 fun subagentCancelTool(registry: SubAgentRegistry): Tool = Tool(
     name = "subagent_cancel",
     description = """

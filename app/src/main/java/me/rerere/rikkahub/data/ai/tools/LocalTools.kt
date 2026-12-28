@@ -1044,6 +1044,11 @@ class LocalTools(
                         definitions,
                     )
                 )
+                // Mid-run comms: running agent → dispatcher note. Uses the caller context to
+                // address the parent; outside sub-agent runs it returns no_parent gracefully.
+                tools.add(
+                    me.rerere.rikkahub.subagent.subagentNotifyParentTool(invocationContext)
+                )
             }
             tools.add(me.rerere.rikkahub.subagent.subagentListTool(subAgentRegistry, definitions))
             // P2-06b — the roster write tools. Registered alongside the reads; each one prompts
@@ -1073,6 +1078,8 @@ class LocalTools(
             )
             tools.add(me.rerere.rikkahub.subagent.subagentGetTool(subAgentRegistry))
             tools.add(me.rerere.rikkahub.subagent.subagentCancelTool(subAgentRegistry))
+            // Mid-run comms: dispatcher → running agent course-corrections.
+            tools.add(me.rerere.rikkahub.subagent.subagentSendTool(subAgentRegistry))
         }
         if (options.contains(LocalToolOption.CostGuards)) {
             tools.add(me.rerere.rikkahub.costguards.checkTokenUsageTool(settingsStore, conversationRepo))
