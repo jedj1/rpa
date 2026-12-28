@@ -95,6 +95,9 @@ object SubAgentComm {
      * Returns false when [parentChatId] is not a parsable conversation id.
      */
     fun pushToParent(parentChatId: String, text: String): Boolean {
+        // Blank refusal BEFORE framing: the framing prefix would make any text non-blank
+        // and silently queue an empty notice (ConversationInjections ignores blanks too).
+        if (text.isBlank()) return false
         val uuid = runCatching { Uuid.parse(parentChatId) }.getOrNull() ?: return false
         push(uuid, formatAgentNotice(text))
         return true
@@ -126,6 +129,7 @@ object SubAgentComm {
         if (run.status != SubAgentStatus.RUNNING && run.status != SubAgentStatus.PENDING) {
             return SendResult.Finished(run.status)
         }
+        if (text.isBlank()) return SendResult.BadId
         push(uuid, formatDispatcherMessage(text))
         return SendResult.Queued
     }
