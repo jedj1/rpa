@@ -975,10 +975,22 @@ private fun ChatPageContent(
         // so an in-content overlay would hide the pet behind the input bar.
         var petCelebrateTick by remember { mutableIntStateOf(0) }
         var petPrevLoading by remember { mutableStateOf(false) }
+        // Reply-activity pulse for the sprite: bumped on conversation updates while a
+        // generation runs, so the pet can "see" the reply moving. The overlay throttles
+        // its reaction internally (min 2.5s between excited hops).
+        var petActivityTick by remember { mutableIntStateOf(0) }
         LaunchedEffect(loadingJob) {
             val loading = loadingJob != null
             if (petPrevLoading && !loading) petCelebrateTick++
             petPrevLoading = loading
+        }
+        // Fire on node count AND on the streamed text length of the last message (cheap
+        // length read, recomposed on every chunk), so the pet reacts to text streaming too.
+        val petStreamLen = conversation.messageNodes.lastOrNull()?.messages
+            ?.lastOrNull()?.parts?.filterIsInstance<me.rerere.ai.ui.UIMessagePart.Text>()
+            ?.sumOf { it.text.length } ?: 0
+        LaunchedEffect(conversation.messageNodes.size, petStreamLen, loadingJob) {
+            if (loadingJob != null) petActivityTick++
         }
         if (setting.petEnabled && petBottomBarHeight > 0.dp) {
             PixelPetOverlay(
@@ -986,6 +998,8 @@ private fun ChatPageContent(
                     .activeOrDefault(setting.petStyleId),
                 spriteSize = 64.dp,
                 celebrateTick = petCelebrateTick,
+                loading = loadingJob != null,
+                activityTick = petActivityTick,
                 groundInset = 6.dp,
                 modifier = Modifier.fillMaxSize().padding(bottom = petBottomBarHeight),
             )

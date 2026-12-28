@@ -41,7 +41,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-private enum class PetMode { WALK_LEFT, WALK_RIGHT, IDLE, TAP, DRAG, FALL, CELEBRATE }
+private enum class PetMode { WALK_LEFT, WALK_RIGHT, IDLE, TAP, DRAG, FALL, CELEBRATE, WATCH, CLIMB, SLEEP }
 
 /**
  * A pixel desktop pet that patrols along the top edge of the chat input bar —
@@ -59,6 +59,14 @@ fun PixelPetOverlay(
     celebrateTick: Int = 0,
     /** How far below the stage bottom the ground line sits (feet embed into the input bar border). */
     groundInset: Dp = 0.dp,
+    /** True while a generation is running: the pet stops patrolling and watches the reply. */
+    loading: Boolean = false,
+    /**
+     * Bumped on every conversation update while loading (streamed text, tool results...).
+     * The pet reacts to a busy reply with a throttled excited hop — "it can see the reply
+     * moving" — without hopping on every single chunk.
+     */
+    activityTick: Int = 0,
 ) {
     val density = LocalDensity.current
     val state = remember { PetOverlayState() }
@@ -85,6 +93,7 @@ fun PixelPetOverlay(
                         celebrateGravity = celebrateGravity,
                         edgePad = edgePad,
                         maxX = state.stageMaxX(sizePx, edgePad),
+                        maxY = state.stageMaxY,
                     )
                 }
                 last = now
@@ -96,6 +105,18 @@ fun PixelPetOverlay(
         if (celebrateTick > 0) state.onCelebrate(celebrateVelocity)
     }
 
+    // Generation start/end: the pet turns to watch the reply being written and only
+    // celebrates/patrols again once it ends.
+    LaunchedEffect(loading) {
+        state.onLoadingChanged(loading)
+    }
+
+    // Reply activity: streamed text / tool results while loading. The state throttles the
+    // reaction (min gap between excited hops) so a fast stream doesn't vibrate in place.
+    LaunchedEffect(activityTick) {
+        if (activityTick > 0) state.onReplyActivity()
+    }
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val stageW = constraints.maxWidth.toFloat()
         val stageH = constraints.maxHeight.toFloat()
@@ -103,6 +124,7 @@ fun PixelPetOverlay(
 
         val maxX = max(edgePad, stageW - sizePx - edgePad)
         val maxY = max(0f, stageH + insetPx - sizePx - 8f)
+        state.stageMaxY = maxY
         LaunchedEffect(stageW) { state.initX(maxX, edgePad) }
 
         // Ground shadow, shrinking as the pet rises.
@@ -116,6 +138,32 @@ fun PixelPetOverlay(
                 .height(2.dp)
                 .background(LocalContentColor.current.copy(alpha = 0.20f * shadowScale)),
         )
+
+        // Sleeping: slow-rising "Z z" puffs above the head, phase driven by animTime.
+        if (state.mode == PetMode.SLEEP) {
+            val sleepPhase = (state.animTime % 2.2f) / 2.2f
+            Canvas(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .offset {
+                        IntOffset(
+                            (state.x + sizePx * 0.55f).roundToInt(),
+                            (-state.y + insetPx - (sleepPhase * with(density) { 26.dp.toPx() })).roundToInt(),
+                        )
+                    }
+                    .size(22.dp, 22.dp),
+            ) {
+                drawIntoCanvas { canvas ->
+                    val alpha = (1f - sleepPhase).coerceIn(0f, 1f)
+                    drawMiniGrid(
+                        canvas.nativeCanvas,
+                        if (sleepPhase < 0.55f) PET_Z_BIG else PET_Z_SMALL,
+                        0f, 0f, 2.2f,
+                        LocalContentColor.current.copy(alpha = 0.55f * alpha),
+                    )
+                }
+            }
+        }
 
         // Tap heart / celebrate gold stars rising above the head.
         val fxProgress = if (state.fxDuration > 0) (1f - state.fxTimer / state.fxDuration).coerceIn(0f, 1f) else 1f
@@ -202,6 +250,21 @@ private val PET_HEART = listOf(
     "...r...",
 )
 
+private val PET_Z_BIG = listOf(
+    "zzzzz",
+    "...z.",
+    "..z..",
+    ".z...",
+    "zzzzz",
+)
+
+private val PET_Z_SMALL = listOf(
+    ".zz.",
+    "..z.",
+    ".z..",
+    "zzzz",
+)
+
 private val PET_STAR = listOf(
     "..y..",
     "..y..",
@@ -246,6 +309,23 @@ private class PetOverlayState {
     var fxTimer by mutableFloatStateOf(0f)
     var fxDuration by mutableFloatStateOf(0.85f)
     var fxIsCelebrate by mutableStateOf(false)
+
+    // Max climb height for CLIMB (top of the stage), shared from the layout pass.
+    var stageMaxY: Float = 0f
+
+    // --- "Alive" state: watching the reply, wake/sleep cycle ---
+    /** True while a generation runs; suppresses sleep and gates the watch posture. */
+    var generationActive by mutableStateOf(false)
+
+    /** Seconds awake; enough idle time falls asleep. */
+    var awakeTime by mutableFloatStateOf(0f)
+
+    /** Seconds asleep; any interaction/activity wakes the pet up. */
+    var sleepTime by mutableFloatStateOf(0f)
+
+    /** Min seconds between excited activity hops (throttle for fast streams). */
+    private var lastActivityHopAt = -10f
+
     private var initializedX = false
 
     // Estimated drag velocity (dp/s) so a fling tosses the pet upward like Heracles'.
@@ -268,13 +348,99 @@ private class PetOverlayState {
         PetMode.FALL -> "fall"
         PetMode.TAP -> "tap"
         PetMode.CELEBRATE -> "celebrate"
+        PetMode.WATCH ->
+            if ((animTime * 1.2).toInt() % 2 == 0) "walk1" else "idle"
+        PetMode.CLIMB ->
+            if ((animTime * 6.0).toInt() % 2 == 0) "walk1" else "walk2"
+        PetMode.SLEEP, PetMode.IDLE -> "idle"
         PetMode.WALK_LEFT, PetMode.WALK_RIGHT ->
             if ((animTime * 5.5).toInt() % 2 == 0) "walk1" else "walk2"
-        PetMode.IDLE -> "idle"
     }
+
+    /**
+     * Called from the frame loop: enough idle time asleep, any interaction back up.
+     * Generation activity always keeps the pet awake.
+     */
+    private fun updateSleepCycle(d: Float) {
+        if (generationActive) {
+            awakeTime = 0f
+            if (mode == PetMode.SLEEP) wake()
+            return
+        }
+        if (mode == PetMode.SLEEP) {
+            sleepTime += d
+            return
+        }
+        if (!generationActive && mode == PetMode.WATCH) {
+            // Generation ended without a celebrate (suppressed notice) — resume life.
+            mode = if (rng.nextBoolean()) PetMode.WALK_LEFT else PetMode.WALK_RIGHT
+            modeTimer = 1.6f + rng.nextFloat() * 1.6f
+        }
+        awakeTime += d
+        // ~45s of quiet (idle patrol counts as quiet) and the pet dozes off.
+        if (awakeTime > 45f && (mode == PetMode.IDLE || mode == PetMode.WALK_LEFT ||
+                mode == PetMode.WALK_RIGHT)
+        ) {
+            mode = PetMode.SLEEP
+            sleepTime = 0f
+        }
+    }
+
+    private fun wake() {
+        mode = PetMode.IDLE
+        modeTimer = 1.2f
+        awakeTime = 0f
+        sleepTime = 0f
+    }
+
+    /** Generation started/ended: watch the reply, or go back to normal life. */
+    fun onLoadingChanged(active: Boolean) {
+        generationActive = active
+        if (active) {
+            if (mode == PetMode.SLEEP) wake()
+            awakeTime = 0f
+            if (mode in listOf(PetMode.IDLE, PetMode.WALK_LEFT, PetMode.WALK_RIGHT, PetMode.SLEEP)) {
+                mode = PetMode.WATCH
+                modeTimer = 0f
+            }
+        }
+        // Ending is handled by onCelebrate (existing celebrateTick path) or the wake patrol
+        // below; nothing to do here so we don't fight the celebrate animation.
+    }
+
+    /** Reply activity while generating: throttled excited hop + refocus on the reply. */
+    fun onReplyActivity() {
+        if (!generationActive) return
+        if (mode == PetMode.SLEEP) wake()
+        if (mode == PetMode.DRAG || mode == PetMode.FALL || mode == PetMode.CLIMB) return
+        awakeTime = 0f
+        // Throttle: at most one excited hop every 2.5s however fast the stream is.
+        if (animTime - lastActivityHopAt < 2.5f) return
+        lastActivityHopAt = animTime
+        if (y <= 1f) vy = 190f
+        if (mode != PetMode.WATCH) {
+            mode = PetMode.WATCH
+            modeTimer = 0f
+        }
+    }
+
+    /** Climb the stage edge: find the nearest wall and run up it. */
+    fun onClimb() {
+        if (mode == PetMode.DRAG || mode == PetMode.SLEEP) return
+        val nearLeft = x <= stageMaxX(0f, 0f) * 0.5f
+        facingLeft = nearLeft
+        mode = PetMode.CLIMB
+        modeTimer = 0f
+        vy = 0f
+    }
+
 
     fun onTap(hopVelocity: Float) {
         if (mode == PetMode.DRAG) return
+        if (mode == PetMode.SLEEP) {
+            awakeTime = 0f
+            sleepTime = 0f
+        }
         mode = PetMode.TAP
         modeTimer = 0.85f
         if (y <= 1f) vy = hopVelocity
@@ -285,6 +451,8 @@ private class PetOverlayState {
 
     fun onCelebrate(celebrateVelocity: Float) {
         if (mode == PetMode.DRAG) return
+        awakeTime = 0f
+        generationActive = false
         mode = PetMode.CELEBRATE
         modeTimer = 2.6f
         vy = celebrateVelocity
@@ -297,6 +465,7 @@ private class PetOverlayState {
     fun onDragStart() {
         mode = PetMode.DRAG
         vy = 0f
+        awakeTime = 0f
         landSquash = 0f
         lastDragTimeMs = 0L
         dragVelocityDy = 0f
@@ -349,9 +518,11 @@ private class PetOverlayState {
         celebrateGravity: Float,
         edgePad: Float,
         maxX: Float,
+        maxY: Float = 0f,
     ) {
         val d = dt.toFloat()
         animTime += d
+        updateSleepCycle(d)
         if (landSquash > 0) landSquash = max(0f, landSquash - d * 6.5f)
         if (fxTimer > 0) fxTimer = max(0f, fxTimer - d)
         if (mode != PetMode.DRAG && abs(dragTilt) > 0.002f) {
@@ -415,6 +586,50 @@ private class PetOverlayState {
                 }
             }
 
+            PetMode.WATCH -> {
+                // Face "the reply" (stage center) and stand still, weight shifting gently.
+                // The reply area is where text appears; the pet watches from its spot.
+                val center = stageW / 2f
+                facingLeft = x > center
+                // Rare small hop keeps the watch posture alive.
+                if (rng.nextFloat() < d * 0.12f && y <= 1f) vy = 140f
+                if (y > 0 || vy != 0f) {
+                    vy -= gravity * d
+                    y += vy * d
+                    if (y <= 0) { y = 0f; vy = 0f }
+                }
+            }
+
+            PetMode.CLIMB -> {
+                // Run at the wall, then up it. Starts from the WATCH/gap hop; ends at the top
+                // with a little jump-off, or when the user drags the pet.
+                val targetX = if (facingLeft) edgePad else maxX
+                val dx = targetX - x
+                val runSpeed = walkSpeed * 1.6f
+                if (abs(dx) > 4f && y <= 1f) {
+                    // ground phase: run toward the wall
+                    x += (if (dx > 0) runSpeed else -runSpeed) * d
+                    facingLeft = dx < 0
+                } else {
+                    // wall phase: climb up
+                    modeTimer += d
+                    x = targetX
+                    y = (y + runSpeed * 1.15f * d).coerceAtMost(stageMaxY)
+                    facingLeft = targetX <= edgePad + 1f
+                    if (y >= stageMaxY || modeTimer > 4f) {
+                        // jump off into a fall
+                        mode = PetMode.FALL
+                        vy = -60f
+                    }
+                }
+            }
+
+            PetMode.SLEEP -> {
+                // Deep sleep: stays put (updateSleepCycle already advanced sleepTime).
+                // Generation ended while asleep (e.g. celebrate suppressed): wake up.
+                if (!generationActive && sleepTime > 0.4f) wake()
+            }
+
             PetMode.WALK_LEFT -> {
                 modeTimer -= d
                 facingLeft = true
@@ -446,9 +661,15 @@ private class PetOverlayState {
             PetMode.IDLE -> {
                 modeTimer -= d
                 if (modeTimer <= 0) {
-                    mode = if (rng.nextBoolean()) PetMode.WALK_LEFT else PetMode.WALK_RIGHT
-                    facingLeft = mode == PetMode.WALK_LEFT
-                    modeTimer = 2f + rng.nextFloat() * 2.8f
+                    // Rarely (about 1 in 9 wakes) the pet climbs a stage edge instead of
+                    // patrolling — the "tries to climb output" flourish.
+                    if (rng.nextInt(9) == 0) {
+                        onClimb()
+                    } else {
+                        mode = if (rng.nextBoolean()) PetMode.WALK_LEFT else PetMode.WALK_RIGHT
+                        facingLeft = mode == PetMode.WALK_LEFT
+                        modeTimer = 2f + rng.nextFloat() * 2.8f
+                    }
                 }
             }
         }
