@@ -149,6 +149,9 @@ internal fun AssistantBasicContent(
                         )
                     )
                 },
+                onPickCharacter = {
+                    LocalNavController.current.navigate(Screen.AssistantBotLook(assistant.id.toString()))
+                },
                 modifier = Modifier
                     .size(80.dp)
                     .heroAnimation("assistant_${assistant.id}")

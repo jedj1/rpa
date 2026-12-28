@@ -3264,4 +3264,10 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="chat_pet_no_image">No reference image found in the chat</string>
   <string name="chat_pet_pixelize_failed">Failed to pixelize the image into a pet</string>
   <string name="chat_message_tool_create_pet_sprite">Create pixel pet</string>
+  <string name="avatar_pick_character">Pick Character</string>
+  <string name="bot_look_title">Character</string>
+  <string name="bot_look_shape">Shape</string>
+  <string name="bot_look_color">Color</string>
+  <string name="bot_look_working_shapes">Working shapes</string>
+  <string name="bot_look_working_hint">Shapes the character cycles through while the assistant is generating. Keep at least two.</string>
 </resources>

@@ -2953,4 +2953,10 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="chat_pet_no_image">未在对话中找到参考图片</string>
   <string name="chat_pet_pixelize_failed">图片像素化失败</string>
   <string name="chat_message_tool_create_pet_sprite">创建像素宠物</string>
+  <string name="avatar_pick_character">选择角色</string>
+  <string name="bot_look_title">角色</string>
+  <string name="bot_look_shape">形状</string>
+  <string name="bot_look_color">颜色</string>
+  <string name="bot_look_working_shapes">工作形状</string>
+  <string name="bot_look_working_hint">助手生成回复时角色循环变化的形状，至少保留两个。</string>
 </resources>

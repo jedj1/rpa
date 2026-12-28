@@ -60,6 +60,7 @@ import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Avatar
 import me.rerere.rikkahub.ui.components.ai.useCropLauncher
+import me.rerere.rikkahub.ui.components.avatar.bot.BotAvatar
 import me.rerere.rikkahub.ui.hooks.rememberAvatarShape
 import org.koin.compose.koinInject
 import java.io.File
@@ -106,6 +107,12 @@ fun UIAvatar(
      * when [value] is [Avatar.Dummy]. Null keeps the generated letter/gradient avatar.
      */
     modelIconName: String? = null,
+    /**
+     * When non-null, the change-avatar dialog gains a "Pick character" entry that invokes
+     * this (hosts route to the character editor page). Null hides the entry — surfaces
+     * outside the nav graph still render [Avatar.Character] but can't edit it.
+     */
+    onPickCharacter: (() -> Unit)? = null,
 ) {
     val filesManager: FilesManager = koinInject()
     val context = LocalContext.current
@@ -191,6 +198,16 @@ fun UIAvatar(
                         )
                     }
 
+                    is Avatar.Character -> {
+                        // Living bot character: draws itself as its own shape — bypass
+                        // the circular Surface clip so the polygon body shows fully.
+                        BotAvatar(
+                            look = value.look,
+                            isWorking = loading,
+                            size = 32.dp,
+                        )
+                    }
+
                     is Avatar.Dummy -> {
                         if (modelIconName != null) {
                             AutoAIIconFill(
@@ -243,6 +260,16 @@ fun UIAvatar(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    Button(
+                        onClick = {
+                            showPickOption = false
+                            onPickCharacter?.invoke()
+                        },
+                        enabled = onPickCharacter != null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(id = R.string.avatar_pick_character))
+                    }
                     Button(
                         onClick = {
                             showPickOption = false
@@ -370,6 +397,7 @@ fun AssistantAvatar(
     onUpdate: ((Avatar) -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     name: String = assistant.name,
+    onPickCharacter: (() -> Unit)? = null,
 ) {
     val settingsStore: SettingsStore = koinInject()
     val settings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
@@ -398,6 +426,7 @@ fun AssistantAvatar(
         onUpdate = onUpdate,
         onClick = onClick,
         modelIconName = modelIconName,
+        onPickCharacter = onPickCharacter,
     )
 }
 
