@@ -110,9 +110,11 @@ object SubAgentDispatchProfileRules {
 
     /**
      * Per-profile manual overrides from Settings → Sub-agents ("manual trips/timeout"). `null`
-     * means "keep the (already profile-clamped) value"; a number replaces it, bounded only by
-     * the engine-wide [SubAgentDefaults.MAX_MAX_TRIPS] / [SubAgentDefaults.MAX_TIMEOUT_SECONDS]
-     * — that is the whole point of typing the number in: lifting the profile preset.
+     * means "keep the (already profile-clamped) value"; a number RAISES the ceiling — the
+     * result is never below the profile-clamped value, so a small manual number cannot
+     * shorten a dispatch. Both are bounded by the engine-wide
+     * [SubAgentDefaults.MAX_MAX_TRIPS] / [SubAgentDefaults.MAX_TIMEOUT_SECONDS] — that is
+     * the whole point of typing the number in: lifting the profile preset.
      */
     fun applyOverrides(
         maxTrips: Int,
@@ -120,9 +122,10 @@ object SubAgentDispatchProfileRules {
         maxTripsOverride: Int?,
         timeoutOverride: Int?,
     ): Pair<Int, Int> {
-        val trips = maxTripsOverride?.coerceIn(1, SubAgentDefaults.MAX_MAX_TRIPS) ?: maxTrips
+        val trips = maxTripsOverride?.coerceIn(1, SubAgentDefaults.MAX_MAX_TRIPS)
+            ?.let { maxOf(maxTrips, it) } ?: maxTrips
         val timeout = timeoutOverride?.coerceIn(1, SubAgentDefaults.MAX_TIMEOUT_SECONDS)
-            ?: timeoutSeconds
+            ?.let { maxOf(timeoutSeconds, it) } ?: timeoutSeconds
         return trips to timeout
     }
 }
