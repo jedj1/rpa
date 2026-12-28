@@ -1,5 +1,9 @@
 package me.rerere.rikkahub.data.ai.tools.local
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -107,7 +111,13 @@ fun webExtractTool(client: OkHttpClient): Tool = Tool(
 
         val result = withTimeoutOrNull(WEB_EXTRACT_TIMEOUT_MS) {
             try {
-                guarded.newCall(Request.Builder().url(url).get().build()).execute().use { resp ->
+                // Blocking OkHttp call: run it interruptibly and tear the call down on coroutine
+                // cancellation. A plain blocking execute() ignores Job.cancel(), so the stop
+                // button would hang on this IO thread until the socket read itself timed out.
+                runInterruptible(Dispatchers.IO) {
+                guarded.newCall(Request.Builder().url(url).get().build()).also { call ->
+                    coroutineContext[Job]?.invokeOnCompletion { call.cancel() }
+                }.execute().use { resp ->
                     val (raw, bodyTruncated) = readBounded(resp.body.byteStream(), WEB_FETCH_EXTRACT_CAP * 8)
                     val contentType = resp.header("Content-Type")
                     buildExtractEnvelope(
@@ -122,6 +132,7 @@ fun webExtractTool(client: OkHttpClient): Tool = Tool(
                         bodyTruncated = bodyTruncated,
                         headers = null,
                     )
+                }
                 }
             } catch (e: java.io.InterruptedIOException) {
                 // OkHttp's callTimeout (set in withEgressGuard) fires this when a call, including

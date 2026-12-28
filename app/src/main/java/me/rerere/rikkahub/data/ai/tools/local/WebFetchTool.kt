@@ -1,5 +1,9 @@
 package me.rerere.rikkahub.data.ai.tools.local
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
@@ -298,7 +302,13 @@ fun webFetchTool(client: OkHttpClient): Tool = Tool(
 
         val result = withTimeoutOrNull(WEB_FETCH_TIMEOUT_MS) {
             try {
-                guarded.newCall(request).execute().use { resp ->
+                // Blocking OkHttp call: run it interruptibly and tear the call down on coroutine
+                // cancellation. A plain blocking execute() ignores Job.cancel(), so the stop
+                // button would hang on this IO thread until the socket read itself timed out.
+                runInterruptible(Dispatchers.IO) {
+                    guarded.newCall(request).also { call ->
+                        coroutineContext[Job]?.invokeOnCompletion { call.cancel() }
+                    }.execute().use { resp ->
                     // Read the body through a bounded buffer instead of resp.body.bytes(),
                     // which would pull the whole (possibly multi-GB) response into memory.
                     // Read at most CAP+1 bytes: the extra byte tells us more remained.
@@ -342,6 +352,7 @@ fun webFetchTool(client: OkHttpClient): Tool = Tool(
                             headers = headerMap,
                         )
                     }
+                }
                 }
             } catch (e: java.io.InterruptedIOException) {
                 // OkHttp's callTimeout (set in withEgressGuard) fires this when a call, including
