@@ -46,6 +46,7 @@ class ConversationPlanModeTest {
         assertTrue(ConversationPlanMode.allowsTool("ask_user", "{}"))
         assertTrue(ConversationPlanMode.allowsTool("subagent_dispatch", "{}"))
         assertTrue(ConversationPlanMode.allowsTool("subagent_send", "{}"))
+        assertTrue(ConversationPlanMode.allowsTool("recommend_model", "{}"))
         assertTrue(ConversationPlanMode.allowsTool("show_toast", "{}"))
     }
 

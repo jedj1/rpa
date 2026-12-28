@@ -1229,6 +1229,8 @@ class LocalTools(
             // and are refused outright in a headless run via
             // HeadlessToolApprovalPolicy.MODEL_WRITE_TOOL_NAMES.
             tools.add(me.rerere.rikkahub.data.ai.model.modelListTool(settingsStore))
+            // Advisory: "know the right model for the task" — scores the roster, never switches.
+            tools.add(me.rerere.rikkahub.data.ai.model.recommendModelTool(settingsStore))
             tools.add(me.rerere.rikkahub.data.ai.model.modelAddTool(settingsStore, agentRunRepository))
             tools.add(me.rerere.rikkahub.data.ai.model.modelUpdateTool(settingsStore, agentRunRepository))
             tools.add(me.rerere.rikkahub.data.ai.model.modelDeleteTool(settingsStore, agentRunRepository))

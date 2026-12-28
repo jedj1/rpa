@@ -48,10 +48,10 @@ import kotlin.uuid.Uuid
  * the `agent_runs` ledger under [AgentRunKind.ModelWrite].
  */
 
-private fun textPart(payload: JsonObject): List<UIMessagePart> =
+internal fun textPart(payload: JsonObject): List<UIMessagePart> =
     listOf(UIMessagePart.Text(payload.toString()))
 
-private fun errorPart(code: String, detail: String): List<UIMessagePart> = textPart(
+internal fun errorPart(code: String, detail: String): List<UIMessagePart> = textPart(
     buildJsonObject {
         put("ok", false)
         put("error", code)

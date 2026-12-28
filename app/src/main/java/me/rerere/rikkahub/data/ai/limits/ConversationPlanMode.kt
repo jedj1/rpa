@@ -76,6 +76,7 @@ object ConversationPlanMode {
         "subagent_cancel",
         "subagent_send",
         "agent_definition_list",
+        "recommend_model", // advisory read of the roster; planning picks the right model
     )
 
     /**
