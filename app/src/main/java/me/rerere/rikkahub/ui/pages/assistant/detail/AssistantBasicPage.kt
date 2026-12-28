@@ -1119,7 +1119,7 @@ internal fun AssistantBasicContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                navController.navigate(Screen.AssistantSubAgentModels(id))
+                                navController.navigate(Screen.AssistantSubAgentModels(assistant.id.toString()))
                             }
                             .padding(vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
