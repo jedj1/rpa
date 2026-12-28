@@ -635,7 +635,6 @@ private fun ModelReasoningChip(
  * field in a different composition slot, re-creating it and losing the focus that just arrived,
  * so tapping the bar made it flash open and immediately close again.
  */
-@Composable
 /**
  * Plan-mode toggle chip. Mirror of SearchPickerButton's ToggleSurface styling: a 30dp round
  * toggle in the composer's left cluster. On = Idea icon in the active container color.

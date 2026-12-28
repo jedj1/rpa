@@ -223,12 +223,12 @@ val appModule = module {
             providerManager = get(),
             filesManager = get(),
             genMediaRepository = get(),
-        )
-    }
-    // RAG: the retrieval gateway resolves Settings lazily (embeddings degrade to BM25).
-    init {
-        me.rerere.rikkahub.data.knowledge.KnowledgeRetrieverGateway.settingsProvider = {
-            runCatching { get<me.rerere.rikkahub.data.datastore.SettingsStore>().settingsFlow.first() }.getOrNull()
+        ).also {
+            // RAG: the retrieval gateway resolves Settings lazily (embeddings degrade to BM25).
+            val store: me.rerere.rikkahub.data.datastore.SettingsStore = get()
+            me.rerere.rikkahub.data.knowledge.KnowledgeRetrieverGateway.settingsProvider = {
+                runCatching { store.settingsFlow.first() }.getOrNull()
+            }
         }
     }
 

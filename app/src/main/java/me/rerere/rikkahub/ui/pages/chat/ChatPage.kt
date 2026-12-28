@@ -174,8 +174,6 @@ fun ChatPage(
     // already shows instead of adding a second surface.
     val subAgentRegistry: SubAgentRegistry = koinInject()
     val subAgentRuns by subAgentRegistry.runs.collectAsStateWithLifecycle()
-    val planMode by me.rerere.rikkahub.data.ai.limits.ConversationPlanMode
-        .stateFlow.collectAsStateWithLifecycle()
     val subAgentStatus = subAgentStatusLine(subAgentRuns)
     val mergedStatus = listOfNotNull(processingStatus, subAgentStatus)
         .joinToString(separator = "  ·  ")
@@ -625,6 +623,8 @@ private fun ChatPageContent(
             bottomBar = {
                 val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
                 val voiceState by vm.voiceSession.state.collectAsStateWithLifecycle()
+                val planMode by me.rerere.rikkahub.data.ai.limits.ConversationPlanMode
+                    .stateFlow.collectAsStateWithLifecycle()
                 ChatInput(
                     onStartVoiceMode = onStartVoiceMode,
                     voiceState = voiceState,

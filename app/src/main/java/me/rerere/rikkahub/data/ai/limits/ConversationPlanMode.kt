@@ -3,6 +3,7 @@ package me.rerere.rikkahub.data.ai.limits
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.flow.StateFlow
 
 /**

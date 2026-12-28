@@ -142,6 +142,7 @@ fun PixelPetOverlay(
         // Sleeping: slow-rising "Z z" puffs above the head, phase driven by animTime.
         if (state.mode == PetMode.SLEEP) {
             val sleepPhase = (state.animTime % 2.2f) / 2.2f
+            val sleepTint = LocalContentColor.current
             Canvas(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -159,7 +160,7 @@ fun PixelPetOverlay(
                         canvas.nativeCanvas,
                         if (sleepPhase < 0.55f) PET_Z_BIG else PET_Z_SMALL,
                         0f, 0f, 2.2f,
-                        LocalContentColor.current.copy(alpha = 0.55f * alpha),
+                        sleepTint.copy(alpha = 0.55f * alpha),
                     )
                 }
             }

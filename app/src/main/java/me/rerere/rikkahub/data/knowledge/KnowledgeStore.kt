@@ -67,7 +67,7 @@ object KnowledgeStore {
     fun addDocument(
         title: String,
         text: String,
-        embeddingFn: suspend ((List<String>) -> List<List<Float>?>)? = null,
+        embeddingFn: (suspend (List<String>) -> List<List<Float>?>)? = null,
     ): KnowledgeDoc {
         val id = Uuid.random()
         val pieces = chunkText(text)
