@@ -45,7 +45,7 @@ fun BotAvatar(
     LaunchedEffect(motion, lookAt) { motion.lookTo(lookAt, GazeSprings.Home) }
 
     Canvas(modifier.size(size)) {
-        val side = size.minDimension.toFloat()
+        val side = this.size.minDimension
         rotate(motion.rotation.value) { drawBody(motion, side, colors.container) }
         val (left, right) = BotGeometry.eyes(
             orientation = Orientation.Identity,

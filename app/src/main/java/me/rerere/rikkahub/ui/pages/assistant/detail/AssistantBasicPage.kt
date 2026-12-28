@@ -123,6 +123,7 @@ internal fun AssistantBasicContent(
     onUpdate: (Assistant) -> Unit,
     vm: AssistantDetailVM
 ) {
+    val navController = LocalNavController.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -150,7 +151,7 @@ internal fun AssistantBasicContent(
                     )
                 },
                 onPickCharacter = {
-                    LocalNavController.current.navigate(Screen.AssistantBotLook(assistant.id.toString()))
+                    navController.navigate(Screen.AssistantBotLook(assistant.id.toString()))
                 },
                 modifier = Modifier
                     .size(80.dp)

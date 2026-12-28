@@ -43,6 +43,7 @@ import me.rerere.rikkahub.ui.components.avatar.bot.botTintPreview
 import me.rerere.rikkahub.ui.components.avatar.bot.polygon
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.theme.CustomColors
+import me.rerere.rikkahub.utils.plus
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
