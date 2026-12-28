@@ -29,6 +29,9 @@ class SubAgentCommTest {
     @Test
     fun `blank notices ignored`() {
         val parent = "22222222-2222-2222-2222-222222222222"
+        // The store is a process-wide singleton shared by every test in the class — clear
+        // this conversation's queue first so earlier tests' notices can't leak in.
+        SubAgentComm.drainFromParent(parent)
         assertFalse(SubAgentComm.pushToParent(parent, "   "))
         assertTrue(SubAgentComm.drainFromParent(parent).isEmpty())
     }
@@ -36,6 +39,7 @@ class SubAgentCommTest {
     @Test
     fun `parent queue caps at twenty keeping newest`() {
         val parent = "33333333-3333-3333-3333-333333333333"
+        SubAgentComm.drainFromParent(parent)
         for (i in 1..25) SubAgentComm.pushToParent(parent, "note $i")
         val notes = SubAgentComm.drainFromParent(parent)
         assertEquals(20, notes.size)

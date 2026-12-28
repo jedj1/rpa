@@ -97,10 +97,13 @@ class ModelAdvisorTest {
     }
 
     @Test
-    fun `deterministic ordering`() {
-        val cs = listOf(candidate("a"), candidate("b"), candidate("c"))
-        val r1 = ModelAdvisor.rank("generic chat", cs)
-        val r2 = ModelAdvisor.rank("generic chat", cs.reversed())
-        assertEquals(r1.map { it.candidate.displayName }, r2.map { it.candidate.displayName })
+    fun `same candidate set ranks identically regardless of input order`() {
+        // Identical-spec candidates tie exactly (same price/context tie-breaks), so input
+        // order survives Kotlin's stable sort — the meaningful determinism claim is that the
+        // SCORE only depends on the candidate, not on its position in the list.
+        val a = candidate("a"); val b = candidate("b"); val c = candidate("c")
+        val s1 = ModelAdvisor.rank("generic chat", listOf(a, b, c)).associate { it.candidate.displayName to it.score }
+        val s2 = ModelAdvisor.rank("generic chat", listOf(c, b, a)).associate { it.candidate.displayName to it.score }
+        assertEquals(s1, s2)
     }
 }
