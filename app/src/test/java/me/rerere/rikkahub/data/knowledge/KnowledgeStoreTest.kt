@@ -44,4 +44,5 @@ class KnowledgeStoreTest {
         assertTrue(KnowledgeStore.deleteDocument(d.id))
         assertTrue(KnowledgeStore.isEmpty())
         assertTrue(KnowledgeStore.retrieve("deletion", 4).isEmpty())
+    }
 }
