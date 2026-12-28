@@ -1241,6 +1241,17 @@ class LocalTools(
             tools.add(me.rerere.rikkahub.data.knowledge.KnowledgeTools.deleteTool())
             tools.add(me.rerere.rikkahub.data.knowledge.KnowledgeTools.searchTool())
         }
+        if (options.contains(LocalToolOption.SkillImport)) {
+            // Plugin marketplace: curated catalog + install routed through the existing
+            // skill installer / MCP registration paths (both keep their approval gates).
+            tools.add(me.rerere.rikkahub.data.ai.tools.local.marketplaceBrowseTool())
+            tools.add(
+                me.rerere.rikkahub.data.ai.tools.local.marketplaceInstallTool(
+                    settingsStore,
+                    skillUrlImporter,
+                )
+            )
+        }
         if (options.contains(LocalToolOption.ModelControl)) {
             // P2-37 — the model roster. The read side is free (settings → text); the three
             // writes are in the recommended blacklist set (ToolApprovalDefaults.DANGEROUS_TOOLS)
