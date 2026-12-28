@@ -65,6 +65,8 @@ import me.rerere.rikkahub.data.ai.transformers.transforms
 import me.rerere.rikkahub.data.ai.transformers.visualTransforms
 import me.rerere.rikkahub.data.ai.limits.ToolRuntimeLimits
 import me.rerere.rikkahub.data.ai.tools.ToolExecutionRetryPolicy
+import me.rerere.rikkahub.data.ai.tools.ToolResultCache
+import me.rerere.rikkahub.data.ai.tools.ToolArgValidator
 import me.rerere.rikkahub.data.ai.tools.buildMemoryTools
 import me.rerere.rikkahub.data.ai.tools.truncateToolResult
 import me.rerere.rikkahub.data.datastore.NetworkSetting
@@ -1125,17 +1127,24 @@ class GenerationLoop(
             // 并发下可能少计.
             val executedTools = arrayListOf<UIMessagePart.Tool>()
 
+            // Parallel-batch gate: read-only tools (via retry policy) OR side-effecting tools
+            // that are safe to run concurrently with siblings. Deliberately EXCLUDES:
+            //  - take_photo / record_audio — single camera/mic, concurrent calls contend
+            //  - send_sms_intent / send_email_intent / share / open_file — launch Activities;
+            //    overlapping launches can race for the foreground
+            //  - clipboard_tool / set_volume / set_brightness — read-modify-write on shared state
+            val SAFE_PARALLEL_TOOLS = setOf("set_torch", "show_toast", "vibrate", "scan_media", "download_file")
             val parallelBatch = toolsToProcess.size > 1 && toolsToProcess.all { tool ->
                 val state = tool.approvalState
                 state !is ToolApprovalState.Denied &&
                     state !is ToolApprovalState.Answered &&
                     state !is ToolApprovalState.Pending &&
-                    runCatching {
+                    (runCatching {
                         ToolExecutionRetryPolicy.isIdempotentReadOnly(
                             tool.toolName,
                             runCatching { json.parseToJsonElement(tool.input.ifBlank { "{}" }) }.getOrNull(),
                         )
-                    }.getOrDefault(false)
+                    }.getOrDefault(false) || tool.toolName in SAFE_PARALLEL_TOOLS)
             }
 
             // executionStartedAt 标记会改写 `messages` 并 emit — 必须单线程, 所以并行批次
@@ -1382,6 +1391,14 @@ class GenerationLoop(
                         }
                         return runCatching {
                             val args = parsedArgs.getOrThrow()
+                            // Pre-validate arguments for common errors before executing the tool.
+                            // This catches missing files, bad paths, and missing required fields
+                            // without wasting execution time or hitting timeouts.
+                            val validationError = ToolArgValidator.validate(toolDef.name, args)
+                            if (validationError != null) {
+                                Log.w(TAG, "tool ${toolDef.name} args failed pre-validation: $validationError")
+                                return tool.copy(output = listOf(UIMessagePart.Text(validationError)))
+                            }
                             if (BuildConfig.DEBUG) {
                                 Log.i(TAG, "generateText: executing tool ${toolDef.name} with args: ${redactSecrets(args)}")
                             }
@@ -1413,7 +1430,15 @@ class GenerationLoop(
                             // wall-clock envelope instead of even attempting.
                             val remainingMs = ToolRuntimeLimits.turnBudgetMs -
                                 (android.os.SystemClock.elapsedRealtime() - turnStartMs)
-                            val result = if (remainingMs <= 0L) {
+                            // Tool-result cache: check before executing idempotent read-only tools.
+                            val cacheSignature = toolDef.name + "::" + tool.input
+                            val cachedResult = if (ToolExecutionRetryPolicy.isIdempotentReadOnly(toolDef.name, args)) {
+                                ToolResultCache.get(cacheSignature)
+                            } else null
+                            val result = if (cachedResult != null) {
+                                Log.d(TAG, "generateText: ${toolDef.name} cache hit")
+                                cachedResult
+                            } else if (remainingMs <= 0L) {
                                 Log.w(TAG, "generateText: ${toolDef.name} skipped — wall-clock budget already exceeded")
                                 listOf(UIMessagePart.Text(json.encodeToString(buildJsonObject {
                                     put("error", JsonPrimitive("tool_cancelled_wall_clock"))
@@ -1440,6 +1465,17 @@ class GenerationLoop(
                                             )
                                         })))
                                     }
+                            }
+                            // Cache successful read-only results for future calls in this turn.
+                            if (cachedResult == null && ToolExecutionRetryPolicy.isIdempotentReadOnly(toolDef.name, args) && result.isNotEmpty()) {
+                                ToolResultCache.put(cacheSignature, result)
+                            }
+                            // Side-effecting tools may have changed what the read-only tools
+                            // observe (files created, notifications dismissed, ...). Drop all
+                            // cached read results so the next read in this turn re-executes
+                            // instead of returning stale data.
+                            if (!ToolExecutionRetryPolicy.isIdempotentReadOnly(toolDef.name, args)) {
+                                ToolResultCache.clear()
                             }
                             // Upstream tool-output truncation: when the workspace shell is
                             // available, oversized text output is spilled to /tool_outputs/
