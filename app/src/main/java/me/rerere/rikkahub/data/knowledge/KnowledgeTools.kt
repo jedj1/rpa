@@ -75,6 +75,17 @@ object KnowledgeTools {
                 return@Tool err("too_large", "text exceeds 200k characters; split it into multiple documents")
             }
             val doc = KnowledgeStore.addDocument(title, body)
+            // Optional vector upgrade: when an embedding model is configured, embed the
+            // chunks right away; failure keeps the doc BM25-only.
+            runCatching {
+                val settings = KnowledgeRetrieverGateway.settingsProvider?.invoke()
+                val ref = settings?.let { KnowledgeEmbedder.resolveModel(it) }
+                if (ref != null) {
+                    KnowledgeStore.attachEmbeddings(doc.id) { texts ->
+                        EmbeddingHttpClient.embed(ref, texts)
+                    }
+                }
+            }
             text(buildJsonObject {
                 put("ok", true)
                 put("doc_id", doc.id.toString())

@@ -63,28 +63,37 @@ object KnowledgeStore {
             )
         }.sortedBy { it.title }
 
-    /** Add a document: chunked on blank-line paragraphs (~600 chars target), BM25-indexed. */
-    fun addDocument(
-        title: String,
-        text: String,
-        embeddingFn: (suspend (List<String>) -> List<List<Float>?>)? = null,
-    ): KnowledgeDoc {
+    /**
+     * Add a document: chunked on blank-line paragraphs (~600 chars target), BM25-indexed.
+     * shortcut: chunks are indexed WITHOUT embeddings at add time — retrieval still works
+     * (pure BM25); attach embeddings afterwards via [attachEmbeddings] for the vector blend.
+     */
+    fun addDocument(title: String, text: String): KnowledgeDoc {
         val id = Uuid.random()
         val pieces = chunkText(text)
-        val withEmbeddings = if (embeddingFn != null) {
-            runCatching { embeddingFn(pieces) }.getOrNull()
-        } else null
         val list = pieces.mapIndexed { i, piece ->
-            KnowledgeChunk(
-                docId = id,
-                docTitle = title,
-                index = i,
-                text = piece,
-                embedding = withEmbeddings?.getOrNull(i),
-            )
+            KnowledgeChunk(docId = id, docTitle = title, index = i, text = piece)
         }
         chunks[id] = list.toMutableList()
-        return KnowledgeDoc(id = id, title = title, source = "", createdAtMs = System.currentTimeMillis(), chunkCount = list.size)
+        return KnowledgeDoc(
+            id = id, title = title, source = "",
+            createdAtMs = System.currentTimeMillis(), chunkCount = list.size,
+        )
+    }
+
+    /** Attach embeddings to an existing doc's chunks (suspend — hits the embeddings API). */
+    suspend fun attachEmbeddings(
+        docId: Uuid,
+        embedder: suspend (List<String>) -> List<List<Float>?>,
+    ) {
+        val list = chunks[docId] ?: return
+        val texts = list.map { it.text }
+        val vectors = runCatching { embedder(texts) }.getOrNull() ?: return
+        synchronized(list) {
+            vectors.forEachIndexed { i, v ->
+                if (i < list.size && v != null) list[i] = list[i].copy(embedding = v)
+            }
+        }
     }
 
     /** Append to an existing document (chunk count grows); no-op for unknown doc ids. */

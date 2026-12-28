@@ -661,6 +661,7 @@ private fun PlanModeChip(
     }
 }
 
+@Composable
 private fun ChatInputBar(
     expanded: Boolean,
     modifier: Modifier = Modifier,
