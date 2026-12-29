@@ -97,9 +97,9 @@ fun HomePage(vm: HomeViewModel = koinViewModel()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                left = contentPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr) + style.contentPadding,
+                start = contentPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr) + style.contentPadding,
                 top = contentPadding.calculateTopPadding() + style.contentPadding,
-                right = contentPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr) + style.contentPadding,
+                end = contentPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr) + style.contentPadding,
                 bottom = contentPadding.calculateBottomPadding() + style.contentPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(style.cardGap),
