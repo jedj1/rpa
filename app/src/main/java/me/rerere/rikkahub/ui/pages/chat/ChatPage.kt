@@ -145,6 +145,11 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
+// Look & feel token accessor (same pattern as MaterialTheme.extendColors in Theme.kt).
+private val uiStyle: me.rerere.rikkahub.ui.theme.UiStyle
+    @androidx.compose.runtime.Composable get() = me.rerere.rikkahub.ui.theme.LocalUiStyle.current
+
+
 @Composable
 fun ChatPage(
     id: Uuid,
@@ -1150,7 +1155,7 @@ private fun TopBar(
             // API 31+: a frosted pill, the same full rounding as the glass buttons beside it.
             // Older devices keep the flat 0.86 plate.
             val titleFrost = frostedPlateSpec(titleOnPhoto, Build.VERSION.SDK_INT)
-            val titleShape = if (titleFrost != null) RoundedCornerShape(percent = 50) else RoundedCornerShape(12.dp)
+            val titleShape = if (titleFrost != null) RoundedCornerShape(percent = 50) else RoundedCornerShape(uiStyle.corner(12))
             Surface(
                 onClick = {
                     if (conversation.messageNodes.isNotEmpty()) {

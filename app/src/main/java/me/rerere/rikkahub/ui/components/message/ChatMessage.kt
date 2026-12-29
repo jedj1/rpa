@@ -120,6 +120,11 @@ import me.rerere.rikkahub.utils.urlDecode
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
+// Look & feel token accessor (same pattern as MaterialTheme.extendColors in Theme.kt).
+private val uiStyle: me.rerere.rikkahub.ui.theme.UiStyle
+    @androidx.compose.runtime.Composable get() = me.rerere.rikkahub.ui.theme.LocalUiStyle.current
+
+
 @Composable
 fun ChatMessage(
     node: MessageNode,
@@ -437,7 +442,7 @@ private fun MessagePartsBlock(
                         forceExpanded = hasPendingApproval,
                         showTimeline = !capsuleToolOnly,
                         maskIcons = !capsuleToolOnly,
-                        shape = RoundedCornerShape(if (capsuleToolOnly) 20.dp else 16.dp),
+                        shape = RoundedCornerShape(uiStyle.corner(if (capsuleToolOnly) 20 else 16)),
                         toolCallStyle = toolCallStyle,
                         cardColors = CardDefaults.cardColors(
                             containerColor = if (capsuleToolOnly) {
@@ -547,7 +552,7 @@ private fun MessagePartsBlock(
                                         // 流式期间关掉高度动画：内容每个 token 都在长，
                                         // 动画每帧都要重测+插值，和自动跟随滚动抢帧。
                                         modifier = if (loading) Modifier else Modifier.animateContentSize(),
-                                        shape = RoundedCornerShape(16.dp),
+                                        shape = RoundedCornerShape(uiStyle.corner(16)),
                                         color = if (settings.displaySetting.showAssistantBubble) {
                                             MaterialTheme.colorScheme.surfaceContainerHigh.copy(
                                                 alpha = settings.displaySetting.bubbleOpacity,
@@ -816,7 +821,7 @@ private fun UserMessageBubble(
     val collapsed = showToggle && !expanded
     Surface(
         modifier = Modifier.animateContentSize(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(uiStyle.corner(16)),
         color = bubbleColor,
         onClick = onClick,
     ) {

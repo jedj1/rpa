@@ -17,6 +17,8 @@ data class UiStyle(
     val preset: UiStylePreset,
     /** MaterialTheme.shapes already scaled (and pill-pinned) per the settings. */
     val shapes: Shapes,
+    /** Raw corner scale, for sites that compute their own radii via [corner]. */
+    val cornerScale: Float,
     /** Multiplied shared content padding / card gap; use with `PaddingValues(...)` math. */
     val spacingScale: Float,
     /** Multiplier for authored animation durations; 0 = motion off. */
@@ -37,10 +39,15 @@ data class UiStyle(
     /** Authored duration, scaled (0 when motion is off). */
     fun millis(millis: Int): Int = UiStyleMath.motionMillis(millis, motionScale)
 
+    /** Authored dp corner radius, scaled by [cornerScale] (capped so extremes stay usable). */
+    fun corner(dp: Int): Dp =
+        (dp * cornerScale).coerceAtMost(40f).dp
+
     companion object {
         val Default = UiStyle(
             preset = UiStylePreset.CLASSIC,
             shapes = UiStyleMath.scaledShapes(UiStyleMath.DEFAULT_CORNER, pillButtons = false),
+            cornerScale = UiStyleMath.DEFAULT_CORNER,
             spacingScale = UiStyleMath.DEFAULT_SPACING,
             motionScale = UiStyleMath.DEFAULT_MOTION,
             emphasizedTypography = false,
@@ -56,6 +63,9 @@ val LocalUiStyle = staticCompositionLocalOf { UiStyle.Default }
 fun resolveUiStyle(settings: UiStyleSettings): UiStyle = UiStyle(
     preset = settings.preset,
     shapes = UiStyleMath.scaledShapes(settings.cornerScale, settings.pillButtons),
+    cornerScale = UiStyleMath.snap(
+        settings.cornerScale, UiStyleMath.CORNER_RANGE, UiStyleMath.DEFAULT_CORNER
+    ),
     spacingScale = UiStyleMath.snap(
         settings.spacingScale, UiStyleMath.SPACING_RANGE, UiStyleMath.DEFAULT_SPACING
     ),

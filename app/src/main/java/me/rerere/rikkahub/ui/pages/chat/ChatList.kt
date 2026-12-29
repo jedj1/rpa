@@ -109,6 +109,11 @@ import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import me.rerere.rikkahub.utils.plus
 import kotlin.uuid.Uuid
 
+// Look & feel token accessor (same pattern as MaterialTheme.extendColors in Theme.kt).
+private val uiStyle: me.rerere.rikkahub.ui.theme.UiStyle
+    @androidx.compose.runtime.Composable get() = me.rerere.rikkahub.ui.theme.LocalUiStyle.current
+
+
 private const val TAG = "ChatList"
 private const val LoadingIndicatorKey = "LoadingIndicator"
 private const val ScrollBottomKey = "ScrollBottomKey"
@@ -330,12 +335,12 @@ private fun ChatListNormal(
                     state = state,
                     // The top inset is content padding rather than a modifier padding, so the messages
                     // can scroll UNDER the title bar (where they fade out) instead of being clipped by it.
-                    contentPadding = PaddingValues(16.dp) + PaddingValues(
+                    contentPadding = PaddingValues(uiStyle.contentPadding) + PaddingValues(
                         top = innerPadding.calculateTopPadding(),
                         bottom = 32.dp + innerPadding.calculateBottomPadding(),
                     ),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(uiStyle.cardGap),
                     modifier = Modifier
                         .fillMaxSize()
                         .bounceOverscroll(state, enabled = bounceEnabled)

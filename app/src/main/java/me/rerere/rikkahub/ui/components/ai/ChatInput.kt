@@ -135,6 +135,12 @@ import me.rerere.rikkahub.ui.pages.chat.VoiceSessionState
 import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
+import me.rerere.rikkahub.ui.theme.LocalUiStyle
+
+// Look & feel token accessor (same pattern as MaterialTheme.extendColors in Theme.kt).
+private val uiStyle: me.rerere.rikkahub.ui.theme.UiStyle
+    @androidx.compose.runtime.Composable get() = me.rerere.rikkahub.ui.theme.LocalUiStyle.current
+
 
 @Composable
 fun ChatInput(
@@ -273,7 +279,7 @@ fun ChatInput(
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "chatInputCorner",
     )
-    val containerShape = RoundedCornerShape(containerCorner)
+    val containerShape = RoundedCornerShape(uiStyle.corner(containerCorner))
     // Clean layout non-glass branch: a flat card with a hairline (Kelivo-style). Fill and rim come
     // from the shared clean-panel helpers, so the header above is made of exactly the same pair.
     // The opacity slider scales both materials: the flat fill directly, the glass tint through
@@ -317,7 +323,7 @@ fun ChatInput(
                                 input = HazeInput.Sources(hazeState),
                                 style = rikkaGlassStyle(
                                     containerShape,
-                                    blurRadius = 12.dp,
+                                    blurRadius = 12.dp * uiStyle.blurFraction,
                                     depth = 0.4f,
                                     tintStrength = cleanOpacity,
                                 ),
@@ -783,7 +789,7 @@ private fun TextInputRow(
     ) {
         if (state.isEditing()) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(uiStyle.corner(16)),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 Row(
@@ -983,7 +989,7 @@ private fun CompletionPopup(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = 280.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(uiStyle.corner(18)),
         tonalElevation = 2.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1126,7 +1132,7 @@ private fun FullScreenEditor(
                 modifier = Modifier
                     .widthIn(max = 800.dp)
                     .fillMaxHeight(0.9f),
-                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+                shape = RoundedCornerShape(topStart = uiStyle.corner(16), topEnd = uiStyle.corner(16))
             ) {
                 Column(
                     modifier = Modifier

@@ -128,6 +128,12 @@ import me.rerere.rikkahub.utils.toDp
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import kotlin.uuid.Uuid
+import me.rerere.rikkahub.ui.theme.LocalUiStyle
+
+// Look & feel token accessor (same pattern as MaterialTheme.extendColors in Theme.kt).
+private val uiStyle: me.rerere.rikkahub.ui.theme.UiStyle
+    @androidx.compose.runtime.Composable get() = me.rerere.rikkahub.ui.theme.LocalUiStyle.current
+
 
 @Composable
 fun ChatDrawerContent(
@@ -260,7 +266,7 @@ fun ChatDrawerContent(
     val topAreaHeight = with(LocalDensity.current) { topAreaHeightPx.toDp() }
 
     // 整块抽屉做成磨砂：面板半透明，背后的聊天页被均匀虚化；上下的通透玻璃卡片与它拉开层次。
-    val drawerShape = RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
+    val drawerShape = RoundedCornerShape(topEnd = uiStyle.corner(16), bottomEnd = uiStyle.corner(16))
     val drawerBlurStyle = HazeBlurStyle.Material3 {
         blurRadius(24.dp)
     }
@@ -292,7 +298,7 @@ fun ChatDrawerContent(
     //    列表在控件所在的那一段渐隐（drawerFadeEdges），所以不需要卡片去遮挡滚过去的文字。
     //  - 关：回到原来的上下两张浮岛卡片（阴影或磨砂），行为与之前完全一致。
     val drawerCapsules = settings.displaySetting.drawerCapsules
-    val topBarShape = RoundedCornerShape(20.dp)
+    val topBarShape = RoundedCornerShape(uiStyle.corner(20))
 
     // 顶部两条提醒卡两种做法下都保留：它们是内容，不是控件底板。
     val drawerBanners: @Composable () -> Unit = {
@@ -528,7 +534,7 @@ fun ChatDrawerContent(
 
             // 底部功能区：两种做法与顶部一致——开时是助手胶囊 + 五个动作胶囊，关时回到
             // 原来的 M3 填充卡片浮岛。边距与顶部对称，并避让系统手势导航条。
-            val bottomBarShape = RoundedCornerShape(20.dp)
+            val bottomBarShape = RoundedCornerShape(uiStyle.corner(20))
             // 多选栏 / 助手行 + 五个动作：两条路径共用同一份内容，只是外壳不同。
             val drawerBottomContent: @Composable () -> Unit = {
                 if (selectionMode) {
@@ -1217,7 +1223,7 @@ private fun SelectionActionBar(
                 // 胶囊路径下没有外层卡片，多选栏自己带一层底板，免得按钮直接压在壁纸上。
                 if (capsule) {
                     Modifier
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(uiStyle.corner(20)))
                         .background(drawerCapsuleColor())
                         .padding(horizontal = 6.dp, vertical = 4.dp)
                 } else {
