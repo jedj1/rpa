@@ -63,8 +63,9 @@ class UiStyleMathTest {
         assertEquals(100, UiStyleMath.motionMillis(200, 2.0f))
         assertEquals(400, UiStyleMath.motionMillis(200, 0.5f))
         assertEquals(0, UiStyleMath.motionMillis(200, 0f))
-        // clamps corrupt scales instead of exploding
-        assertEquals(200, UiStyleMath.motionMillis(200, -3f))
+        // corrupt scales coerce into range: negative lands on the floor 0 (= motion off),
+        // NaN falls back to normal speed
+        assertEquals(0, UiStyleMath.motionMillis(200, -3f))
         assertEquals(200, UiStyleMath.motionMillis(200, Float.NaN))
         // never returns a degenerate sub-frame duration
         assertEquals(16, UiStyleMath.motionMillis(10, 1.0f))
