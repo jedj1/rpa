@@ -1322,6 +1322,8 @@ data class DisplaySetting(
     val enableVolumeKeyScroll: Boolean = false,
     val volumeKeyScrollRatio: Float = 1.0f,
     val enableBounceOverscroll: Boolean = true,
+    // Global look & feel: preset + power-user scales. See UiStyleSettings / UiStyleMath.
+    val uiStyle: UiStyleSettings = UiStyleSettings(),
 )
 
 @Serializable

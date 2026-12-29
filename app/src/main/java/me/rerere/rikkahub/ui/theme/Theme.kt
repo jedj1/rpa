@@ -102,16 +102,23 @@ fun RikkahubTheme(
     val typography = rememberAppTypography(settings.displaySetting)
     val (appDensity, baseFontScale) = rememberAppDensity(settings.displaySetting)
 
+    val uiStyle = remember(settings.displaySetting.uiStyle) { resolveUiStyle(settings.displaySetting.uiStyle) }
+    val themedTypography = remember(typography, uiStyle.emphasizedTypography) {
+        if (uiStyle.emphasizedTypography) typography.expressive() else typography
+    }
+
     CompositionLocalProvider(
         LocalDarkMode provides darkTheme,
         LocalExtendColors provides extendColors,
         LocalOverscrollFactory provides null,
         LocalDensity provides appDensity,
         LocalBaseFontScale provides baseFontScale,
+        LocalUiStyle provides uiStyle,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorSchemeConverted,
-            typography = typography,
+            shapes = uiStyle.shapes,
+            typography = themedTypography,
             content = content,
             motionScheme = MotionScheme.expressive()
         )

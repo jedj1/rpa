@@ -118,6 +118,7 @@ import me.rerere.rikkahub.ui.pages.setting.SettingDigitalAssistantPage
 import me.rerere.rikkahub.ui.pages.setting.SpriteSettingPage
 import me.rerere.rikkahub.ui.pages.setting.SettingNotificationsPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPermissionsPage
+import me.rerere.rikkahub.ui.pages.setting.SettingLookAndFeelPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesThemePage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesNotificationPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPreferencesGeneralPage
@@ -502,6 +503,10 @@ class RouteActivity : ComponentActivity() {
                                 SettingPreferencesThemePage()
                             }
 
+                            entry<Screen.SettingLookAndFeel> {
+                                SettingLookAndFeelPage()
+                            }
+
                             entry<Screen.SettingPreferencesNotification> {
                                 SettingPreferencesNotificationPage()
                             }
@@ -826,6 +831,9 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object SettingTheme : Screen
+
+    @Serializable
+    data object SettingLookAndFeel : Screen
 
     @Serializable
     data object SettingPreferencesTheme : Screen

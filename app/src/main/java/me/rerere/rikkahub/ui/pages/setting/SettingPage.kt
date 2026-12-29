@@ -284,6 +284,7 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
 
 
 private fun hubItemIcon(id: SettingsHubItemId): ImageVector = when (id) {
+    SettingsHubItemId.LOOK_AND_FEEL -> HugeIcons.AiMagic
     SettingsHubItemId.THEME -> HugeIcons.Sun01
     SettingsHubItemId.UI -> HugeIcons.View
     SettingsHubItemId.GENERAL -> HugeIcons.CursorPointer01

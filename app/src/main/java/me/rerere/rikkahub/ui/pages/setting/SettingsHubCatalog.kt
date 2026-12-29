@@ -10,6 +10,7 @@ import me.rerere.rikkahub.data.datastore.SettingsHubStyle
  * this catalog only owns grouping + copy so classic/reorganized cannot drift apart on routes.
  */
 enum class SettingsHubItemId {
+    LOOK_AND_FEEL,
     THEME,
     UI,
     GENERAL,
@@ -91,6 +92,12 @@ data class SettingsHubSectionDef(
 
 /** All hub rows keyed by id. Routes never differ between styles. */
 val settingsHubItems: Map<SettingsHubItemId, SettingsHubItemDef> = listOf(
+    SettingsHubItemDef(
+        id = SettingsHubItemId.LOOK_AND_FEEL,
+        route = Screen.SettingLookAndFeel,
+        classic = SettingsHubItemCopy(R.string.setting_page_look_and_feel, R.string.setting_page_look_and_feel_desc),
+        reorganized = SettingsHubItemCopy(R.string.setting_page_look_and_feel, R.string.setting_page_look_and_feel_desc),
+    ),
     SettingsHubItemDef(
         id = SettingsHubItemId.THEME,
         route = Screen.SettingPreferencesTheme,
