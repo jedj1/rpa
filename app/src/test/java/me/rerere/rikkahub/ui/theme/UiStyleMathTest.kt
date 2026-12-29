@@ -71,7 +71,7 @@ class UiStyleMathTest {
     }
 
     @Test
-    fun `blur fraction maps to 0..1`() {
+    fun `blur fraction maps into unit range`() {
         assertEquals(0.5f, UiStyleMath.blurFraction(50), eps)
         assertEquals(0f, UiStyleMath.blurFraction(0), eps)
         assertEquals(1f, UiStyleMath.blurFraction(100), eps)
