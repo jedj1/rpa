@@ -76,8 +76,12 @@ class UiStyleMathTest {
         assertEquals(0.5f, UiStyleMath.blurFraction(50), eps)
         assertEquals(0f, UiStyleMath.blurFraction(0), eps)
         assertEquals(1f, UiStyleMath.blurFraction(100), eps)
-        assertEquals(0f, UiStyleMath.blurFraction(-20), eps)
-        assertEquals(1f, UiStyleMath.blurFraction(500), eps)
+        // out-of-range = corrupt value: falls back to the default 50% (same philosophy as
+        // FontScale.snap), never the clamp endpoints
+        assertEquals(0.5f, UiStyleMath.blurFraction(-20), eps)
+        assertEquals(0.5f, UiStyleMath.blurFraction(500), eps)
+        assertEquals(30, UiStyleMath.snapInt(30, UiStyleMath.BLUR_RANGE, UiStyleMath.DEFAULT_BLUR))
+        assertEquals(50, UiStyleMath.snapInt(-20, UiStyleMath.BLUR_RANGE, UiStyleMath.DEFAULT_BLUR))
     }
 
     @Test
