@@ -110,6 +110,11 @@ import me.rerere.rikkahub.ui.hooks.rememberCustomAsrState
 import me.rerere.rikkahub.ui.hooks.rememberCustomTtsState
 import org.koin.compose.koinInject
 
+// Look & feel token accessor (same pattern as MaterialTheme.extendColors in Theme.kt).
+private val uiStyle: me.rerere.rikkahub.ui.theme.UiStyle
+    @androidx.compose.runtime.Composable get() = me.rerere.rikkahub.ui.theme.LocalUiStyle.current
+
+
 private const val LAST_CONVERSATION_KEY = "lastConversationId"
 
 /** Full panel height, as a fraction of the available screen height. */
@@ -600,10 +605,10 @@ private fun AssistantText(text: String, modern: Boolean = false, maxWidth: Dp = 
     Surface(
         modifier = if (maxWidth != Dp.Unspecified) Modifier.widthIn(max = maxWidth) else Modifier,
         shape = RoundedCornerShape(
-            topStart = 6.dp,
-            topEnd = 18.dp,
-            bottomStart = 18.dp,
-            bottomEnd = 18.dp,
+            topStart = uiStyle.corner(6),
+            topEnd = uiStyle.corner(18),
+            bottomStart = uiStyle.corner(18),
+            bottomEnd = uiStyle.corner(18),
         ),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
     ) {
@@ -624,10 +629,10 @@ private fun UserBubble(text: String, maxWidth: Dp, modern: Boolean = false) {
         modifier = Modifier.widthIn(max = maxWidth),
         shape = if (modern) {
             RoundedCornerShape(
-                topStart = 18.dp,
-                topEnd = 6.dp,
-                bottomStart = 18.dp,
-                bottomEnd = 18.dp,
+                topStart = uiStyle.corner(18),
+                topEnd = uiStyle.corner(6),
+                bottomStart = uiStyle.corner(18),
+                bottomEnd = uiStyle.corner(18),
             )
         } else {
             RoundedCornerShape(18.dp)

@@ -58,6 +58,11 @@ import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import org.koin.androidx.compose.koinViewModel
 
+// Look & feel token accessor (same pattern as MaterialTheme.extendColors in Theme.kt).
+private val uiStyle: me.rerere.rikkahub.ui.theme.UiStyle
+    @androidx.compose.runtime.Composable get() = me.rerere.rikkahub.ui.theme.LocalUiStyle.current
+
+
 /**
  * "Clean layout" top bar (DisplaySetting.cleanLayout, off by default).
  *
@@ -232,7 +237,7 @@ internal fun CleanTopBarPanel(
                         input = HazeInput.Sources(hazeState),
                         style = rikkaGlassStyle(
                             shape,
-                            blurRadius = 12.dp,
+                            blurRadius = 12.dp * uiStyle.blurFraction,
                             depth = 0.4f,
                             tintStrength = opacity,
                         ),
