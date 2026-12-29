@@ -38,6 +38,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
+import me.rerere.rikkahub.data.db.entity.ScheduledJobEntity
+import me.rerere.rikkahub.data.home.ActionCardEntity
+import me.rerere.rikkahub.data.home.PanelEntity
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.context.LocalNavController
 import me.rerere.rikkahub.ui.theme.LocalUiStyle
@@ -93,7 +96,12 @@ fun HomePage(vm: HomeViewModel = koinViewModel()) {
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding + PaddingValues(style.contentPadding),
+            contentPadding = PaddingValues(
+                left = contentPadding.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr) + style.contentPadding,
+                top = contentPadding.calculateTopPadding() + style.contentPadding,
+                right = contentPadding.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr) + style.contentPadding,
+                bottom = contentPadding.calculateBottomPadding() + style.contentPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(style.cardGap),
         ) {
             if (state.cards.isNotEmpty()) {

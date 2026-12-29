@@ -89,7 +89,7 @@ val dataSourceModule = module {
 
     // Personal-agent Home (home.db) — same separate-file reasoning as the expert library
     // above: the pinned AppDatabase identity hash must not move (see HomeDatabase's header).
-    single { HomeDatabaseFactory.create(context = get()) }
+    single { me.rerere.rikkahub.data.home.HomeDatabaseFactory.create(context = get()) }
     single { get<me.rerere.rikkahub.data.home.HomeDatabase>().actionCardDao() }
     single { get<me.rerere.rikkahub.data.home.HomeDatabase>().panelDao() }
     single { get<me.rerere.rikkahub.data.home.HomeDatabase>().groupMemberDao() }

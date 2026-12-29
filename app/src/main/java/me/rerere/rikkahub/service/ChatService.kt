@@ -1697,6 +1697,10 @@ class ChatService(
                 assistantId = surfaceAssistant.id.toString(),
                 conversationId = conversationId.toString(),
                 isHeadless = me.rerere.rikkahub.data.ai.tools.HeadlessConversations.isHeadless(conversationId),
+                modelCanSeeImages = me.rerere.ai.provider.Modality.IMAGE in model.inputModalities,
+                modelCanSeeVideos = me.rerere.ai.provider.Modality.VIDEO in model.inputModalities,
+                subAgentContextRefsEnabled = surfaceAssistant.enableSubAgentContextRefs,
+                subAgentToolSurfaceEnabled = surfaceAssistant.enableSubAgentToolSurface,
             ),
         ))
         if (surfaceAssistant.enabledSkills.isNotEmpty()) {
@@ -2071,6 +2075,10 @@ class ChatService(
                             assistantId = surfaceAssistant.id.toString(),
                             conversationId = conversationId.toString(),
                             isHeadless = me.rerere.rikkahub.data.ai.tools.HeadlessConversations.isHeadless(conversationId),
+                            modelCanSeeImages = me.rerere.ai.provider.Modality.IMAGE in model.inputModalities,
+                            modelCanSeeVideos = me.rerere.ai.provider.Modality.VIDEO in model.inputModalities,
+                            subAgentContextRefsEnabled = surfaceAssistant.enableSubAgentContextRefs,
+                            subAgentToolSurfaceEnabled = surfaceAssistant.enableSubAgentToolSurface,
                         ),
                     ))
                     if (surfaceAssistant.enabledSkills.isNotEmpty()) {

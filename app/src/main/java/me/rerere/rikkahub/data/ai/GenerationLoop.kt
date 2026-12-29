@@ -1467,6 +1467,7 @@ class GenerationLoop(
                                     args = args,
                                     turnStartMs = turnStartMs,
                                     firstAttemptRemainingMs = remainingMs,
+                                    turnBudgetMs = effectiveTurnBudgetMs,
                                 )
                             } else {
                                 withTimeoutOrNull(remainingMs) { toolDef.execute(args) }
@@ -2118,11 +2119,12 @@ class GenerationLoop(
         args: kotlinx.serialization.json.JsonElement,
         turnStartMs: Long,
         firstAttemptRemainingMs: Long,
+        turnBudgetMs: Long,
     ): List<UIMessagePart> {
         val outcome = ToolExecutionRetryPolicy.runWithRetries(
             firstAttemptRemainingMs = firstAttemptRemainingMs,
             remainingMsProvider = {
-                effectiveTurnBudgetMs -
+                turnBudgetMs -
                     (android.os.SystemClock.elapsedRealtime() - turnStartMs)
             },
             execute = { budgetMs -> withTimeoutOrNull(budgetMs) { toolDef.execute(args) } },
@@ -2144,7 +2146,7 @@ class GenerationLoop(
                     put("error", JsonPrimitive("tool_cancelled_wall_clock"))
                     put(
                         "detail",
-                        JsonPrimitive("tool execution exceeded the ${effectiveTurnBudgetMs / 1000}s turn budget")
+                        JsonPrimitive("tool execution exceeded the ${turnBudgetMs / 1000}s turn budget")
                     )
                 })))
             }

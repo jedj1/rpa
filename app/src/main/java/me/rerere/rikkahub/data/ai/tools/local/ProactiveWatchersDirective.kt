@@ -10,7 +10,7 @@ package me.rerere.rikkahub.data.ai.tools.local
  * Kept under ~140 tokens: it rides on every generation that has the cron_jobs group enabled.
  */
 object ProactiveWatchersDirective {
-    const val TEXT: String = """
+    val TEXT: String = """
         Routines & watches: when the user describes something to do or check regularly ("every
         morning...", "check the price daily..."), create it YOURSELF with schedule_job (mode=llm)
         — do not ask follow-up questions unless the schedule itself is ambiguous. For a WATCH

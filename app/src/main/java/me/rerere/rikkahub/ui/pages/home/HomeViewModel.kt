@@ -38,7 +38,7 @@ data class HomeUiState(
  * mutates configuration — the Connectors section deep-links into the real settings screens.
  */
 class HomeViewModel(
-    actionCardRepository: ActionCardRepository,
+    private val actionCardRepository: ActionCardRepository,
     private val panelRepository: PanelRepository,
     scheduledJobRepository: ScheduledJobRepository,
     settingsStore: SettingsStore,
