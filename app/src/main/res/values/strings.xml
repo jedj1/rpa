@@ -3080,6 +3080,9 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="assistant_page_max_tool_steps">Tool call iterations</string>
   <string name="assistant_page_max_tool_steps_desc">How many tool rounds one turn may take before it is force-ended. 0 = unlimited, so long actions are never cut off.</string>
   <string name="assistant_page_max_tool_steps_hint">0 = unlimited, or 1 to 1000000.</string>
+  <string name="assistant_page_turn_budget">Turn budget (ms)</string>
+  <string name="assistant_page_turn_budget_desc">Wall-clock cap on one turn of THIS assistant, model + tools included. 0 = use the global default (Settings → Termux). Range 1 to 1,000,000,000,000 ms.</string>
+  <string name="assistant_page_turn_budget_hint">0 = default · 1..1000000000000 ms</string>
   <string name="assistant_page_sub_agent_model">Sub-agent model</string>
   <string name="assistant_page_sub_agent_model_desc">Model sub-agents run on when a dispatch names none. Point it at a cheaper model to cut orchestration cost; unset inherits the conversation\'s model.</string>
   <string name="assistant_sub_agent_models_title">Sub-agent models</string>
@@ -3293,4 +3296,26 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="setting_lnf_emphasized_type_desc">Google Sans Flex emphasized headings and labels</string>
   <string name="setting_lnf_preview">Preview</string>
   <string name="setting_lnf_preview_summary">Motion %1$s · changes apply live</string>
+  <!-- Personal-agent Home -->
+  <string name="home_title">Home</string>
+  <string name="home_desc">Cards, panels, watchers and connectors</string>
+  <string name="home_empty_title">Nothing needs you right now</string>
+  <string name="home_empty_body">Ask your agent to watch something, build a panel, or raise a card - it will show up here.</string>
+  <string name="home_section_cards">Action cards</string>
+  <string name="home_section_panels">Panels</string>
+  <string name="home_section_watchers">Watchers</string>
+  <string name="home_section_routines">Routines</string>
+  <string name="home_section_connectors">Connectors</string>
+  <string name="home_card_approve">Approve</string>
+  <string name="home_card_dismiss">Dismiss</string>
+  <string name="home_kind_decision">Decision</string>
+  <string name="home_kind_alert">Alert</string>
+  <string name="home_kind_suggestion">Suggestion</string>
+  <string name="home_kind_watch_result">Watch</string>
+  <string name="home_panel_tap_to_open">Tap to open</string>
+  <string name="home_panel_missing">Panel not found</string>
+  <string name="home_job_once">One-off job</string>
+  <string name="home_connectors_add">+ Add a connector</string>
+  <string name="assistant_page_local_tools_home_panels_title">Home panels</string>
+  <string name="assistant_page_local_tools_group_chat_title">Group chat</string>
 </resources>

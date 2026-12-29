@@ -100,6 +100,15 @@ fun rememberVoiceModeStarter(vm: ChatVM, settings: Settings): () -> Unit {
                         toaster.show(message = context.getString(R.string.chat_page_voice_tts_unavailable))
                         return@speakReply
                     }
+                    // Barge-in: if the user tapped the orb while this reply was being spoken,
+                    // stop TTS and unwind with BargeInException so the session loop drops the
+                    // queued replies and re-opens the microphone immediately (Grok/Dots-style
+                    // speak-over). Consume the flag so it fires once.
+                    if (voice.state.value.interruptGeneration) {
+                        voice.stopSpeakingFlag()
+                        tts.stop()
+                        throw me.rerere.rikkahub.ui.pages.chat.VoiceSessionController.BargeInException()
+                    }
                     var text = reply
                     if (settings.displaySetting.ttsOnlyReadQuoted) {
                         text = text.extractQuotedContentAsText() ?: text

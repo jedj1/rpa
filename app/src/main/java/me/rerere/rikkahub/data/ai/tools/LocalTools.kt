@@ -39,6 +39,10 @@ import me.rerere.rikkahub.data.ai.tools.local.cameraPhotoTool
 import me.rerere.rikkahub.data.ai.tools.local.editImageTool
 import me.rerere.rikkahub.data.ai.tools.local.generateImageTool
 import me.rerere.rikkahub.data.ai.tools.local.generateVideoTool
+import me.rerere.rikkahub.data.ai.tools.local.createActionCardTool
+import me.rerere.rikkahub.data.ai.tools.local.generatePanelTool
+import me.rerere.rikkahub.data.ai.tools.local.groupAddTool
+import me.rerere.rikkahub.data.ai.tools.local.groupRemoveTool
 import me.rerere.rikkahub.data.ai.tools.local.clickNodeTool
 import me.rerere.rikkahub.data.ai.tools.local.downloadTool
 import me.rerere.rikkahub.data.ai.tools.local.fingerprintTool
@@ -241,6 +245,13 @@ sealed class LocalToolOption {
     // applies the result (pixelizes the reference image or parses the ASCII art, saves the
     // sprite and switches to it).
     @Serializable @SerialName("pet_sprite")           data object PetSprite          : LocalToolOption()
+
+    // Personal-agent Home (Dots/Hark-style): proactive action cards + generated panels.
+    // create_action_card is ALWAYS-ON via UNGROUPED_TOOL_NAMES (see LocalToolFilter) — it is
+    // NOT a per-assistant option, so these two entries only back the roster/group tools and
+    // keep the serial names stable for settings backups.
+    @Serializable @SerialName("home_panels")          data object HomePanels         : LocalToolOption()
+    @Serializable @SerialName("group_chat")           data object GroupChat          : LocalToolOption()
 }
 
 /**
@@ -429,6 +440,11 @@ class LocalTools(
     private val providerManager: me.rerere.ai.provider.ProviderManager,
     private val filesManager: me.rerere.rikkahub.data.files.FilesManager,
     private val genMediaRepository: me.rerere.rikkahub.data.repository.GenMediaRepository,
+    // Personal-agent Home (home.db): panels + group-chat rosters. Nullable-only-in-effect —
+    // Koin always supplies them; tests may pass fakes. The action-card tool is constructed in
+    // ChatToolFactory instead because it needs the per-turn ToolInvocationContext.
+    private val panelRepository: me.rerere.rikkahub.data.home.PanelRepository,
+    private val groupChatRepository: me.rerere.rikkahub.data.home.GroupChatRepository,
 ) {
     val javascriptTool by lazy {
         Tool(
@@ -1154,6 +1170,18 @@ class LocalTools(
         // ASCII art, saves and activates the pet).
         if (options.contains(LocalToolOption.PetSprite)) {
             tools.add(createPetSpriteTool())
+        }
+        // Personal-agent Home: generated panels (Hark-style) are opt-in per assistant; the
+        // proactive create_action_card tool is always-on and registered further below, next to
+        // web_fetch's always-on block, through ChatToolFactory (needs a conversation context).
+        if (options.contains(LocalToolOption.HomePanels)) {
+            tools.add(generatePanelTool(panelRepository))
+        }
+        // Cue-style group chat roster tools — only meaningful for an interactive conversation
+        // (they need callerConversationId; headless contexts get no roster tools).
+        if (options.contains(LocalToolOption.GroupChat)) {
+            groupAddTool(groupChatRepository, agentDefinitionRepository, invocationContext)?.let { tools.add(it) }
+            groupRemoveTool(groupChatRepository, invocationContext)?.let { tools.add(it) }
         }
         // Phase 25 — Phase 3 second cut + ExternalStorage + Archive.
         if (options.contains(LocalToolOption.SmsSend)) {

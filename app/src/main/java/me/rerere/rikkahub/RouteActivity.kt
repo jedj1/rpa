@@ -108,6 +108,8 @@ import me.rerere.rikkahub.ui.pages.extensions.workspace.WorkspaceTerminalPage
 import me.rerere.workspace.WorkspaceStorageArea
 import me.rerere.rikkahub.ui.pages.favorite.FavoritePage
 import me.rerere.rikkahub.ui.pages.history.HistoryPage
+import me.rerere.rikkahub.ui.pages.home.HomePage
+import me.rerere.rikkahub.ui.pages.home.PanelViewerPage
 import me.rerere.rikkahub.ui.pages.imggen.ImageGenPage
 import me.rerere.rikkahub.ui.pages.videogen.VideoGenPage
 import me.rerere.rikkahub.ui.pages.log.LogPage
@@ -417,6 +419,14 @@ class RouteActivity : ComponentActivity() {
 
                             entry<Screen.History> {
                                 HistoryPage()
+                            }
+
+                            entry<Screen.Home> {
+                                HomePage()
+                            }
+
+                            entry<Screen.PanelViewer> { key ->
+                                PanelViewerPage(panelId = key.id)
                             }
 
                             entry<Screen.Favorite> {
@@ -771,6 +781,14 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object History : Screen
+
+    /** Personal-agent Home: action cards, panels, watchers/routines, connectors. */
+    @Serializable
+    data object Home : Screen
+
+    /** Sandboxed local-HTML panel viewer. */
+    @Serializable
+    data class PanelViewer(val id: String) : Screen
 
     @Serializable
     data object Favorite : Screen

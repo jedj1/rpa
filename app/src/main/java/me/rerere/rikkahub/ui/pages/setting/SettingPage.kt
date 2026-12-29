@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.rerere.hugeicons.HugeIcons
+import me.rerere.hugeicons.stroke.Home01
 import me.rerere.hugeicons.stroke.Smile
 import me.rerere.hugeicons.stroke.AiMagic
 import me.rerere.hugeicons.stroke.Alert01
@@ -284,6 +285,7 @@ fun SettingPage(vm: SettingVM = koinViewModel()) {
 
 
 private fun hubItemIcon(id: SettingsHubItemId): ImageVector = when (id) {
+    SettingsHubItemId.HOME -> HugeIcons.Home01
     SettingsHubItemId.LOOK_AND_FEEL -> HugeIcons.AiMagic
     SettingsHubItemId.THEME -> HugeIcons.Sun01
     SettingsHubItemId.UI -> HugeIcons.View

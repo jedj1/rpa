@@ -476,6 +476,7 @@ fun ChatPage(
             avatar = setting.displaySetting.assistantAvatar,
             onEnd = { vm.voiceSession.stop() },
             onToggleMute = { vm.voiceSession.setMuted(!voiceSessionState.muted) },
+            onOrbTap = { vm.voiceSession.interruptSpeaking() },
         )
     }
 }

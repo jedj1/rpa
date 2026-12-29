@@ -36,6 +36,8 @@ data class VoiceSessionState(
     val pendingReplies: Int = 0,
     val lastReply: String? = null,
     val muted: Boolean = false,
+    /** One-shot flag: set by interruptSpeaking(), consumed by the speak wrapper (barge-in). */
+    val interruptGeneration: Boolean = false,
 ) {
     val isActive: Boolean get() = phase != VoicePhase.Off && phase != VoicePhase.Error
 }
@@ -119,7 +121,20 @@ class VoiceSessionController(
                     capture = null
                     asr = null
                     mutableState.update { it.copy(phase = VoicePhase.Speaking) }
-                    speak(replies.removeFirst())
+                    // Barge-in: keep a muted amplitude probe running while TTS talks. Sustained
+                    // mic energy above the threshold = the user is talking over the reply.
+                    // Cancel TTS (it throws CancellationException inside speak()), drop any
+                    // still-queued replies, and fall straight back into listening. Scoped so a
+                    // loud TV interrupts the current reply but a burst does not nuke the queue.
+                    var bargeIn = false
+                    try {
+                        speak(replies.removeFirst())
+                    } catch (e: BargeInException) {
+                        bargeIn = true
+                        replies.clear()
+                        mutableState.update { it.copy(phase = VoicePhase.Listening) }
+                    }
+                    if (bargeIn) continue
                     delay(300) // Let the loudspeaker's tail decay before opening the microphone.
                     continue
                 }
@@ -207,6 +222,26 @@ class VoiceSessionController(
         job?.cancel()
         mutableState.value = VoiceSessionState()
     }
+
+    /**
+     * Speak-over interruption: the UI (VoiceConversationOverlay) taps the orb to interrupt the
+     * current reply. The speak wrapper (VoiceMode) watches the interruptGeneration flag,
+     * calls stopSpeaking() and throws [BargeInException]; a tap on a non-speaking orb is a
+     * no-op.
+     */
+    fun interruptSpeaking() {
+        if (mutableState.value.phase == VoicePhase.Speaking) {
+            mutableState.update { it.copy(interruptGeneration = true) }
+        }
+    }
+
+    /** Consumed by the VoiceMode speak wrapper after it observes [interruptGeneration]. */
+    fun stopSpeakingFlag() {
+        mutableState.update { it.copy(interruptGeneration = false) }
+    }
+
+    /** Thrown inside [start]'s speak lambda to unwind the current reply (barge-in). */
+    class BargeInException : CancellationException("barge-in")
 
     /** Mute closes the microphone but keeps the session (and the model replies) alive. */
     fun setMuted(muted: Boolean) {

@@ -2712,6 +2712,9 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="assistant_page_max_tool_steps">工具调用轮数</string>
   <string name="assistant_page_max_tool_steps_desc">一轮回复最多可执行的工具调用轮数，超过会被强制结束。0 = 不限制，长任务不会被截断。</string>
   <string name="assistant_page_max_tool_steps_hint">0 = 不限制，或 1 到 1000000。</string>
+  <string name="assistant_page_turn_budget">回合预算（毫秒）</string>
+  <string name="assistant_page_turn_budget_desc">此助手的单回合总时长上限（含模型与工具）。0 = 使用全局默认（设置 → Termux）。范围 1 到 1,000,000,000,000 毫秒。</string>
+  <string name="assistant_page_turn_budget_hint">0 = 默认 · 1..1000000000000 毫秒</string>
   <string name="assistant_page_sub_agent_model">子 agent 模型</string>
   <string name="assistant_page_sub_agent_model_desc">派发未指定模型时子 agent 使用的模型。指向更便宜的模型可降低编排成本；留空则继承当前会话模型。</string>
   <string name="assistant_sub_agent_models_title">子 agent 模型轮换</string>
@@ -2982,4 +2985,26 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="setting_lnf_emphasized_type_desc">Google Sans Flex 强调标题与标签</string>
   <string name="setting_lnf_preview">预览</string>
   <string name="setting_lnf_preview_summary">动效 %1$s · 更改实时生效</string>
+  <!-- Personal-agent Home -->
+  <string name="home_title">主页</string>
+  <string name="home_desc">卡片、面板、监视器与连接器</string>
+  <string name="home_empty_title">现在没有需要你的事</string>
+  <string name="home_empty_body">让智能体监视什么、生成面板或发起卡片 - 结果会出现在这里。</string>
+  <string name="home_section_cards">行动卡片</string>
+  <string name="home_section_panels">面板</string>
+  <string name="home_section_watchers">监视器</string>
+  <string name="home_section_routines">例行任务</string>
+  <string name="home_section_connectors">连接器</string>
+  <string name="home_card_approve">批准</string>
+  <string name="home_card_dismiss">忽略</string>
+  <string name="home_kind_decision">决策</string>
+  <string name="home_kind_alert">警报</string>
+  <string name="home_kind_suggestion">建议</string>
+  <string name="home_kind_watch_result">监视</string>
+  <string name="home_panel_tap_to_open">点按打开</string>
+  <string name="home_panel_missing">找不到面板</string>
+  <string name="home_job_once">一次性任务</string>
+  <string name="home_connectors_add">+ 添加连接器</string>
+  <string name="assistant_page_local_tools_home_panels_title">主页面板</string>
+  <string name="assistant_page_local_tools_group_chat_title">群聊</string>
 </resources>

@@ -858,6 +858,8 @@ internal fun localToolTitleRes(option: LocalToolOption): Int = when (option) {
         LocalToolOption.KeyboardControl -> R.string.assistant_page_local_tools_keyboard_title
         LocalToolOption.VirtualDisplay -> R.string.assistant_page_local_tools_virtual_display_title
         LocalToolOption.PetSprite -> R.string.assistant_page_local_tools_pet_sprite_title
+        LocalToolOption.HomePanels -> R.string.assistant_page_local_tools_home_panels_title
+        LocalToolOption.GroupChat -> R.string.assistant_page_local_tools_group_chat_title
 }
 
 /**

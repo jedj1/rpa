@@ -345,6 +345,10 @@ object LocalToolGroups {
         LocalToolOption.KeyboardControl,
         LocalToolOption.ModelControl,
         LocalToolOption.PetSprite,
+        // Personal-agent Home: generated panels + group-chat rosters (create_action_card is
+        // always-on via LocalToolFilter.UNGROUPED_TOOL_NAMES, so it is deliberately absent).
+        LocalToolOption.HomePanels,
+        LocalToolOption.GroupChat,
     )
 
     private val index: Map<LocalToolOption, Int> =

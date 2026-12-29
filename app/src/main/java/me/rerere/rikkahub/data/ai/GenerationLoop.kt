@@ -758,6 +758,13 @@ class GenerationLoop(
 
         val turnStartMs = android.os.SystemClock.elapsedRealtime()
         var loopGuardTripCount = 0
+        // Per-assistant wall-clock budget (Assistant → Basic): 0 = use the global default
+        // (ToolRuntimeLimits.turnBudgetMs, Settings → Termux); 1..1_000_000_000_000 ms =
+        // this assistant's own cap. Unlimited is expressed as the trillion-ms ceiling (~31.7
+        // years) rather than a nullable field, so every read site stays a plain Long compare.
+        val effectiveTurnBudgetMs =
+            if (assistant.turnBudgetMs in 1..1_000_000_000_000L) assistant.turnBudgetMs
+            else ToolRuntimeLimits.turnBudgetMs
 
         // maxSteps <= 0 = unlimited: the turn runs until the model finishes on its own, so a
         // long tool chain is never force-ended by the step cap. (The wall-clock cap and the
@@ -771,8 +778,8 @@ class GenerationLoop(
             // discovers many distinct tool calls (each within the loop guard) can still
             // run for hours.
             val elapsedMs = android.os.SystemClock.elapsedRealtime() - turnStartMs
-            if (elapsedMs > ToolRuntimeLimits.turnBudgetMs) {
-                Log.w(TAG, "generateText: wall-clock cap (${ToolRuntimeLimits.turnBudgetMs}ms) hit at step #$stepIndex; force-ending turn")
+            if (elapsedMs > effectiveTurnBudgetMs) {
+                Log.w(TAG, "generateText: wall-clock cap (${effectiveTurnBudgetMs}ms) hit at step #$stepIndex; force-ending turn")
                 break
             }
             // Repeated loop-guard trips mean the model is flailing: it bumps into the
@@ -1436,7 +1443,7 @@ class GenerationLoop(
                             // global ${ToolRuntimeLimits.turnBudgetMs}ms cap. If the budget is
                             // already blown when we start the tool, return a structured
                             // wall-clock envelope instead of even attempting.
-                            val remainingMs = ToolRuntimeLimits.turnBudgetMs -
+                            val remainingMs = effectiveTurnBudgetMs -
                                 (android.os.SystemClock.elapsedRealtime() - turnStartMs)
                             // Tool-result cache: check before executing idempotent read-only tools.
                             val cacheSignature = toolDef.name + "::" + tool.input
@@ -1469,7 +1476,7 @@ class GenerationLoop(
                                             put("error", JsonPrimitive("tool_cancelled_wall_clock"))
                                             put(
                                                 "detail",
-                                                JsonPrimitive("tool execution exceeded the ${ToolRuntimeLimits.turnBudgetMs / 1000}s turn budget")
+                                                JsonPrimitive("tool execution exceeded the ${effectiveTurnBudgetMs / 1000}s turn budget")
                                             )
                                         })))
                                     }
@@ -1715,6 +1722,16 @@ class GenerationLoop(
                 buildRecentChatsPrompt(assistant, conversationRepo)
             } else ""
             val toolPrompts = tools.map { tool -> tool.systemPrompt(model, messages) }
+            // "Routines by asking" (Hermes) + watcher judgment (Hark): teach the model to
+            // create schedule_job jobs itself and to end watcher prompts with a card. Only
+            // appended when the surface actually offers schedule_job, so assistants without
+            // the cron group pay zero tokens; for cron-capable assistants the extra line is
+            // constant, so the stable cached prefix is unchanged.
+            val watcherToolPrompts = if (tools.any { it.name == "schedule_job" }) {
+                toolPrompts + me.rerere.rikkahub.data.ai.tools.local.ProactiveWatchersDirective.TEXT
+            } else {
+                toolPrompts
+            }
             // Split into stable (assistant + tools) and volatile (memory + recent chats +
             // addendum) so prompt caching survives memory injection: the stable part is the
             // cached prefix, the volatile part sits after it. See SystemPromptBuilder.
@@ -1722,7 +1739,7 @@ class GenerationLoop(
                 assistantPrompt = effectiveSystemPrompt,
                 memoryPrompt = memoryPrompt,
                 recentChatsPrompt = recentChatsPrompt,
-                toolPrompts = toolPrompts,
+                toolPrompts = watcherToolPrompts,
                 systemAddendum = systemAddendum,
             )
             val systemParts = buildList {
@@ -2105,7 +2122,7 @@ class GenerationLoop(
         val outcome = ToolExecutionRetryPolicy.runWithRetries(
             firstAttemptRemainingMs = firstAttemptRemainingMs,
             remainingMsProvider = {
-                ToolRuntimeLimits.turnBudgetMs -
+                effectiveTurnBudgetMs -
                     (android.os.SystemClock.elapsedRealtime() - turnStartMs)
             },
             execute = { budgetMs -> withTimeoutOrNull(budgetMs) { toolDef.execute(args) } },
@@ -2127,7 +2144,7 @@ class GenerationLoop(
                     put("error", JsonPrimitive("tool_cancelled_wall_clock"))
                     put(
                         "detail",
-                        JsonPrimitive("tool execution exceeded the ${ToolRuntimeLimits.turnBudgetMs / 1000}s turn budget")
+                        JsonPrimitive("tool execution exceeded the ${effectiveTurnBudgetMs / 1000}s turn budget")
                     )
                 })))
             }

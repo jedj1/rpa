@@ -1062,7 +1062,6 @@ internal fun AssistantBasicContent(
                     onUpdate(assistant.copy(maxToolSteps = clamped))
                 }
             }
-
             FormItem(
                 modifier = Modifier.padding(8.dp),
                 label = {
@@ -1100,6 +1099,73 @@ internal fun AssistantBasicContent(
                     singleLine = true,
                     supportingText = {
                         Text(stringResource(R.string.assistant_page_max_tool_steps_hint))
+                    }
+                )
+            }
+
+            HorizontalDivider()
+
+            // Per-turn wall-clock budget for THIS assistant (ms). 0 = follow the global
+            // default (Settings → Termux); 1..1,000,000,000,000 ms = this assistant's own
+            // cap. Mirrors the maxToolSteps field above (0 = default, digits-only input).
+            var turnBudgetInput by remember(assistant.id) {
+                mutableStateOf(assistant.turnBudgetMs.toString())
+            }
+            var turnBudgetFocused by remember(assistant.id) {
+                mutableStateOf(false)
+            }
+            val turnBudgetFocusManager = LocalFocusManager.current
+
+            fun commitTurnBudget() {
+                val value = turnBudgetInput.toLongOrNull()
+                if (value == null) {
+                    turnBudgetInput = assistant.turnBudgetMs.toString()
+                    return
+                }
+                val clamped = if (value == 0L) 0L else value.coerceIn(1, 1_000_000_000_000L)
+                turnBudgetInput = clamped.toString()
+                if (clamped != assistant.turnBudgetMs) {
+                    onUpdate(assistant.copy(turnBudgetMs = clamped))
+                }
+            }
+
+            FormItem(
+                modifier = Modifier.padding(8.dp),
+                label = {
+                    Text(stringResource(R.string.assistant_page_turn_budget))
+                },
+                description = {
+                    Text(stringResource(R.string.assistant_page_turn_budget_desc))
+                }
+            ) {
+                OutlinedTextField(
+                    value = turnBudgetInput,
+                    onValueChange = { input ->
+                        if (input.all(Char::isDigit) &&
+                            input.length <= 13 &&
+                            (input.isEmpty() || input.toLongOrNull() != null)
+                        ) {
+                            turnBudgetInput = input
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focusState ->
+                            if (turnBudgetFocused && !focusState.isFocused) {
+                                commitTurnBudget()
+                            }
+                            turnBudgetFocused = focusState.isFocused
+                        },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { turnBudgetFocusManager.clearFocus() }
+                    ),
+                    singleLine = true,
+                    supportingText = {
+                        Text(stringResource(R.string.assistant_page_turn_budget_hint))
                     }
                 )
             }

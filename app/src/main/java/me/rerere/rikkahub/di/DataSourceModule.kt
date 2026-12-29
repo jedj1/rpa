@@ -87,6 +87,32 @@ val dataSourceModule = module {
     single { get<AgentDefinitionDatabase>().agentDefinitionDao() }
     single { AgentDefinitionRepository(dao = get(), appScope = get()) }
 
+    // Personal-agent Home (home.db) — same separate-file reasoning as the expert library
+    // above: the pinned AppDatabase identity hash must not move (see HomeDatabase's header).
+    single { HomeDatabaseFactory.create(context = get()) }
+    single { get<me.rerere.rikkahub.data.home.HomeDatabase>().actionCardDao() }
+    single { get<me.rerere.rikkahub.data.home.HomeDatabase>().panelDao() }
+    single { get<me.rerere.rikkahub.data.home.HomeDatabase>().groupMemberDao() }
+    single {
+        me.rerere.rikkahub.data.home.ActionCardRepository(
+            dao = get(),
+            scope = get<AppScope>() as kotlinx.coroutines.CoroutineScope,
+        )
+    }
+    single {
+        me.rerere.rikkahub.data.home.PanelRepository(
+            dao = get(),
+            // Panels live under files/home-panels/ in the app's private storage.
+            panelsDir = java.io.File(get<android.content.Context>().filesDir, "home-panels"),
+        )
+    }
+    single {
+        me.rerere.rikkahub.data.home.GroupChatRepository(
+            dao = get(),
+            scope = get<AppScope>() as kotlinx.coroutines.CoroutineScope,
+        )
+    }
+
     single {
         AssistantTemplateLoader(settingsStore = get())
     }

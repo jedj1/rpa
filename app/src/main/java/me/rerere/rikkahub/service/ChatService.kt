@@ -469,6 +469,8 @@ class ChatService(
     private val toolApprovalPreferences: me.rerere.rikkahub.data.preferences.ToolApprovalPreferences,
     private val workspaceRepository: WorkspaceRepository,
     private val folderRepository: FolderRepository,
+    // home.db — the always-on create_action_card tool registered on both tool-build paths.
+    private val actionCardRepository: me.rerere.rikkahub.data.home.ActionCardRepository,
 ) {
     // workspace 系统提示注入 (依赖 workspaceRepository, 故在类内构造)
     private val workspaceReminderTransformer = WorkspaceReminderTransformer(workspaceRepository)
@@ -1687,6 +1689,16 @@ class ChatService(
         // T-06 / (7) - cold memory (Markdown knowledge base). Same on both build paths so a
         // regenerate sees the surface the first pass had. Off unless enabled AND configured.
         addAll(createColdMemoryToolsIfConfigured(surfaceAssistant))
+        // Always-on proactive action-card tool — mirrors the first-pass registration above so
+        // a regenerate offers the identical surface (T-06's same-both-paths rule).
+        add(me.rerere.rikkahub.data.ai.tools.local.createActionCardTool(
+            actionCardRepository,
+            me.rerere.rikkahub.data.ai.tools.ToolInvocationContexts.chat(
+                assistantId = surfaceAssistant.id.toString(),
+                conversationId = conversationId.toString(),
+                isHeadless = me.rerere.rikkahub.data.ai.tools.HeadlessConversations.isHeadless(conversationId),
+            ),
+        ))
         if (surfaceAssistant.enabledSkills.isNotEmpty()) {
             addAll(
                 createSkillTools(
@@ -2050,6 +2062,17 @@ class ChatService(
                     addAll(createWorkspaceToolsIfReady(surfaceAssistant.workspaceId?.toString(), conversation.workspaceCwd))
                     // T-06 / (7) - cold memory, mirroring the regenerate path above.
                     addAll(createColdMemoryToolsIfConfigured(surfaceAssistant))
+                    // Always-on proactive action-card tool (Dots/Hark-style Home). Registered on
+                    // BOTH build paths (this one and buildToolsForRerun below) with the turn's
+                    // real context so a card deep-links back to the conversation that raised it.
+                    add(me.rerere.rikkahub.data.ai.tools.local.createActionCardTool(
+                        actionCardRepository,
+                        me.rerere.rikkahub.data.ai.tools.ToolInvocationContexts.chat(
+                            assistantId = surfaceAssistant.id.toString(),
+                            conversationId = conversationId.toString(),
+                            isHeadless = me.rerere.rikkahub.data.ai.tools.HeadlessConversations.isHeadless(conversationId),
+                        ),
+                    ))
                     if (surfaceAssistant.enabledSkills.isNotEmpty()) {
                         addAll(
                             createSkillTools(

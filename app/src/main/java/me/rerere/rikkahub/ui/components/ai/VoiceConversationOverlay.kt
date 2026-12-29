@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import android.os.Build
@@ -69,6 +70,8 @@ internal fun VoiceConversationOverlay(
     state: VoiceSessionState,
     onEnd: () -> Unit,
     onToggleMute: () -> Unit,
+    /** Tap the orb: during Speaking this barges in (stops TTS, re-opens the mic). */
+    onOrbTap: () -> Unit = {},
     modifier: Modifier = Modifier,
     speakChunk: Int = 0,
     speakChunks: Int = 0,
@@ -106,6 +109,7 @@ internal fun VoiceConversationOverlay(
                 showRing = showRing,
                 avatar = avatar,
                 expression = expression,
+                onTap = onOrbTap,
                 modifier = Modifier.size(180.dp),
             )
 
@@ -239,6 +243,7 @@ private fun VoiceOrb(
     showRing: Boolean,
     avatar: AgentAvatarSettings,
     expression: AvatarExpression,
+    onTap: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // Random double-blink so the avatar reads as alive.
@@ -303,7 +308,13 @@ private fun VoiceOrb(
         label = "orb_wave_2",
     )
 
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier
+            // Barge-in affordance: tapping the orb while the model speaks interrupts it
+            // (Grok/Dots-style speak-over); at other phases the tap is a harmless no-op.
+            .then(if (phase == VoicePhase.Speaking) Modifier.clickable(onClick = onTap) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
         // Speaking progress: a thin ring around the core fills as TTS chunks complete.
         // totalChunks is the REMAINING queue including the current chunk, so the done
         // fraction is chunk / (chunk + remaining).

@@ -41,6 +41,11 @@ object LocalToolFilter {
         "check_app_updates",
         "web_fetch",
         "web_extract",
+        // Proactive action cards (Dots/Hark-style Home) are core agent behavior, not a
+        // per-assistant feature: every assistant can raise them, and opting a single assistant
+        // out would need a seeding migration (the pet-sprite lesson) for no safety gain —
+        // cards are reversible (dismiss) and carry no device side effects.
+        "create_action_card",
     )
 
     /**

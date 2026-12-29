@@ -80,6 +80,7 @@ import me.rerere.hugeicons.stroke.InLove
 import me.rerere.hugeicons.stroke.LanguageCircle
 import me.rerere.hugeicons.stroke.LookTop
 import me.rerere.hugeicons.stroke.PencilEdit01
+import me.rerere.hugeicons.stroke.Home01
 import me.rerere.hugeicons.stroke.Search01
 import me.rerere.hugeicons.stroke.Video01
 import me.rerere.hugeicons.stroke.Settings03
@@ -1330,6 +1331,13 @@ private fun DrawerActions(
         horizontalArrangement = Arrangement.spacedBy(if (capsule) 6.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        DrawerShortcut(
+            icon = HugeIcons.Home01,
+            label = stringResource(R.string.home_title),
+            onClick = { navController.navigate(Screen.Home) },
+            modifier = Modifier.weight(1f),
+            capsule = capsule,
+        )
         DrawerShortcut(
             icon = HugeIcons.Search01,
             label = stringResource(R.string.chat_page_search_chats),

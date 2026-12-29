@@ -224,6 +224,9 @@ val appModule = module {
             providerManager = get(),
             filesManager = get(),
             genMediaRepository = get(),
+            // Personal-agent Home (home.db)
+            panelRepository = get(),
+            groupChatRepository = get(),
         ).also {
             // RAG: the retrieval gateway resolves Settings lazily (embeddings degrade to BM25).
             val store: me.rerere.rikkahub.data.datastore.SettingsStore = get()
@@ -302,7 +305,8 @@ val appModule = module {
             skillManager = get(),
             toolApprovalPreferences = get(),
             workspaceRepository = get(),
-            folderRepository = get()
+            folderRepository = get(),
+            actionCardRepository = get(),
         )
     }
 
