@@ -316,6 +316,7 @@ private val classicSections: List<SettingsHubSectionDef> = listOf(
         classicTitleRes = R.string.setting_page_group_appearance,
         reorganizedTitleRes = R.string.setting_page_group_appearance,
         items = listOf(
+            SettingsHubItemId.LOOK_AND_FEEL,
             SettingsHubItemId.THEME,
             SettingsHubItemId.UI,
             SettingsHubItemId.GENERAL,
@@ -401,6 +402,7 @@ private val reorganizedSections: List<SettingsHubSectionDef> = listOf(
         classicTitleRes = R.string.setting_page_group_appearance,
         reorganizedTitleRes = R.string.setting_page_group_appearance_reorg,
         items = listOf(
+            SettingsHubItemId.LOOK_AND_FEEL,
             SettingsHubItemId.THEME,
             SettingsHubItemId.UI,
             SettingsHubItemId.GENERAL,

@@ -136,6 +136,7 @@ import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 import me.rerere.rikkahub.ui.theme.LocalUiStyle
+import me.rerere.rikkahub.ui.theme.UiStyleMath
 
 // Look & feel token accessor (same pattern as MaterialTheme.extendColors in Theme.kt).
 private val uiStyle: me.rerere.rikkahub.ui.theme.UiStyle
@@ -272,14 +273,14 @@ fun ChatInput(
     // smaller, flatter 14dp card.
     val containerCorner by animateDpAsState(
         targetValue = when {
-            cleanLayout -> 14.dp
-            expanded -> 16.dp
-            else -> 28.dp
+            cleanLayout -> uiStyle.corner(14)
+            expanded -> uiStyle.corner(16)
+            else -> uiStyle.corner(28)
         },
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = UiStyleMath.motionMillis(220, uiStyle.motionScale), easing = FastOutSlowInEasing),
         label = "chatInputCorner",
     )
-    val containerShape = RoundedCornerShape(uiStyle.corner(containerCorner))
+    val containerShape = RoundedCornerShape(containerCorner)
     // Clean layout non-glass branch: a flat card with a hairline (Kelivo-style). Fill and rim come
     // from the shared clean-panel helpers, so the header above is made of exactly the same pair.
     // The opacity slider scales both materials: the flat fill directly, the glass tint through
@@ -709,6 +710,17 @@ private fun SendButton(
         empty -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
         else -> MaterialTheme.colorScheme.onPrimary
     }
+    // Expressive shape-morph: disc at rest, squircle while generating, honoring the
+    // Look & Feel motion scale (0 = no morph). The hit area stays a circle.
+    val style = LocalUiStyle.current
+    val morphSpec = tween<Float>(UiStyleMath.motionMillis(220, style.motionScale), easing = FastOutSlowInEasing)
+    val morph by animateFloatAsState(
+        targetValue = if (style.pillButtons && loading) 1f else 0f,
+        animationSpec = morphSpec,
+        label = "sendMorph",
+    )
+    // 50% = perfect pill on the 26dp disc; ~20% reads as the rounded-square "working" state.
+    val morphShape = RoundedCornerShape(percent = 50 - (30 * morph.coerceIn(0f, 1f)).toInt())
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -723,7 +735,7 @@ private fun SendButton(
     ) {
         Surface(
             modifier = Modifier.size(26.dp),
-            shape = CircleShape,
+            shape = morphShape,
             color = containerColor,
             content = {},
         )

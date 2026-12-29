@@ -5,11 +5,16 @@ import androidx.compose.material3.Typography
 /**
  * The Bold-Expressive typography: every *emphasized* style gets its Google Sans Flex
  * Emphasized family (Medium weight + full ROND roundness — the roles are already shipped in
- * [GoogleSansFlex]). Baseline (non-emphasized) styles are untouched, so body text stays
- * stock and readable; components that render headings/labels through the emphasized styles
- * (and screens that explicitly pick them) get the expressive voice.
+ * [GoogleSansFlex]). The Large/Medium title styles are swapped too, so app bar and dialog
+ * headers pick up the expressive voice without touching every screen. Body, label, display
+ * baseline styles stay stock and readable.
+ *
+ * Applied after [me.rerere.rikkahub.ui.theme.GlobalFontKt], so a custom UI font still rules
+ * body text while titles carry the GSF expressive identity.
  */
 fun Typography.expressive(): Typography = copy(
+    titleLarge = titleLarge.copy(fontFamily = GoogleSansFlex.Title.Emphasized.Large),
+    titleMedium = titleMedium.copy(fontFamily = GoogleSansFlex.Title.Emphasized.Medium),
     displayLargeEmphasized = displayLargeEmphasized.copy(fontFamily = GoogleSansFlex.Display.Emphasized.Large),
     displayMediumEmphasized = displayMediumEmphasized.copy(fontFamily = GoogleSansFlex.Display.Emphasized.Medium),
     displaySmallEmphasized = displaySmallEmphasized.copy(fontFamily = GoogleSansFlex.Display.Emphasized.Small),
