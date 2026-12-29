@@ -56,6 +56,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -69,6 +72,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
@@ -106,6 +110,7 @@ import me.rerere.rikkahub.ui.components.ui.Tooltip
 import me.rerere.rikkahub.ui.hooks.ImeLazyListAutoScroller
 import me.rerere.rikkahub.ui.theme.ChatFontProvider
 import me.rerere.rikkahub.ui.theme.LocalDarkMode
+import me.rerere.rikkahub.ui.theme.UiStyleMath
 import me.rerere.rikkahub.utils.plus
 import kotlin.uuid.Uuid
 
@@ -351,7 +356,25 @@ private fun ChatListNormal(
                 key = { it.id },
             ) { group ->
                 val node = group.terminalNode
-                Column {
+                // Expressive entrance: only the tail group (the freshly appended message)
+                // rises in, motion-scale honored, instant when motion is off. History items
+                // compose fully visible so scrolling never flickers. Purely visual.
+                val isTail = group.id == displayGroups.lastOrNull()?.id
+                val motionMillis = UiStyleMath.motionMillis(260, uiStyle.motionScale)
+                val entrance = remember(group.id) { Animatable(if (isTail && motionMillis > 0) 0f else 1f) }
+                LaunchedEffect(group.id, isTail) {
+                    if (!isTail || motionMillis <= 0) {
+                        entrance.snapTo(1f)
+                    } else {
+                        entrance.animateTo(1f, tween(motionMillis, easing = LinearOutSlowInEasing))
+                    }
+                }
+                Column(
+                    modifier = Modifier.graphicsLayer {
+                        alpha = entrance.value
+                        translationY = (1f - entrance.value) * 28f
+                    },
+                ) {
                     ListSelectableItem(
                         key = group.id,
                         onSelectChange = {

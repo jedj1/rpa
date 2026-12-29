@@ -99,7 +99,6 @@ fun SettingLookAndFeelPage(vm: SettingVM = koinViewModel()) {
                         selected = uiStyleSettings.preset == UiStylePreset.EXPRESSIVE,
                         onClick = {
                             updateUiStyle { it.copy(preset = UiStylePreset.EXPRESSIVE) }
-                            navController.popBackStack()
                         },
                         modifier = Modifier.weight(1f),
                     )
@@ -108,7 +107,6 @@ fun SettingLookAndFeelPage(vm: SettingVM = koinViewModel()) {
                         selected = uiStyleSettings.preset == UiStylePreset.CLASSIC,
                         onClick = {
                             updateUiStyle { it.copy(preset = UiStylePreset.CLASSIC) }
-                            navController.popBackStack()
                         },
                         modifier = Modifier.weight(1f),
                     )

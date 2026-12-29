@@ -27,7 +27,7 @@ object UiStyleMath {
     }
 
     fun snapInt(value: Int, range: IntRange, fallback: Int): Int =
-        value.coerceIn(range).takeIf { !value.toFloat().isNaN() } ?: fallback
+        if (value in range) value else fallback
 
     /**
      * Material3 default shape scale: extraSmall 4 / small 8 / medium 12 / large 16 / extraLarge 28.
