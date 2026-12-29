@@ -1177,11 +1177,11 @@ class LocalTools(
         if (options.contains(LocalToolOption.HomePanels)) {
             tools.add(generatePanelTool(panelRepository))
         }
-        // Cue-style group chat roster tools — only meaningful for an interactive conversation
-        // (they need callerConversationId; headless contexts get no roster tools).
+        // Cue-style group chat roster tools — always registered when the group is enabled so
+        // the Local-tools page shows real counts; conversation binding happens at execute time.
         if (options.contains(LocalToolOption.GroupChat)) {
-            groupAddTool(groupChatRepository, agentDefinitionRepository, invocationContext)?.let { tools.add(it) }
-            groupRemoveTool(groupChatRepository, invocationContext)?.let { tools.add(it) }
+            tools.add(groupAddTool(groupChatRepository, agentDefinitionRepository, invocationContext))
+            tools.add(groupRemoveTool(groupChatRepository, agentDefinitionRepository, invocationContext))
         }
         // Phase 25 — Phase 3 second cut + ExternalStorage + Archive.
         if (options.contains(LocalToolOption.SmsSend)) {

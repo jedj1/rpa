@@ -18,14 +18,12 @@ import me.rerere.rikkahub.data.home.GroupChatRepository
  * participants with `group_add` / `group_remove` and dispatches each participant per turn
  * through the EXISTING `subagent_dispatch` tool — no parallel dispatch path is invented.
  *
- * These tools are registered only when the LocalTools factory receives a non-null
- * [GroupChatRepository] AND the caller context carries a conversation (group rosters are
- * per-conversation state; headless runs get no roster tools).
+ * The tools are ALWAYS registered when the assistant enables the GroupChat group (so the
+ * Assistant → Local tools page shows real tool counts, not an empty group). The conversation
+ * id is resolved at execute time: a call from a headless run (no conversation) returns a
+ * readable error envelope instead of a roster mutation.
  */
-fun groupAddTool(repository: GroupChatRepository, agentDefinitionRepository: AgentDefinitionRepository, invocationContext: ToolInvocationContext): Tool? {
-    val conversationId = invocationContext.callerConversationId?.let { id ->
-        runCatching { Uuid.parse(id) }.getOrNull()
-    } ?: return null
+fun groupAddTool(repository: GroupChatRepository, agentDefinitionRepository: AgentDefinitionRepository, invocationContext: ToolInvocationContext): Tool {
     return Tool(
         name = "group_add",
         description = "Add a named expert as a participant in this chat's group. Pass the expert's name (case-insensitive); unknown names are rejected with the valid list. Dispatch order follows add order.",
@@ -41,6 +39,9 @@ fun groupAddTool(repository: GroupChatRepository, agentDefinitionRepository: Age
             )
         },
         execute = { args ->
+            val conversationId = invocationContext.callerConversationId?.let { id ->
+                runCatching { Uuid.parse(id) }.getOrNull()
+            } ?: return@Tool listOf(UIMessagePart.Text(errGroup("no_conversation", "group rosters only exist in an interactive chat")))
             val name = (args.jsonObject["name"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
             if (name.isEmpty()) return@Tool listOf(UIMessagePart.Text(errGroup("empty_name", "name is required")))
             val expert = agentDefinitionRepository.byName(name)
@@ -72,10 +73,7 @@ fun groupAddTool(repository: GroupChatRepository, agentDefinitionRepository: Age
     )
 }
 
-fun groupRemoveTool(repository: GroupChatRepository, invocationContext: ToolInvocationContext): Tool? {
-    val conversationId = invocationContext.callerConversationId?.let { id ->
-        runCatching { Uuid.parse(id) }.getOrNull()
-    } ?: return null
+fun groupRemoveTool(repository: GroupChatRepository, agentDefinitionRepository: AgentDefinitionRepository, invocationContext: ToolInvocationContext): Tool {
     return Tool(
         name = "group_remove",
         description = "Remove a named expert from this chat's group roster. Their past replies stay in history; they just stop receiving future dispatches.",
@@ -84,21 +82,28 @@ fun groupRemoveTool(repository: GroupChatRepository, invocationContext: ToolInvo
                 properties = buildJsonObject {
                     put("name", buildJsonObject {
                         put("type", "string")
-                        put("description", "Name of the expert to remove")
+                        put("description", "Name of the expert to remove (case-insensitive)")
                     })
                 },
                 required = listOf("name")
             )
         },
         execute = { args ->
+            val conversationId = invocationContext.callerConversationId?.let { id ->
+                runCatching { Uuid.parse(id) }.getOrNull()
+            } ?: return@Tool listOf(UIMessagePart.Text(errGroup("no_conversation", "group rosters only exist in an interactive chat")))
             val name = (args.jsonObject["name"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+            // Resolve the expert by NAME first, then match the roster row by id — the roster
+            // stores expert UUIDs, so comparing the raw name against expertId never matched.
+            val expert = agentDefinitionRepository.byName(name)
+                ?: return@Tool listOf(UIMessagePart.Text(errGroup("unknown_expert", "no expert named '$name'")))
             val roster = repository.listParticipants(conversationId)
-            val member = roster.firstOrNull { it.expertId.equals(name, ignoreCase = true) }
-                ?: return@Tool listOf(UIMessagePart.Text(errGroup("not_a_member", "no participant named '$name' in this group")))
+            val member = roster.firstOrNull { it.expertId == expert.id }
+                ?: return@Tool listOf(UIMessagePart.Text(errGroup("not_a_member", "'$name' is not in this group")))
             repository.removeMember(conversationId, member.expertId)
             listOf(UIMessagePart.Text(buildJsonObject {
                 put("ok", true)
-                put("removed", member.expertId)
+                put("removed", expert.name)
                 put("participants", roster.size - 1)
             }.toString()))
         },
