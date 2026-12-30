@@ -110,6 +110,19 @@ fun SettingLookAndFeelPage(vm: SettingVM = koinViewModel()) {
                         },
                         modifier = Modifier.weight(1f),
                     )
+                    PresetCard(
+                        preset = UiStylePreset.FERG,
+                        selected = uiStyleSettings.preset == UiStylePreset.FERG,
+                        onClick = {
+                            // Ferg is the Ferngeist look: switch the app theme to the Fern
+                            // palette too, so fonts and color arrive together (one tap).
+                            vm.updateSettings { current ->
+                                current.copy(themeId = "ferg")
+                            }
+                            updateUiStyle { it.copy(preset = UiStylePreset.FERG) }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
             item {
@@ -274,15 +287,21 @@ private fun PresetCard(
             )
             Text(
                 text = stringResource(
-                    if (preset == UiStylePreset.EXPRESSIVE) R.string.setting_lnf_style_expressive
-                    else R.string.setting_lnf_style_classic
+                    when (preset) {
+                        UiStylePreset.EXPRESSIVE -> R.string.setting_lnf_style_expressive
+                        UiStylePreset.FERG -> R.string.setting_lnf_style_ferg
+                        UiStylePreset.CLASSIC -> R.string.setting_lnf_style_classic
+                    }
                 ),
                 style = MaterialTheme.typography.titleSmallEmphasized,
             )
             Text(
                 text = stringResource(
-                    if (preset == UiStylePreset.EXPRESSIVE) R.string.setting_lnf_style_expressive_desc
-                    else R.string.setting_lnf_style_classic_desc
+                    when (preset) {
+                        UiStylePreset.EXPRESSIVE -> R.string.setting_lnf_style_expressive_desc
+                        UiStylePreset.FERG -> R.string.setting_lnf_style_ferg_desc
+                        UiStylePreset.CLASSIC -> R.string.setting_lnf_style_classic_desc
+                    }
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )

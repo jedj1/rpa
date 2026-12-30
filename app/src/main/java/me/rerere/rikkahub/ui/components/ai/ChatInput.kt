@@ -160,7 +160,7 @@ fun ChatInput(
     onCancelClick: () -> Unit,
     onSendClick: () -> Unit,
     onLongSendClick: () -> Unit,
-    // 生成中且输入框非空时的发送动作（插话）。为 null 时退回 onSendClick（排队），
+    // 生成中的长按动作（插话）。为 null 时退回 onCancelClick（长按同样停止），
     // 保证未接入插话的调用方行为不变。
     onInterjectClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -192,11 +192,12 @@ fun ChatInput(
     fun sendMessage() {
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
-        val interject = onInterjectClick
         when {
-            loading && state.isEmpty() -> onCancelClick()
-            // 生成中且有内容：插话（并入当前回合），而不是排进 MessageQueue。
-            loading && interject != null -> interject()
+            // P0 stop-fix: the button renders as Stop whenever loading (showStop = loading),
+            // so tap must ALWAYS cancel — including with a draft typed. Previously stop only
+            // fired on an empty draft, which left users typing a follow-up with no reachable
+            // way to end the generation (reported as "end generation hangs").
+            loading -> onCancelClick()
             else -> onSendClick()
         }
     }
@@ -204,7 +205,14 @@ fun ChatInput(
     fun sendMessageWithoutAnswer() {
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
-        if (loading && state.isEmpty()) onCancelClick() else onLongSendClick()
+        val interject = onInterjectClick
+        when {
+            // Long-press while generating = interject into the running turn (its old slot,
+            // tap, is now always Stop). Falls back to cancel when interjection is unwired.
+            loading && interject != null -> interject()
+            loading -> onCancelClick()
+            else -> onLongSendClick()
+        }
     }
 
     val asr = LocalASRState.current
@@ -459,10 +467,10 @@ fun ChatInput(
                                     AsrButton(state = asrState, onClick = onAsrClick)
                                 }
 
-                                // Two-faced slot: the voice-conversation entry while the draft is
-                                // empty, the send arrow once there is something to send. While a
-                                // dictation recording is live the microphone stays (the transcript
-                                // itself would otherwise flip the slot to "send" and strand it).
+                                // Two-faced slot: Stop while a generation runs (tap always
+                                // cancels, long-press interjects), otherwise the voice entry /
+                                // send arrow. While a dictation recording is live the microphone
+                                // stays (the transcript itself would otherwise flip the slot).
                                 val voiceAvailable =
                                     !voiceState.isActive && (asrState.isAvailable || asrState.isRecording)
                                 when {
@@ -699,7 +707,11 @@ private fun SendButton(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val showStop = loading && empty
+    // P0 stop-fix: while a generation is running, the button is ALWAYS Stop. Previously
+    // it was Stop only when the input was empty, so a user typing a follow-up message had
+    // no visible way to end the generation — reported as "end generation hangs".
+    // Interject (the long-press action) covers the send-while-generating need instead.
+    val showStop = loading
     val containerColor = when {
         showStop -> MaterialTheme.colorScheme.errorContainer
         empty -> MaterialTheme.colorScheme.surfaceContainerHigh

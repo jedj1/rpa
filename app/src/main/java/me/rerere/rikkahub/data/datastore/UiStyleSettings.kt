@@ -21,6 +21,14 @@ enum class UiStylePreset {
 
     @SerialName("expressive")
     EXPRESSIVE,
+
+    /**
+     * Ferg: the Ferngeist look (MIT, github.com/arafatamim/Ferngeist). Anybody variable
+     * headings + Epilogue body, fern-green pairing, moderate corners. Fonts bundled in
+     * res/font (ferg_*.ttf); colors via the "ferg" preset theme.
+     */
+    @SerialName("ferg")
+    FERG,
 }
 
 /**
