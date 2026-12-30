@@ -1,0 +1,23 @@
+<resources>
+    <!-- Bottom navigation destinations (Chat-default: Home / Chat / Tasks / Library). -->
+    <string name="nav_home">主页</string>
+    <string name="nav_chat">对话</string>
+    <string name="nav_tasks">任务</string>
+    <string name="nav_library">资料库</string>
+
+    <!-- Tasks screen -->
+    <string name="tasks_title">任务</string>
+    <string name="tasks_empty">暂无任务</string>
+    <string name="tasks_empty_body">创建计划任务后会出现在这里。</string>
+    <string name="task_schedule_once">一次性</string>
+    <string name="task_delete">删除</string>
+    <string name="task_delete_confirm">删除此任务？其运行记录也将被移除。</string>
+
+    <!-- Library screen -->
+    <string name="library_title">资料库</string>
+    <string name="library_subtitle">生成的图片与视频</string>
+    <string name="library_empty">暂无生成的媒体</string>
+    <string name="library_empty_body">你生成的媒体会显示在这里。</string>
+    <string name="media_type_image">图片</string>
+    <string name="media_type_video">视频</string>
+</resources>

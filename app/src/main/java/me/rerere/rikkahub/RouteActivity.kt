@@ -109,6 +109,8 @@ import me.rerere.workspace.WorkspaceStorageArea
 import me.rerere.rikkahub.ui.pages.favorite.FavoritePage
 import me.rerere.rikkahub.ui.pages.history.HistoryPage
 import me.rerere.rikkahub.ui.pages.home.HomePage
+import me.rerere.rikkahub.ui.pages.library.LibraryPage
+import me.rerere.rikkahub.ui.pages.tasks.TasksPage
 import me.rerere.rikkahub.ui.pages.home.PanelViewerPage
 import me.rerere.rikkahub.ui.pages.imggen.ImageGenPage
 import me.rerere.rikkahub.ui.pages.videogen.VideoGenPage
@@ -427,6 +429,14 @@ class RouteActivity : ComponentActivity() {
 
                             entry<Screen.PanelViewer> { key ->
                                 PanelViewerPage(panelId = key.id)
+                            }
+
+                            entry<Screen.Tasks> {
+                                me.rerere.rikkahub.ui.pages.tasks.TasksPage()
+                            }
+
+                            entry<Screen.Library> {
+                                me.rerere.rikkahub.ui.pages.library.LibraryPage()
                             }
 
                             entry<Screen.Favorite> {
@@ -789,6 +799,14 @@ sealed interface Screen : NavKey {
     /** Sandboxed local-HTML panel viewer. */
     @Serializable
     data class PanelViewer(val id: String) : Screen
+
+    /** Agent task control centre: scheduled jobs, watchers, routines + run history. */
+    @Serializable
+    data object Tasks : Screen
+
+    /** Generated media library (images + videos from the image/video generation pages). */
+    @Serializable
+    data object Library : Screen
 
     @Serializable
     data object Favorite : Screen

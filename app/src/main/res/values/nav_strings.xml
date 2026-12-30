@@ -1,0 +1,23 @@
+<resources>
+    <!-- Bottom navigation destinations (Chat-default: Home / Chat / Tasks / Library). -->
+    <string name="nav_home">Home</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_library">Library</string>
+
+    <!-- Tasks screen -->
+    <string name="tasks_title">Tasks</string>
+    <string name="tasks_empty">No tasks yet</string>
+    <string name="tasks_empty_body">Scheduled jobs appear here once created.</string>
+    <string name="task_schedule_once">One-time</string>
+    <string name="task_delete">Delete</string>
+    <string name="task_delete_confirm">Delete this task? Its run history will be removed too.</string>
+
+    <!-- Library screen -->
+    <string name="library_title">Library</string>
+    <string name="library_subtitle">Generated images and videos</string>
+    <string name="library_empty">No generated media</string>
+    <string name="library_empty_body">Media you generate appears here.</string>
+    <string name="media_type_image">Image</string>
+    <string name="media_type_video">Video</string>
+</resources>

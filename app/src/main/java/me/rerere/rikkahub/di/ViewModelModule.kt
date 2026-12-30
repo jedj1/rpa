@@ -11,6 +11,8 @@ import me.rerere.rikkahub.ui.pages.favorite.FavoriteVM
 import me.rerere.rikkahub.ui.pages.search.SearchVM
 import me.rerere.rikkahub.ui.pages.history.HistoryVM
 import me.rerere.rikkahub.ui.pages.home.HomeViewModel
+import me.rerere.rikkahub.ui.pages.library.LibraryVM
+import me.rerere.rikkahub.ui.pages.tasks.TasksVM
 import me.rerere.rikkahub.ui.pages.stats.StatsVM
 import me.rerere.rikkahub.ui.pages.imggen.ImgGenVM
 import me.rerere.rikkahub.ui.pages.videogen.VideoGenVM
@@ -56,6 +58,9 @@ val viewModelModule = module {
     viewModelOf(::HistoryVM)
     // Personal-agent Home screen (action cards, panels, watchers, connectors).
     viewModelOf(::HomeViewModel)
+    // Tasks (scheduled jobs control centre) + Library (generated media grid).
+    viewModelOf(::TasksVM)
+    viewModelOf(::LibraryVM)
     viewModelOf(::AssistantVM)
     viewModel<AssistantDetailVM> {
         AssistantDetailVM(

@@ -43,6 +43,7 @@ import me.rerere.rikkahub.data.home.ActionCardEntity
 import me.rerere.rikkahub.data.home.PanelEntity
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.context.LocalNavController
+import me.rerere.rikkahub.ui.components.nav.ChatBottomNav
 import me.rerere.rikkahub.ui.theme.LocalUiStyle
 import org.koin.androidx.compose.koinViewModel
 import java.time.Instant
@@ -72,6 +73,7 @@ fun HomePage(vm: HomeViewModel = koinViewModel()) {
                 ),
             )
         },
+        bottomBar = { ChatBottomNav(current = Screen.Home) },
     ) { contentPadding ->
         if (state.isEmpty) {
             Column(

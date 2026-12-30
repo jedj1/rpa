@@ -118,6 +118,7 @@ import me.rerere.rikkahub.service.ChatError
 import me.rerere.rikkahub.ui.components.ai.ChatAttachmentPickerActions
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.ui.components.ai.ChatInput
+import me.rerere.rikkahub.ui.components.nav.ChatBottomNav
 import me.rerere.rikkahub.ui.components.ai.VoiceConversationOverlay
 import me.rerere.rikkahub.ui.components.ai.FilesPicker
 import me.rerere.rikkahub.ui.components.ai.SearchMode
@@ -629,7 +630,8 @@ private fun ChatPageContent(
             bottomBar = {
                 val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
                 val voiceState by vm.voiceSession.state.collectAsStateWithLifecycle()
-                ChatInput(
+                Column {
+                    ChatInput(
                     onStartVoiceMode = onStartVoiceMode,
                     voiceState = voiceState,
                     onStopVoiceMode = vm.voiceSession::stop,
@@ -729,6 +731,10 @@ private fun ChatPageContent(
                         showFilesSheet = true
                     },
                 )
+                // Chat-shell bottom nav: Chat (default) / Home / Tasks / Library.
+                // insetFree: ChatInput's root already applies navigationBarsPadding().
+                ChatBottomNav(current = Screen.Chat, insetFree = true)
+                }
             },
             containerColor = Color.Transparent,
         ) { innerPadding ->
