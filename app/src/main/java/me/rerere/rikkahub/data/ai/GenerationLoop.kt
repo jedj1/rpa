@@ -1147,7 +1147,16 @@ class GenerationLoop(
             //  - send_sms_intent / send_email_intent / share / open_file — launch Activities;
             //    overlapping launches can race for the foreground
             //  - clipboard_tool / set_volume / set_brightness — read-modify-write on shared state
-            val SAFE_PARALLEL_TOOLS = setOf("set_torch", "show_toast", "vibrate", "scan_media", "download_file")
+            // Included (side-effecting but concurrency-safe): subagent_dispatch — the engine is
+            // itself the concurrency authority (slot claims serialised under slotMutex, each run
+            // launched as its own IO coroutine), so N dispatches in one turn must NOT be
+            // serialised by this gate. Leaving it out queued every foreground dispatch behind
+            // the previous one (background runs only LOOKED parallel because the tool returns
+            // the run id immediately without joining).
+            val SAFE_PARALLEL_TOOLS = setOf(
+                "subagent_dispatch",
+                "set_torch", "show_toast", "vibrate", "scan_media", "download_file",
+            )
             val parallelBatch = toolsToProcess.size > 1 && toolsToProcess.all { tool ->
                 val state = tool.approvalState
                 state !is ToolApprovalState.Denied &&

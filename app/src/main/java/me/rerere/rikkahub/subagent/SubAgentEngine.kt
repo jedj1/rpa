@@ -147,6 +147,16 @@ class SubAgentEngine(
     private val ledgerIds = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /**
+     * Round-robin rotation index per run, stamped atomically with the slot claim under
+     * [slotMutex] (this run's position among the assistant's active runs at claim time).
+     * executeRun reads and removes it when picking the rotation model. Cannot be derived
+     * inside executeRun by re-reading activeCountForAssistant: with dispatches running in
+     * parallel, all N sibling runs start AFTER all N slots are claimed, so they would all
+     * read the same count and pin to the same model slot. Missing entry = models[0].
+     */
+    private val rotationIndexes = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /**
      * Serialises the "is there a free concurrency slot?" check and the [SubAgentRegistry.addPending]
      * that claims it, so two dispatches waking at the same instant cannot both see the last slot as
      * free. Held only for those few non-suspending map operations — the actual waiting happens
@@ -273,6 +283,12 @@ class SubAgentEngine(
                         registry.activeCountForAssistant(parentAssistantId) < perAssistantCap
                 if (hasGlobalSlot && hasAssistantSlot) {
                     registry.addPending(initialRun)
+                    // Stamp the round-robin rotation index NOW, under the same lock that
+                    // serialises slot claims: this run's position among the assistant's
+                    // active runs at claim time. Concurrent dispatches get distinct indexes
+                    // in strict claim order (0,1,2,... wrapping); a re-claimed slot after a
+                    // wait re-stamps. executeRun consumes it when picking the model.
+                    rotationIndexes[runId] = registry.activeCountForAssistant(parentAssistantId) - 1
                     true
                 } else {
                     false
@@ -342,6 +358,7 @@ class SubAgentEngine(
             // ledger write on this path, and out of [markTerminal] so the registry flip above can
             // never be delayed by a database call.
             markTerminalInRegistry(runId, status, reason)
+            rotationIndexes.remove(runId) // unconsumed stamp (run died before model pick) — no leak
             ledgerIds.remove(runId)?.let { ledgerId ->
                 appScope.launch(Dispatchers.IO) {
                     runCatching { agentRunRepo.markTerminal(ledgerId, status.toLedgerStatus(), reason) }
@@ -579,11 +596,14 @@ class SubAgentEngine(
         val resolvedChatModelId = when (modelResolution) {
             is SubAgentModelResolver.Result.Inherit ->
                 if (rotationModels.isNotEmpty()) {
-                    // Round-robin by how many runs this assistant already has active. The
-                    // current run is already in PENDING (addPending happened in dispatch),
-                    // so -1 maps the FIRST dispatch to models[0] and wraps from there.
-                    val active = registry.activeCountForAssistant(parentAsstUuid.toString())
-                    rotationModels.getOrElse((active - 1).mod(rotationModels.size)) {
+                    // Consume the rotation index stamped at slot-claim time (see
+                    // rotationIndexes) — claim order, not the live active-count. The stamped
+                    // value is (claimOrder − 1) where claimOrder counts the run itself, so
+                    // the first dispatch maps to models[0] and wraps from there. remove()
+                    // misses (recovery paths that never went through the normal slot loop)
+                    // degrade to models[0].
+                    val rotationIndex = rotationIndexes.remove(runId) ?: 0
+                    rotationModels.getOrElse(rotationIndex.mod(rotationModels.size)) {
                         rotationModels.first()
                     }
                 } else null
