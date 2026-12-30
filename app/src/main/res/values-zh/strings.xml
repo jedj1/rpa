@@ -2236,6 +2236,7 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="setting_page_search_web_fetch_tools_desc">允许助手直接抓取并阅读网页内容。默认开启；关闭后将仅依赖你配置的搜索提供商。</string>
   <string name="stats_page_cache_hit_rate">缓存命中率</string>
   <string name="theme_name_claude">Claude</string>
+  <string name="theme_name_ferg">蕨绿</string>
   <string name="setting_page_telegram_proxy_enabled">代理</string>
   <string name="setting_page_telegram_proxy_enabled_desc">让 Bot 自身的网络请求通过代理转发。编辑前必须先停止 Bot。</string>
   <string name="setting_page_telegram_proxy_type">代理类型</string>
@@ -2970,6 +2971,8 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="setting_lnf_style_expressive_desc">大圆角、Google Sans Flex 标题、胶囊控件</string>
   <string name="setting_lnf_style_classic">经典</string>
   <string name="setting_lnf_style_classic_desc">原版 Material 3 外观</string>
+  <string name="setting_lnf_style_ferg_desc">Ferngeist 风格：Anybody 标题、Epilogue 正文、蕨绿配色</string>
+  <string name="setting_lnf_style_ferg">Ferg</string>
   <string name="setting_lnf_corner_scale">圆角大小</string>
   <string name="setting_lnf_corner_scale_desc">全局圆角缩放</string>
   <string name="setting_lnf_spacing_scale">间距</string>

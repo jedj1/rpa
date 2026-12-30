@@ -43,6 +43,14 @@ import com.dokar.sonner.ToastType
 import me.rerere.ai.ui.UIMessagePart
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.hugeicons.stroke.Internet
+import me.rerere.hugeicons.stroke.SmartPhone01
+import me.rerere.hugeicons.stroke.ChartColumn
+import me.rerere.hugeicons.stroke.Text
+import me.rerere.hugeicons.stroke.File01
+import me.rerere.hugeicons.stroke.Package01
+import me.rerere.hugeicons.stroke.FileView
+import me.rerere.hugeicons.stroke.Code
 import me.rerere.hugeicons.stroke.Files02
 import me.rerere.hugeicons.stroke.MusicNote03
 import me.rerere.hugeicons.stroke.Video01
@@ -164,14 +172,15 @@ internal fun MediaFileInputRow(
                 }
 
                 is UIMessagePart.Document -> {
+                    val docName = attachmentNameFromUrl(
+                        url = part.url,
+                        fallback = part.fileName,
+                        displayNameByRelativePath = displayNameByRelativePath,
+                        displayNameByFileName = displayNameByFileName
+                    )
                     AttachmentChip(
-                        title = attachmentNameFromUrl(
-                            url = part.url,
-                            fallback = part.fileName,
-                            displayNameByRelativePath = displayNameByRelativePath,
-                            displayNameByFileName = displayNameByFileName
-                        ),
-                        leading = { AttachmentLeadingIcon(icon = HugeIcons.Files02) },
+                        title = docName,
+                        leading = { AttachmentLeadingIcon(icon = documentIcon(docName)) },
                         onRemove = { removePart(part, part.url) },
                         onClick = { openWithSystemChooser(part.url) }
                     )
@@ -272,6 +281,30 @@ private fun AttachmentLeadingIcon(
             )
         }
     }
+}
+
+/**
+ * Real file-type icon for a document attachment, resolved from its file extension —
+ * no more blank/generic document glyphs for PDFs, code files or archives.
+ * Falls back to [HugeIcons.Files02] for unknown extensions.
+ */
+internal fun documentIcon(fileName: String): androidx.compose.ui.graphics.vector.ImageVector = when {
+    fileName.endsWith(".pdf", ignoreCase = true) -> HugeIcons.FileView
+    fileName.endsWith(".py", ignoreCase = true) || fileName.endsWith(".kt", ignoreCase = true) ||
+        fileName.endsWith(".kts", ignoreCase = true) || fileName.endsWith(".java", ignoreCase = true) ||
+        fileName.endsWith(".js", ignoreCase = true) || fileName.endsWith(".ts", ignoreCase = true) ||
+        fileName.endsWith(".json", ignoreCase = true) -> HugeIcons.Code
+    fileName.endsWith(".md", ignoreCase = true) || fileName.endsWith(".txt", ignoreCase = true) -> HugeIcons.Text
+    fileName.endsWith(".zip", ignoreCase = true) || fileName.endsWith(".rar", ignoreCase = true) ||
+        fileName.endsWith(".7z", ignoreCase = true) || fileName.endsWith(".tar", ignoreCase = true) ||
+        fileName.endsWith(".gz", ignoreCase = true) -> HugeIcons.Package01
+    fileName.endsWith(".apk", ignoreCase = true) || fileName.endsWith(".aab", ignoreCase = true) -> HugeIcons.SmartPhone01
+    fileName.endsWith(".doc", ignoreCase = true) || fileName.endsWith(".docx", ignoreCase = true) -> HugeIcons.File01
+    fileName.endsWith(".xls", ignoreCase = true) || fileName.endsWith(".xlsx", ignoreCase = true) ||
+        fileName.endsWith(".csv", ignoreCase = true) -> HugeIcons.ChartColumn
+    fileName.endsWith(".ppt", ignoreCase = true) || fileName.endsWith(".pptx", ignoreCase = true) -> HugeIcons.FileView
+    fileName.endsWith(".html", ignoreCase = true) || fileName.endsWith(".css", ignoreCase = true) -> HugeIcons.Internet
+    else -> HugeIcons.Files02
 }
 
 private fun attachmentNameFromUrl(

@@ -1486,6 +1486,7 @@
   <string name="theme_name_autumn">Autumn Yellow</string>
   <string name="theme_name_black">Neutral Black</string>
   <string name="theme_name_claude">Claude</string>
+  <string name="theme_name_ferg">Fern</string>
   <string name="theme_name_minimal">Minimal White</string>
   <string name="theme_name_ocean">Ocean Blue</string>
   <string name="theme_name_sakura">Sakura Pink</string>
@@ -3281,6 +3282,8 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="setting_lnf_style_expressive_desc">Bold shapes, Google Sans Flex headings, pill controls</string>
   <string name="setting_lnf_style_classic">Classic</string>
   <string name="setting_lnf_style_classic_desc">Stock Material 3 look</string>
+  <string name="setting_lnf_style_ferg_desc">Ferngeist look: Anybody headings, Epilogue body, fern green</string>
+  <string name="setting_lnf_style_ferg">Ferg</string>
   <string name="setting_lnf_corner_scale">Corner radius</string>
   <string name="setting_lnf_corner_scale_desc">Scales every corner radius in the app</string>
   <string name="setting_lnf_spacing_scale">Spacing</string>

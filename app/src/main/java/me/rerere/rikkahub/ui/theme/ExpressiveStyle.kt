@@ -71,14 +71,14 @@ fun resolveUiStyle(settings: UiStyleSettings): UiStyle = UiStyle(
     ),
     motionScale = settings.motionScale.coerceIn(UiStyleMath.MOTION_RANGE).takeUnless { it.isNaN() }
         ?: UiStyleMath.DEFAULT_MOTION,
-    emphasizedTypography = settings.preset == UiStylePreset.EXPRESSIVE && settings.emphasizedTypography,
+    emphasizedTypography = settings.preset != UiStylePreset.CLASSIC && settings.emphasizedTypography,
     pillButtons = settings.pillButtons,
     blurFraction = UiStyleMath.blurFraction(settings.blurStrength),
 )
 
-/** Convenience: does [displaySetting] want the emphasized (Google Sans Flex) typography? */
+/** Convenience: does [displaySetting] want the emphasized typography? */
 fun DisplaySetting.wantsEmphasizedTypography(): Boolean =
-    uiStyle.preset == UiStylePreset.EXPRESSIVE && uiStyle.emphasizedTypography
+    uiStyle.preset != UiStylePreset.CLASSIC && uiStyle.emphasizedTypography
 
 /** Mini shape preview for a preset card in the Look & Feel page. */
 data class UiStylePresetPreview(val cardShape: androidx.compose.ui.graphics.Shape, val buttonShape: androidx.compose.ui.graphics.Shape)
@@ -87,6 +87,10 @@ fun UiStylePresetPreview(preset: UiStylePreset): UiStylePresetPreview = when (pr
     UiStylePreset.EXPRESSIVE -> UiStylePresetPreview(
         cardShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         buttonShape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+    )
+    UiStylePreset.FERG -> UiStylePresetPreview(
+        cardShape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        buttonShape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
     )
     UiStylePreset.CLASSIC -> UiStylePresetPreview(
         cardShape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),

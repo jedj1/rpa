@@ -108,4 +108,15 @@ class UiStyleMathTest {
                 .wantsEmphasizedTypography()
         )
     }
+
+    @Test
+    fun `ferg preset resolves like expressive (emphasized on, pill follow settings)`() {
+        val ferg = resolveUiStyle(UiStyleSettings(preset = UiStylePreset.FERG))
+        assertTrue(ferg.emphasizedTypography)
+        assertTrue(ferg.pillButtons)
+
+        // ...and the CLASSIC gate still holds with the wider non-classic set
+        val classic = resolveUiStyle(UiStyleSettings(preset = UiStylePreset.CLASSIC))
+        assertFalse(classic.emphasizedTypography)
+    }
 }
