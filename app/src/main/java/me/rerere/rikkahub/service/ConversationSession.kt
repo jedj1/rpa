@@ -12,12 +12,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import me.rerere.rikkahub.data.model.Conversation
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.uuid.Uuid
 
 private const val TAG = "ConversationSession"
 private const val IDLE_TIMEOUT_MS = 5_000L
+internal const val STOP_JOIN_TIMEOUT_MS = 3_000L
 
 class ConversationSession(
     val id: Uuid,
@@ -109,7 +111,8 @@ class ConversationSession(
     @Synchronized
     fun cancelJobs(): List<Job> = activeJobs.toList().also { jobs ->
         // Cancel waiters first so a predecessor finishing cannot start the next approval.
-        jobs.asReversed().forEach { it.cancel() }
+        val reason = CancellationException("Generation stopped by user")
+        jobs.asReversed().forEach { it.cancel(reason) }
     }
 
     private fun scheduleIdleCheck() {
@@ -143,7 +146,9 @@ internal suspend fun afterPreviousGeneration(previous: Job?, block: suspend () -
         block()
     } catch (e: CancellationException) {
         previous?.cancel()
-        withContext(NonCancellable) { previous?.join() }
+        withContext(NonCancellable) {
+            withTimeoutOrNull(STOP_JOIN_TIMEOUT_MS) { previous?.join() }
+        }
         throw e
     }
 }

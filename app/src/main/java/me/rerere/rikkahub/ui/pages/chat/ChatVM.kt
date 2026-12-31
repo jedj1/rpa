@@ -397,8 +397,11 @@ class ChatVM(
     suspend fun rerunTool(toolCallId: String): me.rerere.rikkahub.service.ChatService.RerunToolResult =
         chatService.rerunTool(_conversationId, toolCallId)
 
+    private var stopJob: Job? = null
+
     fun stopGeneration() {
-        viewModelScope.launch {
+        if (stopJob?.isActive == true) return
+        stopJob = viewModelScope.launch {
             chatService.stopGeneration(_conversationId)
         }
     }

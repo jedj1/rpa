@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.completeWith
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -4181,7 +4182,14 @@ class ChatService(
             session.messageQueue.pause()
             session.cancelJobs()
         }
-        jobs.forEach { it.join() }
+        val drained = withTimeoutOrNull(STOP_JOIN_TIMEOUT_MS) {
+            jobs.forEach { it.join() }
+            true
+        } ?: false
+        if (!drained) {
+            val timeoutReason = CancellationException("Stop generation timed out")
+            jobs.filter { it.isActive }.forEach { it.cancel(timeoutReason) }
+        }
 
         val convMutex = mutexFor(conversationId)
         convMutex.withLock {
