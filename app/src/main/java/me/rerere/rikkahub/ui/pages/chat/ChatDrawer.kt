@@ -267,7 +267,8 @@ fun ChatDrawerContent(
     val topAreaHeight = with(LocalDensity.current) { topAreaHeightPx.toDp() }
 
     // 整块抽屉做成磨砂：面板半透明，背后的聊天页被均匀虚化；上下的通透玻璃卡片与它拉开层次。
-    val drawerShape = RoundedCornerShape(topEnd = uiStyle.corner(16), bottomEnd = uiStyle.corner(16))
+    val drawerCorner = if (uiStyle.isFerg) 20.dp else uiStyle.corner(16)
+    val drawerShape = RoundedCornerShape(topEnd = drawerCorner, bottomEnd = drawerCorner)
     val drawerBlurStyle = HazeBlurStyle.Material3 {
         blurRadius(24.dp)
     }
@@ -299,7 +300,7 @@ fun ChatDrawerContent(
     //    列表在控件所在的那一段渐隐（drawerFadeEdges），所以不需要卡片去遮挡滚过去的文字。
     //  - 关：回到原来的上下两张浮岛卡片（阴影或磨砂），行为与之前完全一致。
     val drawerCapsules = settings.displaySetting.drawerCapsules
-    val topBarShape = RoundedCornerShape(uiStyle.corner(20))
+    val topBarShape = RoundedCornerShape(if (uiStyle.isFerg) 20.dp else uiStyle.corner(20))
 
     // 顶部两条提醒卡两种做法下都保留：它们是内容，不是控件底板。
     val drawerBanners: @Composable () -> Unit = {

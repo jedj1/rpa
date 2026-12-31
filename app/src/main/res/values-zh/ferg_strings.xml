@@ -90,4 +90,9 @@
     <string name="library_delete_confirm">确定从本地和媒体库中移除该生成文件吗？</string>
     <string name="library_layout_list">列表视图</string>
     <string name="library_layout_grid">网格视图</string>
+
+    <string name="ferg_activity_working">生成中…</string>
+    <string name="ferg_activity_stop">停止</string>
+    <string name="lnf_preview_user">预览我的主题</string>
+    <string name="lnf_preview_assistant">实时配色已应用于气泡、按钮与表面。</string>
 </resources>

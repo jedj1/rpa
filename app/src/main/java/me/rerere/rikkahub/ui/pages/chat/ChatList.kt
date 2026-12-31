@@ -106,6 +106,7 @@ import me.rerere.rikkahub.ui.components.ui.bounceOverscroll
 import me.rerere.rikkahub.ui.components.ui.ErrorCardsDisplay
 import me.rerere.rikkahub.ui.components.ui.ListSelectableItem
 import me.rerere.rikkahub.ui.components.ui.ChatLoadingIndicator
+import me.rerere.rikkahub.ui.components.ui.FergLoadingSkeleton
 import me.rerere.rikkahub.ui.components.ui.FergStreamingIndicator
 import me.rerere.rikkahub.ui.components.ui.Tooltip
 import me.rerere.rikkahub.ui.hooks.ImeLazyListAutoScroller
@@ -487,6 +488,8 @@ private fun ChatListNormal(
 
         if (uiStyle.isFerg && displayGroups.isEmpty() && !loading && errors.isEmpty()) {
             FergEmptyHero(innerPadding = innerPadding)
+        } else if (uiStyle.isFerg && displayGroups.isEmpty() && loading) {
+            FergLoadingSkeleton(listTopPadding = innerPadding.calculateTopPadding())
         }
 
         Box(

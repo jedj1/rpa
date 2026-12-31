@@ -79,10 +79,54 @@ internal fun ColorOverridesSection(
                 text = stringResource(R.string.lnf_color_overrides_title),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
-            if (overrides.hasAny) {
-                TextButton(onClick = { onChange(UiColorOverrides()) }) {
-                    Text(stringResource(R.string.lnf_color_reset_all))
+        if (overrides.hasAny) {
+            TextButton(onClick = { onChange(UiColorOverrides()) }) {
+                Text(stringResource(R.string.lnf_color_reset_all))
+            }
+        }
+        }
+        // Live preview card so power users see overrides across user/assistant bubbles & surface.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(scheme.background)
+                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp, 16.dp, 6.dp, 16.dp))
+                        .background(scheme.primaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.lnf_preview_user),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onPrimaryContainer,
+                    )
                 }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.92f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(scheme.surfaceContainerHigh)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.lnf_preview_assistant),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurface,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(scheme.primary))
+                Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(scheme.secondary))
+                Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(scheme.tertiary))
+                Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(scheme.secondaryContainer))
             }
         }
         CardGroup {

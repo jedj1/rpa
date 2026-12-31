@@ -74,6 +74,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import me.rerere.rikkahub.ui.components.ui.FergActivityCapsule
 import me.rerere.rikkahub.ui.components.ui.rikkaGlassStyle
 import me.rerere.rikkahub.ui.components.ui.frostedPlate
 import me.rerere.rikkahub.ui.components.ui.frostedPlateSpec
@@ -631,6 +632,9 @@ private fun ChatPageContent(
                 val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
                 val voiceState by vm.voiceSession.state.collectAsStateWithLifecycle()
                 Column {
+                    if (loadingJob != null) {
+                        FergActivityCapsule(onStopClick = { vm.stopGeneration() })
+                    }
                     ChatInput(
                     onStartVoiceMode = onStartVoiceMode,
                     voiceState = voiceState,

@@ -190,15 +190,22 @@ internal fun VoiceModeButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "voice_mode_button")
-    val breathe by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.1f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "breathe",
-    )
+    val motionEnabled = me.rerere.rikkahub.ui.theme.LocalUiStyle.current.motionScale > 0f
+    val breathe = if (motionEnabled) {
+        val transition = rememberInfiniteTransition(label = "voice_mode_button")
+        val value by transition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.1f,
+            animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+            label = "breathe",
+        )
+        value
+    } else {
+        1f
+    }
     Box(contentAlignment = Alignment.Center, modifier = modifier.size(36.dp)) {
-        if (isActive) {
+        if (isActive && motionEnabled) {
+            val transition = rememberInfiniteTransition(label = "voice_mode_ripple")
             repeat(2) { ring ->
                 val ripple by transition.animateFloat(
                     initialValue = 0f,

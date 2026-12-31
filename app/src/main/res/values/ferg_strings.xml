@@ -90,4 +90,9 @@
     <string name="library_delete_confirm">Remove this generated item from disk and Library?</string>
     <string name="library_layout_list">List view</string>
     <string name="library_layout_grid">Grid view</string>
+
+    <string name="ferg_activity_working">Generating…</string>
+    <string name="ferg_activity_stop">Stop</string>
+    <string name="lnf_preview_user">Preview my theme</string>
+    <string name="lnf_preview_assistant">Live colors applied across bubbles, buttons, and surfaces.</string>
 </resources>
