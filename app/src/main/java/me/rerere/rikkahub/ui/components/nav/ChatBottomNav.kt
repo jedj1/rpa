@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Book02
 import me.rerere.hugeicons.stroke.CheckmarkCircle01
 import me.rerere.hugeicons.stroke.Home01
@@ -19,6 +20,8 @@ import me.rerere.hugeicons.stroke.Message01
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.ui.context.LocalNavController
+import me.rerere.rikkahub.ui.context.Navigator
+import kotlin.uuid.Uuid
 
 /**
  * The four chat-shell destinations: Home (reachable), Chat (default open), Tasks, Library.
@@ -37,10 +40,32 @@ fun ChatBottomNav(
 ) {
     val navController = LocalNavController.current
     val destinations = listOf(
-        NavDestination(Screen.Home, Home01, R.string.nav_home),
-        NavDestination(Screen.Chat, Message01, R.string.nav_chat),
-        NavDestination(Screen.Tasks, CheckmarkCircle01, R.string.nav_tasks),
-        NavDestination(Screen.Library, Book02, R.string.nav_library),
+        NavDestination(
+            matches = { it is Screen.Home },
+            onSelect = { it.popToOrNavigate({ key -> key is Screen.Home }, Screen.Home) },
+            icon = HugeIcons.Home01,
+            stringRes = R.string.nav_home,
+        ),
+        NavDestination(
+            matches = { it is Screen.Chat },
+            onSelect = {
+                it.popToOrNavigate({ key -> key is Screen.Chat }, Screen.Chat(id = Uuid.random().toString()))
+            },
+            icon = HugeIcons.Message01,
+            stringRes = R.string.nav_chat,
+        ),
+        NavDestination(
+            matches = { it is Screen.Tasks },
+            onSelect = { it.popToOrNavigate({ key -> key is Screen.Tasks }, Screen.Tasks) },
+            icon = HugeIcons.CheckmarkCircle01,
+            stringRes = R.string.nav_tasks,
+        ),
+        NavDestination(
+            matches = { it is Screen.Library },
+            onSelect = { it.popToOrNavigate({ key -> key is Screen.Library }, Screen.Library) },
+            icon = HugeIcons.Book02,
+            stringRes = R.string.nav_library,
+        ),
     )
 
     NavigationBar(
@@ -48,11 +73,11 @@ fun ChatBottomNav(
         windowInsets = if (insetFree) WindowInsets(0) else androidx.compose.material3.NavigationBarDefaults.windowInsets,
     ) {
         destinations.forEach { destination ->
-            val selected = current == destination.screen
+            val selected = destination.matches(current)
             NavigationBarItem(
                 selected = selected,
                 onClick = {
-                    if (!selected) navController.navigate(destination.screen)
+                    if (!selected) destination.onSelect(navController)
                 },
                 icon = {
                     Icon(
@@ -76,7 +101,8 @@ fun ChatBottomNav(
 }
 
 private data class NavDestination(
-    val screen: Screen,
+    val matches: (Screen) -> Boolean,
+    val onSelect: (Navigator) -> Unit,
     val icon: ImageVector,
     val stringRes: Int,
 )

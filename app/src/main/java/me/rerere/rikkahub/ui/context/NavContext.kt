@@ -30,6 +30,17 @@ class Navigator(private val backStack: MutableList<NavKey>) {
         backStack.add(screen)
     }
 
+    fun popToOrNavigate(predicate: (NavKey) -> Boolean, fallback: Screen) {
+        val targetIndex = backStack.indexOfLast(predicate)
+        if (targetIndex != -1) {
+            repeat(backStack.size - (targetIndex + 1)) {
+                backStack.removeLastOrNull()
+            }
+        } else {
+            backStack.add(fallback)
+        }
+    }
+
     fun popBackStack() {
         if (backStack.size > 1) backStack.removeLastOrNull()
     }

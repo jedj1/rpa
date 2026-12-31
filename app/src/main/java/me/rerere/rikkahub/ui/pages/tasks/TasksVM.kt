@@ -53,8 +53,10 @@ class TasksVM(
         }
     }
 
-    suspend fun delete(id: String) {
-        jobRepository.deleteById(id)
-        runRepository.deleteAllForJob(id)
+    fun delete(id: String) {
+        viewModelScope.launch {
+            jobRepository.deleteById(id)
+            runRepository.deleteAllForJob(id)
+        }
     }
 }

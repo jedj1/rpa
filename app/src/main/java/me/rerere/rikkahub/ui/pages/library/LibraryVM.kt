@@ -31,7 +31,7 @@ data class LibraryMedia(
  * the image and video generation pages do.
  */
 class LibraryVM(
-    genMediaRepository: GenMediaRepository,
+    private val genMediaRepository: GenMediaRepository,
     private val filesManager: FilesManager,
 ) : ViewModel() {
 
