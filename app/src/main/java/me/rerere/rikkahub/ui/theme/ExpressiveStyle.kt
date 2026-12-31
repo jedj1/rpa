@@ -43,6 +43,9 @@ data class UiStyle(
     fun corner(dp: Int): Dp =
         (dp * cornerScale).coerceAtMost(40f).dp
 
+    /** Convenience flag: active preset is Ferg (Ferngeist component recreation). */
+    val isFerg: Boolean get() = preset == UiStylePreset.FERG
+
     companion object {
         val Default = UiStyle(
             preset = UiStylePreset.CLASSIC,

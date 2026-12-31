@@ -110,6 +110,7 @@ import me.rerere.rikkahub.ui.pages.chat.PHOTO_TEXT_PLATE_ALPHA
 import me.rerere.rikkahub.ui.pages.chat.assistantTextNeedsPhotoPlate
 import me.rerere.rikkahub.ui.pages.chat.chatPhotoShown
 import me.rerere.rikkahub.ui.pages.chat.effectiveBackground
+import me.rerere.rikkahub.ui.theme.FergUserBubbleShape
 import me.rerere.rikkahub.ui.theme.LocalChatFontFamily
 import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import me.rerere.rikkahub.ui.theme.rememberChatFontFamily
@@ -552,7 +553,7 @@ private fun MessagePartsBlock(
                                         // 流式期间关掉高度动画：内容每个 token 都在长，
                                         // 动画每帧都要重测+插值，和自动跟随滚动抢帧。
                                         modifier = if (loading) Modifier else Modifier.animateContentSize(),
-                                        shape = RoundedCornerShape(uiStyle.corner(16)),
+                                        shape = if (uiStyle.isFerg) RoundedCornerShape(20.dp) else RoundedCornerShape(uiStyle.corner(16)),
                                         color = if (settings.displaySetting.showAssistantBubble) {
                                             MaterialTheme.colorScheme.surfaceContainerHigh.copy(
                                                 alpha = settings.displaySetting.bubbleOpacity,
@@ -561,7 +562,13 @@ private fun MessagePartsBlock(
                                             MaterialTheme.colorScheme.surface.copy(alpha = PHOTO_TEXT_PLATE_ALPHA)
                                         },
                                     ) {
-                                        Column(modifier = Modifier.padding(8.dp)) {
+                                        Column(
+                                            modifier = if (uiStyle.isFerg) {
+                                                Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                            } else {
+                                                Modifier.padding(8.dp)
+                                            },
+                                        ) {
                                             MarkdownBlock(
                                                 content = part.text.replaceRegexes(
                                                     assistant = assistant,
@@ -819,13 +826,22 @@ private fun UserMessageBubble(
     var showToggle by remember(text) { mutableStateOf(UserMessageCollapse.likelyOverflows(text)) }
     val limitPx = with(LocalDensity.current) { UserMessageCollapse.LIMIT_DP.dp.roundToPx() }
     val collapsed = showToggle && !expanded
+    val isFerg = uiStyle.isFerg
     Surface(
-        modifier = Modifier.animateContentSize(),
-        shape = RoundedCornerShape(uiStyle.corner(16)),
+        modifier = Modifier
+            .animateContentSize()
+            .then(if (isFerg) Modifier.widthIn(max = 420.dp) else Modifier),
+        shape = if (isFerg) FergUserBubbleShape else RoundedCornerShape(uiStyle.corner(16)),
         color = bubbleColor,
         onClick = onClick,
     ) {
-        Column(modifier = Modifier.padding(8.dp)) {
+        Column(
+            modifier = if (isFerg) {
+                Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            } else {
+                Modifier.padding(8.dp)
+            },
+        ) {
             Box(
                 modifier = Modifier
                     .clipToBounds()

@@ -132,6 +132,7 @@ import me.rerere.rikkahub.utils.SoundEffectPlayer
 import org.koin.compose.koinInject
 import me.rerere.rikkahub.ui.pages.chat.VoicePhase
 import me.rerere.rikkahub.ui.pages.chat.VoiceSessionState
+import me.rerere.rikkahub.ui.theme.FergComposerCorner
 import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
@@ -273,14 +274,16 @@ fun ChatInput(
         state.textContent.text.contains('\n')
     // Clean layout (DisplaySetting.cleanLayout, off by default) keeps the open two-row box all the
     // time: full-width field on top, tools underneath, "+" moved to the right next to send.
+    val isFerg = uiStyle.isFerg
     val cleanLayout = settings.displaySetting.cleanLayout
-    val useGlass = !cleanLayout || settings.displaySetting.cleanLayoutGlass
+    val useGlass = !isFerg && (!cleanLayout || settings.displaySetting.cleanLayoutGlass)
     val expanded = cleanLayout || naturallyExpanded
     // Animate the corner along with the layout change below, so the pill does not snap between
     // its 28dp and 16dp radii while the bar is growing. Clean layout is always open and uses a
-    // smaller, flatter 14dp card.
+    // smaller, flatter 14dp card. Ferg mirrors Ferngeist's 20dp tonal composer panel.
     val containerCorner by animateDpAsState(
         targetValue = when {
+            isFerg -> FergComposerCorner
             cleanLayout -> uiStyle.corner(14)
             expanded -> uiStyle.corner(16)
             else -> uiStyle.corner(28)
@@ -295,8 +298,16 @@ fun ChatInput(
     // rikkaGlassStyle's tintStrength (0 = clear, 1 = the recipe's own tint).
     val darkTheme = LocalDarkMode.current
     val cleanOpacity = if (cleanLayout) settings.displaySetting.cleanLayoutBottomOpacity else 1f
-    val cleanCardColor = cleanPanelFill(cleanOpacity)
-    val cleanCardOutline = cleanPanelOutline(darkTheme)
+    val cleanCardColor = if (isFerg) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        cleanPanelFill(cleanOpacity)
+    }
+    val cleanCardOutline = if (isFerg) {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    } else {
+        cleanPanelOutline(darkTheme)
+    }
 
     Surface(
         color = Color.Transparent,
@@ -305,7 +316,7 @@ fun ChatInput(
             modifier = modifier
                 .imePadding()
                 .navigationBarsPadding()
-                .padding(horizontal = if (cleanLayout) 12.dp else 24.dp)
+                .padding(horizontal = if (cleanLayout || isFerg) 12.dp else 24.dp)
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -316,8 +327,6 @@ fun ChatInput(
                 onFinishEdit = onFinishEditQueuedMessage,
                 onResume = onResumeMessageQueue,
             )
-            // Fixed glass — the bar is the app's primary control surface, so it keeps the glass
-            // material regardless of the blur preference (same recipe as the drawer's cards).
             // Fixed glass — the bar is the app's primary control surface, so it keeps the glass
             // material regardless of the blur preference (same recipe as the drawer's cards).
             // Clean layout keeps its 14dp flat card geometry, and can toggle between liquid

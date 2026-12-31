@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ported from Ferngeist (MIT) feature/chat/src/main/res/values-zh/strings.xml -->
+    <string-array name="ferg_empty_titles">
+        <item>今天想构建什么？</item>
+        <item>我们在做什么？</item>
+        <item>出发吧，建造者。</item>
+        <item>你在想什么？</item>
+        <item>你准备好了，我随时待命。</item>
+        <item>我们来创造什么？</item>
+        <item>新会话，新想法。</item>
+        <item>需要构建什么？</item>
+    </string-array>
+
+    <string-array name="ferg_spinner_verbs">
+        <item>思考中</item>
+        <item>推理中</item>
+        <item>起草中</item>
+        <item>检查中</item>
+        <item>处理中</item>
+        <item>梳理中</item>
+        <item>编排中</item>
+        <item>整理中</item>
+    </string-array>
+</resources>

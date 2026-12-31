@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ported from Ferngeist (MIT) feature/chat/src/main/res/values/strings.xml -->
+    <string-array name="ferg_empty_titles">
+        <item>What do you want to build today?</item>
+        <item>What are we making?</item>
+        <item>Where to, builder?</item>
+        <item>What\'s on your mind?</item>
+        <item>Ready when you are.</item>
+        <item>What shall we create?</item>
+        <item>New session, new ideas.</item>
+        <item>What needs building?</item>
+    </string-array>
+
+    <string-array name="ferg_spinner_verbs">
+        <item>Thinking</item>
+        <item>Reasoning</item>
+        <item>Drafting</item>
+        <item>Checking</item>
+        <item>Working</item>
+        <item>Mapping</item>
+        <item>Weaving</item>
+        <item>Sorting</item>
+    </string-array>
+</resources>

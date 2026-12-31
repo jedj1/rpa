@@ -105,13 +105,7 @@ fun RikkahubTheme(
 
     val uiStyle = remember(settings.displaySetting.uiStyle) { resolveUiStyle(settings.displaySetting.uiStyle) }
     val themedTypography = when (uiStyle.preset) {
-        UiStylePreset.FERG -> {
-            val ferg = rememberFergTypography(dark = darkTheme)
-            // Ferg headings are replacements, but Expressive's Google Sans Flex *Emphasized*
-            // slots stay populated so Material's *Emphasized text styles (used by M3
-            // expressive components) do not fall back to the stock fonts in Ferg.
-            if (uiStyle.emphasizedTypography) ferg.expressive() else ferg
-        }
+        UiStylePreset.FERG -> rememberFergTypography(dark = darkTheme)
         else -> if (uiStyle.emphasizedTypography) typography.expressive() else typography
     }
 

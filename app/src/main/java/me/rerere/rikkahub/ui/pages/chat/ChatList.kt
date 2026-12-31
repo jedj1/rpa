@@ -106,6 +106,7 @@ import me.rerere.rikkahub.ui.components.ui.bounceOverscroll
 import me.rerere.rikkahub.ui.components.ui.ErrorCardsDisplay
 import me.rerere.rikkahub.ui.components.ui.ListSelectableItem
 import me.rerere.rikkahub.ui.components.ui.ChatLoadingIndicator
+import me.rerere.rikkahub.ui.components.ui.FergStreamingIndicator
 import me.rerere.rikkahub.ui.components.ui.Tooltip
 import me.rerere.rikkahub.ui.hooks.ImeLazyListAutoScroller
 import me.rerere.rikkahub.ui.theme.ChatFontProvider
@@ -458,11 +459,17 @@ private fun ChatListNormal(
                         ),
                         assistant?.useGradientBackground == true,
                     )
-                    ChatLoadingIndicator(
-                        processingStatus = processingStatus,
-                        photoShown = photoShown,
-                        hazeState = hazeState,
-                    )
+                    if (uiStyle.isFerg) {
+                        FergStreamingIndicator(
+                            processingStatus = processingStatus,
+                        )
+                    } else {
+                        ChatLoadingIndicator(
+                            processingStatus = processingStatus,
+                            photoShown = photoShown,
+                            hazeState = hazeState,
+                        )
+                    }
                 }
             }
 
@@ -476,6 +483,10 @@ private fun ChatListNormal(
             }
             }
             }
+        }
+
+        if (uiStyle.isFerg && displayGroups.isEmpty() && !loading && errors.isEmpty()) {
+            FergEmptyHero(innerPadding = innerPadding)
         }
 
         Box(

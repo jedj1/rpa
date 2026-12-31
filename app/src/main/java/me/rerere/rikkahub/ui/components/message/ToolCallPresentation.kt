@@ -16,6 +16,7 @@ import me.rerere.hugeicons.stroke.FileEdit
 import me.rerere.hugeicons.stroke.FileView
 import me.rerere.hugeicons.stroke.GlobalSearch
 import me.rerere.hugeicons.stroke.Internet
+import me.rerere.hugeicons.stroke.McpServer
 import me.rerere.hugeicons.stroke.Message02
 import me.rerere.hugeicons.stroke.Pin
 import me.rerere.hugeicons.stroke.Rocket01
@@ -89,8 +90,8 @@ fun capsuleToolIcon(toolName: String): ImageVector = when (toolName) {
     "open_wifi_settings" -> HugeIcons.Settings03
     "show_location_on_map" -> HugeIcons.Pin
 
-    // S10 Fallback (server tools, MCP, unregistered, …)
-    else -> HugeIcons.Rocket01
+    // S10 Fallback (MCP tools get McpServer glyph; others fall back to Rocket01)
+    else -> if (toolName.startsWith("mcp_")) HugeIcons.McpServer else HugeIcons.Rocket01
 }
 
 /**

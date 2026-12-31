@@ -887,13 +887,15 @@ private fun ChatPageContent(
                 // The clean layout has a real panel up there (CleanTopBarPanel) with an edge and a
                 // fill of its own, so it needs no dissolve — and the dissolve was the white haze
                 // that made the top look wrong over a photo.
-                val topFadeExtension = 40.dp
+                val isFerg = uiStyle.isFerg
+                val topFadeExtension = if (isFerg) 24.dp else 40.dp
+                val topFadeColor = if (isFerg) MaterialTheme.colorScheme.surface else fadeColor
                 val topFadeHeight = if (topBarHeightPx > 0) {
                     topBarHeight + topFadeExtension
                 } else {
                     innerPadding.calculateTopPadding() + 64.dp + topFadeExtension
                 }
-                if (!cleanLayout) {
+                if (!cleanLayout || isFerg) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -901,9 +903,9 @@ private fun ChatPageContent(
                             .height(topFadeHeight)
                             .background(
                                 Brush.verticalGradient(
-                                    0f to fadeColor.copy(alpha = topFade.topAlpha),
+                                    0f to if (isFerg) topFadeColor else topFadeColor.copy(alpha = topFade.topAlpha),
                                     (if (topBarHeightPx > 0) (topBarHeight / topFadeHeight).coerceIn(0.3f, 0.7f) else 0.5f) to
-                                        fadeColor.copy(alpha = topFade.midAlpha),
+                                        if (isFerg) topFadeColor else topFadeColor.copy(alpha = topFade.midAlpha),
                                     1f to Color.Transparent,
                                 )
                             )
