@@ -68,4 +68,26 @@
     <string name="home_panel_create_prompt">帮我生成一个交互式主页小应用面板，先简单问我一个问题确认我想追踪什么。</string>
     <string name="home_cancel">取消</string>
     <string name="home_delete">删除</string>
+
+    <string name="tasks_filter_all">全部</string>
+    <string name="tasks_filter_active">启用中</string>
+    <string name="tasks_filter_paused">已暂停</string>
+    <string name="tasks_filter_watchers">监视器</string>
+    <string name="tasks_filter_routines">例程</string>
+    <string name="tasks_stat_failed">失败</string>
+    <string name="tasks_run_success">上次成功</string>
+    <string name="tasks_run_failed">上次失败</string>
+    <string name="tasks_run_running">运行中</string>
+    <string name="tasks_run_never">暂无记录</string>
+    <string name="tasks_create_prompt">帮我创建一个定时任务或监视器，先问我想检查什么以及执行频率。</string>
+    <string name="tasks_new">新建任务</string>
+
+    <string name="library_filter_all">全部</string>
+    <string name="library_filter_images">图片</string>
+    <string name="library_filter_videos">视频</string>
+    <string name="library_search_hint">搜索提示词或模型…</string>
+    <string name="library_delete_title">删除媒体？</string>
+    <string name="library_delete_confirm">确定从本地和媒体库中移除该生成文件吗？</string>
+    <string name="library_layout_list">列表视图</string>
+    <string name="library_layout_grid">网格视图</string>
 </resources>

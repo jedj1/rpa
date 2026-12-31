@@ -10,19 +10,28 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.rerere.rikkahub.data.db.entity.ScheduledJobEntity
 import me.rerere.rikkahub.data.db.entity.ScheduledJobRunEntity
+import me.rerere.rikkahub.data.home.WatcherClassifier
 import me.rerere.rikkahub.data.repository.ScheduledJobRepository
 import me.rerere.rikkahub.data.repository.ScheduledJobRunRepository
 
-/** Ui model for a single scheduled task, enriched with its most recent run. */
+enum class TaskFilter {
+    ALL, ACTIVE, PAUSED, WATCHERS, ROUTINES
+}
+
+/** Ui model for a single scheduled task, enriched with its most recent run and kind. */
 data class TaskUi(
     val job: ScheduledJobEntity,
     val latestRun: ScheduledJobRunEntity?,
-)
+    val isWatcher: Boolean = WatcherClassifier.classify(job.prompt) == WatcherClassifier.Kind.WATCHER,
+) {
+    val lastFailed: Boolean
+        get() = latestRun?.outcome == "failed" || latestRun?.outcome == "timed_out"
+}
 
 /**
  * Backs the Tasks screen. Reads scheduled jobs (watchers + routines) from
- * [ScheduledJobRepository] and their run history from [ScheduledJobRunRepository].
- * All state is read-derived from the existing repositories — no new tables.
+ * [ScheduledJobRepository] and enriches each with its real latest run from
+ * [ScheduledJobRunRepository] — no new tables.
  */
 class TasksVM(
     private val jobRepository: ScheduledJobRepository,
@@ -31,7 +40,10 @@ class TasksVM(
 
     /** Reactive task list: every scheduled job enriched with its latest run (null if none). */
     val tasks: StateFlow<List<TaskUi>> = jobRepository.observeAll().map { jobs ->
-        jobs.map { TaskUi(job = it, latestRun = null) }
+        jobs.map { job ->
+            val latest = runCatching { runRepository.getRecent(job.id, 1).firstOrNull() }.getOrNull()
+            TaskUi(job = job, latestRun = latest)
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

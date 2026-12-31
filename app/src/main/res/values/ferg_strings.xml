@@ -68,4 +68,26 @@
     <string name="home_panel_create_prompt">Create an interactive Home panel for me. Ask me one quick question about what I want to track first.</string>
     <string name="home_cancel">Cancel</string>
     <string name="home_delete">Delete</string>
+
+    <string name="tasks_filter_all">All</string>
+    <string name="tasks_filter_active">Active</string>
+    <string name="tasks_filter_paused">Paused</string>
+    <string name="tasks_filter_watchers">Watchers</string>
+    <string name="tasks_filter_routines">Routines</string>
+    <string name="tasks_stat_failed">Failed</string>
+    <string name="tasks_run_success">Last run succeeded</string>
+    <string name="tasks_run_failed">Last run failed</string>
+    <string name="tasks_run_running">Running now</string>
+    <string name="tasks_run_never">No runs yet</string>
+    <string name="tasks_create_prompt">Create a scheduled task or watcher for me. Ask what I want it to check and how often.</string>
+    <string name="tasks_new">New task</string>
+
+    <string name="library_filter_all">All</string>
+    <string name="library_filter_images">Images</string>
+    <string name="library_filter_videos">Videos</string>
+    <string name="library_search_hint">Search prompts or models…</string>
+    <string name="library_delete_title">Delete media?</string>
+    <string name="library_delete_confirm">Remove this generated item from disk and Library?</string>
+    <string name="library_layout_list">List view</string>
+    <string name="library_layout_grid">Grid view</string>
 </resources>
