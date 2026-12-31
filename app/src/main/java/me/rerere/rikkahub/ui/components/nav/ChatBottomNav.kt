@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Book02
 import me.rerere.hugeicons.stroke.CheckmarkCircle01
@@ -68,8 +69,10 @@ fun ChatBottomNav(
         ),
     )
 
+    val isFerg = me.rerere.rikkahub.ui.theme.LocalUiStyle.current.isFerg
     NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = if (isFerg) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface,
+        tonalElevation = if (isFerg) 0.dp else androidx.compose.material3.NavigationBarDefaults.Elevation,
         windowInsets = if (insetFree) WindowInsets(0) else androidx.compose.material3.NavigationBarDefaults.windowInsets,
     ) {
         destinations.forEach { destination ->
@@ -79,20 +82,23 @@ fun ChatBottomNav(
                 onClick = {
                     if (!selected) destination.onSelect(navController)
                 },
+                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                    selectedIconColor = if (isFerg) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary,
+                    selectedTextColor = if (isFerg) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
                 icon = {
                     Icon(
                         imageVector = destination.icon,
                         contentDescription = stringResource(destination.stringRes),
-                        tint = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
                 label = {
                     Text(
                         text = stringResource(destination.stringRes),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
             )

@@ -44,10 +44,12 @@ internal fun MessageQueuePanel(
     onResume: () -> Unit,
 ) {
     var editing by remember { mutableStateOf<QueuedMessage?>(null) }
+    val isFerg = me.rerere.rikkahub.ui.theme.LocalUiStyle.current.isFerg
     if (state.messages.isNotEmpty()) {
         Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = if (isFerg) androidx.compose.foundation.shape.RoundedCornerShape(me.rerere.rikkahub.ui.theme.FergComposerCorner) else MaterialTheme.shapes.large,
+            color = if (isFerg) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+            border = if (isFerg) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)) else null,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("chat_message_queue"),

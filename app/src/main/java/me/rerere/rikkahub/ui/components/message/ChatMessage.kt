@@ -731,7 +731,7 @@ private fun MessagePartsBlock(
 
                                         else -> {
                                             Icon(
-                                                imageVector = HugeIcons.File02,
+                                                imageVector = me.rerere.rikkahub.ui.components.ai.documentIcon(part.fileName),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp)
                                             )

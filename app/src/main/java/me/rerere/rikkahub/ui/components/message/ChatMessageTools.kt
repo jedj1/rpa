@@ -796,11 +796,13 @@ private fun RequestSecretToolStep(
         isPending && nameValid && secretsStore.has(name)
     }
 
+    val isFerg = me.rerere.rikkahub.ui.theme.LocalUiStyle.current.isFerg
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        tonalElevation = 1.dp,
+        shape = RoundedCornerShape(if (isFerg) 20.dp else 16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isFerg) 0.42f else 0.55f),
+        border = if (isFerg) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)) else null,
+        tonalElevation = if (isFerg) 0.dp else 1.dp,
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp),
