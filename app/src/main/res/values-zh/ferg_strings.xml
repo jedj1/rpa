@@ -41,4 +41,17 @@
     <string name="lnf_color_surface_high">高对比表面容器</string>
     <string name="lnf_color_on_surface">表面文字</string>
     <string name="lnf_color_outline">轮廓变体</string>
+
+    <string name="home_stat_pending">待处理</string>
+    <string name="home_stat_panels">面板</string>
+    <string name="home_stat_active">运行中</string>
+    <string name="home_stat_connectors">MCP</string>
+    <string name="home_action_open_url">打开</string>
+    <string name="home_action_run_prompt">在对话中执行</string>
+    <string name="home_panel_mini_app">小应用</string>
+    <string name="home_panel_delete">删除面板</string>
+    <string name="home_panel_delete_confirm">移除这个已生成的面板？</string>
+    <string name="home_start_chat">开始新对话</string>
+    <string name="home_connector_on">已启用</string>
+    <string name="home_connector_off">已关闭</string>
 </resources>

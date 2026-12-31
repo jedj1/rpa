@@ -41,4 +41,17 @@
     <string name="lnf_color_surface_high">Surface container high</string>
     <string name="lnf_color_on_surface">On surface</string>
     <string name="lnf_color_outline">Outline variant</string>
+
+    <string name="home_stat_pending">Pending</string>
+    <string name="home_stat_panels">Panels</string>
+    <string name="home_stat_active">Active</string>
+    <string name="home_stat_connectors">MCP</string>
+    <string name="home_action_open_url">Open</string>
+    <string name="home_action_run_prompt">Run in chat</string>
+    <string name="home_panel_mini_app">Mini-app</string>
+    <string name="home_panel_delete">Delete panel</string>
+    <string name="home_panel_delete_confirm">Remove this generated panel?</string>
+    <string name="home_start_chat">Start a conversation</string>
+    <string name="home_connector_on">Active</string>
+    <string name="home_connector_off">Off</string>
 </resources>
