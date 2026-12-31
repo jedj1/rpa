@@ -737,7 +737,7 @@ private fun ChatPageContent(
                 )
                 // Chat-shell bottom nav: Chat (default) / Home / Tasks / Library.
                 // insetFree: ChatInput's root already applies navigationBarsPadding().
-                ChatBottomNav(current = Screen.Chat(id = id.toString()), insetFree = true)
+                ChatBottomNav(current = Screen.Chat(id = conversation.id.toString()), insetFree = true)
                 }
             },
             containerColor = Color.Transparent,
