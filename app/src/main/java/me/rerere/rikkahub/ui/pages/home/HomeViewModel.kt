@@ -9,6 +9,8 @@ import kotlinx.coroutines.launch
 import me.rerere.rikkahub.data.db.entity.ScheduledJobEntity
 import me.rerere.rikkahub.data.datastore.SettingsStore
 import me.rerere.rikkahub.data.home.ActionCardEntity
+import me.rerere.rikkahub.data.home.ActionCardPayload
+import me.rerere.rikkahub.data.home.ActionCardPayloadParser
 import me.rerere.rikkahub.data.home.ActionCardRepository
 import me.rerere.rikkahub.data.home.PanelEntity
 import me.rerere.rikkahub.data.home.PanelRepository
@@ -21,21 +23,28 @@ data class ConnectorUi(
     val enabled: Boolean,
 )
 
+/** Action card paired with its validated payload so UI never re-parses JSON per recomposition. */
+data class ActionCardUi(
+    val entity: ActionCardEntity,
+    val payload: ActionCardPayload,
+)
+
 data class HomeUiState(
-    val cards: List<ActionCardEntity> = emptyList(),
+    val cards: List<ActionCardUi> = emptyList(),
     val panels: List<PanelEntity> = emptyList(),
     val watchers: List<ScheduledJobEntity> = emptyList(),
     val routines: List<ScheduledJobEntity> = emptyList(),
     val connectors: List<ConnectorUi> = emptyList(),
 ) {
+    val activeJobCount: Int get() = watchers.size + routines.size
+    val activeConnectorCount: Int get() = connectors.count { it.enabled }
     val isEmpty: Boolean
         get() = cards.isEmpty() && panels.isEmpty() && watchers.isEmpty() && routines.isEmpty()
 }
 
 /**
- * Home screen state. Read-only aggregation: pending action cards, generated panels, existing
- * scheduled jobs re-skinned as Watchers/Routines, and MCP servers as connectors. Home never
- * mutates configuration — the Connectors section deep-links into the real settings screens.
+ * Home screen state. Aggregates pending action cards (with validated payloads), generated
+ * panels, existing scheduled jobs as Watchers/Routines, and MCP servers as connectors.
  */
 class HomeViewModel(
     private val actionCardRepository: ActionCardRepository,
@@ -51,7 +60,12 @@ class HomeViewModel(
         settingsStore.settingsFlow,
     ) { cards, panels, jobs, settings ->
         HomeUiState(
-            cards = cards,
+            cards = cards.map { card ->
+                ActionCardUi(
+                    entity = card,
+                    payload = ActionCardPayloadParser.parse(card.payloadJson),
+                )
+            },
             panels = panels,
             watchers = jobs.filter {
                 it.enabled && WatcherClassifier.classify(it.prompt) == WatcherClassifier.Kind.WATCHER

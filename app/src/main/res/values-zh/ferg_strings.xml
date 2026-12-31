@@ -54,4 +54,18 @@
     <string name="home_start_chat">开始新对话</string>
     <string name="home_connector_on">已启用</string>
     <string name="home_connector_off">已关闭</string>
+    <string name="home_greeting_morning">早上好</string>
+    <string name="home_greeting_afternoon">下午好</string>
+    <string name="home_greeting_evening">晚上好</string>
+    <string name="home_action_open_failed">无法打开链接</string>
+    <string name="home_card_reply">回复</string>
+    <string name="home_card_reply_prompt">关于「%1$s」：%2$s</string>
+    <string name="home_panel_preview">预览</string>
+    <string name="home_panel_hide_preview">收起</string>
+    <string name="home_panel_ask">追问</string>
+    <string name="home_panel_create">新建面板</string>
+    <string name="home_panel_ask_prompt">帮我查看或修改「%1$s」主页小应用面板。</string>
+    <string name="home_panel_create_prompt">帮我生成一个交互式主页小应用面板，先简单问我一个问题确认我想追踪什么。</string>
+    <string name="home_cancel">取消</string>
+    <string name="home_delete">删除</string>
 </resources>

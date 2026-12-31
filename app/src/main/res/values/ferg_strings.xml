@@ -54,4 +54,18 @@
     <string name="home_start_chat">Start a conversation</string>
     <string name="home_connector_on">Active</string>
     <string name="home_connector_off">Off</string>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_action_open_failed">Could not open link</string>
+    <string name="home_card_reply">Reply</string>
+    <string name="home_card_reply_prompt">Regarding \"%1$s\": %2$s</string>
+    <string name="home_panel_preview">Preview</string>
+    <string name="home_panel_hide_preview">Hide</string>
+    <string name="home_panel_ask">Ask</string>
+    <string name="home_panel_create">New panel</string>
+    <string name="home_panel_ask_prompt">Let\'s discuss or refine my \"%1$s\" Home panel.</string>
+    <string name="home_panel_create_prompt">Create an interactive Home panel for me. Ask me one quick question about what I want to track first.</string>
+    <string name="home_cancel">Cancel</string>
+    <string name="home_delete">Delete</string>
 </resources>
