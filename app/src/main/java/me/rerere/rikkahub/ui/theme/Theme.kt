@@ -67,8 +67,9 @@ fun RikkahubTheme(
             theme.getColorScheme(dark = darkTheme)
         }
     }
-    val colorSchemeConverted = remember(darkTheme, amoledDarkMode, colorScheme) {
-        if (darkTheme && amoledDarkMode) {
+    val colorOverrides = settings.displaySetting.uiStyle.colorOverrides
+    val colorSchemeConverted = remember(darkTheme, amoledDarkMode, colorScheme, colorOverrides) {
+        val base = if (darkTheme && amoledDarkMode) {
             colorScheme.copy(
                 background = AMOLED_DARK_BACKGROUND,
                 surface = AMOLED_DARK_BACKGROUND,
@@ -76,6 +77,7 @@ fun RikkahubTheme(
         } else {
             colorScheme
         }
+        base.applyColorOverrides(colorOverrides)
     }
     val extendColors = if (darkTheme) ExtendDarkColors else ExtendLightColors
 

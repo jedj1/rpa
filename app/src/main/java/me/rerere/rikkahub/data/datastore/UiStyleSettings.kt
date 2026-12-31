@@ -53,4 +53,34 @@ data class UiStyleSettings(
     val pillButtons: Boolean = true,
     /** Blur/glass intensity for the surfaces that already opt into blur (0..100). */
     val blurStrength: Int = 50,
+    /** Optional per-role ARGB hex color overrides (null = inherit active theme). */
+    val colorOverrides: UiColorOverrides = UiColorOverrides(),
 )
+
+/**
+ * Power-user semantic color overrides. Each field is a packed ARGB Long (e.g. `0xFF4F7942`),
+ * or null to inherit the active preset / dynamic palette. All fields default to null so
+ * older saved preferences decode unchanged.
+ */
+@Serializable
+data class UiColorOverrides(
+    val primary: Long? = null,
+    val onPrimary: Long? = null,
+    val primaryContainer: Long? = null,
+    val onPrimaryContainer: Long? = null,
+    val secondary: Long? = null,
+    val secondaryContainer: Long? = null,
+    val tertiary: Long? = null,
+    val background: Long? = null,
+    val surface: Long? = null,
+    val surfaceContainerHigh: Long? = null,
+    val onSurface: Long? = null,
+    val outlineVariant: Long? = null,
+) {
+    val hasAny: Boolean
+        get() = listOf(
+            primary, onPrimary, primaryContainer, onPrimaryContainer,
+            secondary, secondaryContainer, tertiary,
+            background, surface, surfaceContainerHigh, onSurface, outlineVariant,
+        ).any { it != null }
+}

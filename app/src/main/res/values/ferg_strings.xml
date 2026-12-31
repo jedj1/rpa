@@ -22,4 +22,23 @@
         <item>Weaving</item>
         <item>Sorting</item>
     </string-array>
+
+    <string name="lnf_color_overrides_title">Color overrides</string>
+    <string name="lnf_color_reset_all">Reset all</string>
+    <string name="lnf_color_reset">Reset</string>
+    <string name="lnf_color_apply">Apply</string>
+    <string name="lnf_color_custom">Custom</string>
+    <string name="lnf_color_invalid_hex">Enter #RRGGBB or #AARRGGBB</string>
+    <string name="lnf_color_primary">Primary</string>
+    <string name="lnf_color_on_primary">On primary</string>
+    <string name="lnf_color_primary_container">Primary container</string>
+    <string name="lnf_color_on_primary_container">On primary container</string>
+    <string name="lnf_color_secondary">Secondary</string>
+    <string name="lnf_color_secondary_container">Secondary container</string>
+    <string name="lnf_color_tertiary">Tertiary</string>
+    <string name="lnf_color_background">Background</string>
+    <string name="lnf_color_surface">Surface</string>
+    <string name="lnf_color_surface_high">Surface container high</string>
+    <string name="lnf_color_on_surface">On surface</string>
+    <string name="lnf_color_outline">Outline variant</string>
 </resources>

@@ -199,6 +199,13 @@ fun SettingLookAndFeelPage(vm: SettingVM = koinViewModel()) {
                 }
             }
             item {
+                ColorOverridesSection(
+                    overrides = uiStyleSettings.colorOverrides,
+                    onChange = { next -> updateUiStyle { s -> s.copy(colorOverrides = next) } },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+            item {
                 SectionTitle(stringResource(R.string.setting_lnf_preview))
                 StylePreview(
                     uiStyleSettings = uiStyleSettings,

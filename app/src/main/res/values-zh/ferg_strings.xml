@@ -22,4 +22,23 @@
         <item>编排中</item>
         <item>整理中</item>
     </string-array>
+
+    <string name="lnf_color_overrides_title">颜色覆盖</string>
+    <string name="lnf_color_reset_all">全部重置</string>
+    <string name="lnf_color_reset">重置</string>
+    <string name="lnf_color_apply">应用</string>
+    <string name="lnf_color_custom">自定义</string>
+    <string name="lnf_color_invalid_hex">请输入 #RRGGBB 或 #AARRGGBB</string>
+    <string name="lnf_color_primary">主色</string>
+    <string name="lnf_color_on_primary">主色文字</string>
+    <string name="lnf_color_primary_container">主色容器</string>
+    <string name="lnf_color_on_primary_container">主色容器文字</string>
+    <string name="lnf_color_secondary">辅色</string>
+    <string name="lnf_color_secondary_container">辅色容器</string>
+    <string name="lnf_color_tertiary">第三色</string>
+    <string name="lnf_color_background">背景</string>
+    <string name="lnf_color_surface">表面</string>
+    <string name="lnf_color_surface_high">高对比表面容器</string>
+    <string name="lnf_color_on_surface">表面文字</string>
+    <string name="lnf_color_outline">轮廓变体</string>
 </resources>
