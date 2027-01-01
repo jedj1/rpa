@@ -73,19 +73,8 @@ data class Assistant(
     val subAgentModelIds: List<Uuid> = emptyList(),
     val subAgentSystemPrompt: String = "",
     val maxConcurrentSubAgents: Int = 3,
-    /**
-     * Tool-call iterations one turn may take before it is force-ended. `0` = unlimited: the
-     * turn runs until the model finishes on its own, so long tool chains are never cut off.
-     * Manual entries clamp to 1..1_000_000 (Assistant → Basic settings).
-     */
+    // Legacy serialized fields retained so older assistant exports and saved settings remain readable.
     val maxToolSteps: Int = 0,
-    /**
-     * Per-turn wall-clock budget override for THIS assistant, in milliseconds. `0` = use the
-     * global default (ToolRuntimeLimits.turnBudgetMs, Settings → Termux); 1..1_000_000 ms =
-     * this assistant's own budget (1 ms is clamped up to 1 ms — effectively instant force-end,
-     * 1_000_000 ms ≈ 16.7 min). Sub-agents dispatched by this assistant inherit the same
-     * budget through SubAgentEngine → GenerationLoop, same as maxToolSteps does.
-     */
     val turnBudgetMs: Long = 0,
     // Phase 15 — Per-task token budget. Both null = no budget enforcement. The LLM
     // checks via `check_token_usage`; auto-stop integration into GenerationHandler is

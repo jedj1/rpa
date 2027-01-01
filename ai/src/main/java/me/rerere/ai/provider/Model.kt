@@ -19,6 +19,15 @@ data class Model(
     val abilities: List<ModelAbility> = emptyList(),
     val tools: Set<BuiltInTools> = emptySet(),
     val providerOverwrite: ProviderSetting? = null,
+    /** Optional user-owned capability overrides; null keeps provider/registry detection. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val manualToolCalling: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val manualReasoning: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val manualImageInput: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val manualImageOutput: Boolean? = null,
     /**
      * Per-model thinking depth. Null falls back to the assistant-level setting
      * (migration path); once the user adjusts it here, this takes precedence.

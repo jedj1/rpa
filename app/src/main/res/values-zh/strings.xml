@@ -1893,8 +1893,7 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="setting_page_tool_approvals_revoke">移除</string>
   <string name="setting_page_tool_approvals_revoke_all">清空黑名单</string>
   <string name="setting_page_tool_approvals_switch_desc">运行前询问</string>
-  <string name="setting_page_tool_approvals_floor_badge">始终需要审批 — 无法关闭</string>
-  <string name="setting_page_tool_approvals_mcp_note">来自 MCP 服务器的工具在通用/手动模式下需要审批（自动模式豁免）；少数高权限工具始终需要审批，无法关闭。</string>
+  <string name="setting_page_tool_approvals_mcp_note">通用模式下仅下方开启的工具需要审批；手动模式下所有工具都需要审批；自动模式下无需询问。</string>
   <string name="setting_page_tool_approvals_search">搜索工具</string>
   <string name="setting_page_tool_approvals_add_recommended">加入常见危险工具</string>
   <string name="setting_page_tool_approvals_no_match">没有匹配的工具。</string>
@@ -1904,10 +1903,10 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="setting_page_tool_approvals_mode_auto">自动</string>
   <string name="setting_page_tool_approvals_mode_semi">通用</string>
   <string name="setting_page_tool_approvals_mode_manual">手动</string>
-  <string name="setting_page_tool_approvals_auto_desc">所有工具无需询问直接运行 — 包括 MCP 服务器提供的工具。仅提权类操作（添加 MCP 服务器、技能安装、代码执行、密钥库、NFC 写入）仍每次询问。</string>
+  <string name="setting_page_tool_approvals_auto_desc">所有工具无需询问直接运行 — 包括 MCP 服务器提供的工具及黑名单中开启的工具。</string>
   <string name="setting_page_tool_approvals_semi_desc">只有下方黑名单中的工具在运行前会询问。</string>
   <string name="setting_page_tool_approvals_manual_desc">每个工具调用都会询问确认。在提示上点「本次对话允许」可减少可信工具的打扰。</string>
-  <string name="setting_page_tool_approvals_blacklist_ignored">自动模式下黑名单被忽略 — 所有工具无需询问（提权类除外）。</string>
+  <string name="setting_page_tool_approvals_blacklist_ignored">自动模式下黑名单被忽略 — 所有工具均无需询问。</string>
   <string name="setting_page_tool_approvals_blacklist_manual">手动模式下每个工具都会询问。下方黑名单仅在通用模式下生效。</string>
   <string name="setting_page_tool_approvals_auto_dialog_title">切换到自动模式？</string>
   <string name="setting_page_tool_approvals_auto_dialog_body">每个工具 — 本地 shell、SSH、文件写入、屏幕自动化、Telegram 外发、MCP 服务器工具、以及黑名单里的全部工具 — 都将无需询问你直接运行。
@@ -2710,12 +2709,6 @@ HARDLINE 保护仍然生效：rm -rf /、mkfs、shutdown / reboot、向块设备
   <string name="assistant_page_max_concurrent_subagents">并发子 agent 数</string>
   <string name="assistant_page_max_concurrent_subagents_desc">本助手同一时刻最多在跑的子 agent 数量。</string>
   <string name="assistant_page_max_concurrent_subagents_hint">0 = 不限制，或取值 %1$d 到 %2$d。</string>
-  <string name="assistant_page_max_tool_steps">工具调用轮数</string>
-  <string name="assistant_page_max_tool_steps_desc">一轮回复最多可执行的工具调用轮数，超过会被强制结束。0 = 不限制，长任务不会被截断。</string>
-  <string name="assistant_page_max_tool_steps_hint">0 = 不限制，或 1 到 1000000。</string>
-  <string name="assistant_page_turn_budget">回合预算（毫秒）</string>
-  <string name="assistant_page_turn_budget_desc">此助手的单回合总时长上限（含模型与工具）。0 = 使用全局默认（设置 → Termux）。范围 1 到 1,000,000,000,000 毫秒。</string>
-  <string name="assistant_page_turn_budget_hint">0 = 默认 · 1..1000000000000 毫秒</string>
   <string name="assistant_page_sub_agent_model">子 agent 模型</string>
   <string name="assistant_page_sub_agent_model_desc">派发未指定模型时子 agent 使用的模型。指向更便宜的模型可降低编排成本；留空则继承当前会话模型。</string>
   <string name="assistant_sub_agent_models_title">子 agent 模型轮换</string>

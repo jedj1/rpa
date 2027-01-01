@@ -44,7 +44,6 @@ import me.rerere.rikkahub.data.agentdef.LocalToolGroups
 import me.rerere.rikkahub.data.ai.tools.LocalToolInventory
 import me.rerere.rikkahub.data.ai.tools.LocalToolPalette
 import me.rerere.rikkahub.data.ai.tools.LocalTools
-import me.rerere.rikkahub.data.ai.tools.ToolApprovalDefaults
 import me.rerere.rikkahub.data.ai.tools.ApprovalMode
 import me.rerere.rikkahub.data.ai.tools.ToolApprovalPolicy
 import me.rerere.rikkahub.data.preferences.ToolApprovalPreferences
@@ -62,11 +61,9 @@ import org.koin.compose.koinInject
  * time), so the names shown can never drift from the surface the model actually receives, and a
  * switch is simply "is this tool on the blacklist".
  *
- * Two things cannot be switched off: the non-waivable floor
- * ([ToolApprovalDefaults.NO_ALWAYS_ALLOW] — privilege-escalation surfaces) and every opaque
- * `mcp__*` relayed tool. Their rows render an on, disabled switch. The three-mode selector at
- * the top picks the posture: Auto (everything but the floor auto-approves), Semi (blacklist
- * decides), Manual (every call asks).
+ * Every listed tool uses the same blacklist switch, including formerly locked tools. The
+ * three-mode selector at the top picks the posture: Auto (all tools
+ * auto-approve), Semi (blacklist decides), Manual (every call asks).
  */
 @Composable
 fun SettingToolApprovalsPage() {
@@ -145,7 +142,7 @@ fun SettingToolApprovalsPage() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Three-mode selector: Auto / Semi / Manual. Replaces the old YOLO toggle.
-            // Auto still asks for the floor (mcp_add, eval_js, …); Manual asks for everything.
+            // Auto waives all prompts; Semi uses the blacklist; Manual asks for every tool.
             item {
                 Column(
                     modifier = Modifier
@@ -288,17 +285,12 @@ fun SettingToolApprovalsPage() {
                                     title = { Text(stringResource(localToolTitleRes(group))) },
                                 ) {
                                     rows.forEach { hit ->
-                                        val floor = ToolApprovalDefaults.isHardFloor(hit.name)
-                                        val checked = floor || hit.name in blacklist
+                                        val checked = hit.name in blacklist
                                         item(
                                             headlineContent = { Text(hit.name) },
                                             supportingContent = {
                                                 Text(
-                                                    text = if (floor) {
-                                                        stringResource(R.string.setting_page_tool_approvals_floor_badge)
-                                                    } else {
-                                                        stringResource(R.string.setting_page_tool_approvals_switch_desc)
-                                                    },
+                                                    text = stringResource(R.string.setting_page_tool_approvals_switch_desc),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
@@ -306,7 +298,7 @@ fun SettingToolApprovalsPage() {
                                             trailingContent = {
                                                 Switch(
                                                     checked = checked,
-                                                    enabled = !floor,
+                                                    enabled = true,
                                                     onCheckedChange = { next ->
                                                         scope.launch { prefs.setBlacklisted(hit.name, next) }
                                                     },

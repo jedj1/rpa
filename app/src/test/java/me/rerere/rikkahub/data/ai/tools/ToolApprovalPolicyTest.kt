@@ -8,11 +8,8 @@ import org.junit.Test
  * The mode-era approval decision, exercised as a pure function so the whole matrix runs on
  * a bare JVM. Ordering matters and each branch gets its own case.
  *
- * ★拍板 (2026-10-16): Auto waives opaque relayed `mcp__*` tools — an agent build whose MCP
- * calls all ask is not autonomous. (2026-12-25) Auto now waives EVERYTHING: the device owner
- * picked "no friction", so the named privilege-escalation floor
- * ([ToolApprovalDefaults.NO_ALWAYS_ALLOW]) is waived in Auto too. SEMI / MANUAL still honour
- * the floor.
+ * Formerly locked privilege-escalation and relayed MCP tools follow the same interactive
+ * Auto / Semi / Manual policy as every other tool.
  */
 class ToolApprovalPolicyTest {
 
@@ -90,22 +87,20 @@ class ToolApprovalPolicyTest {
         assertTrue(decide("read_file", mode = ApprovalMode.MANUAL, allowedForChat = true))
     }
 
-    // --- floor (applies to every mode) ---
+    // --- formerly locked tools follow the regular mode policy ---
 
     @Test
-    fun `floor asks in semi even when not on blacklist`() {
-        assertFalse(decide("eval_javascript", mode = ApprovalMode.SEMI))
-        assertFalse(decide("grant_directory_access", mode = ApprovalMode.SEMI))
+    fun `formerly locked tools follow semi blacklist`() {
+        val names = listOf("eval_javascript", "grant_directory_access", "mcp_add", "mcp__server__tool")
+        names.forEach { name ->
+            assertTrue("$name should auto-approve when not blacklisted", decide(name, mode = ApprovalMode.SEMI))
+            assertFalse("$name should ask when blacklisted", decide(name, blacklist = setOf(name), mode = ApprovalMode.SEMI))
+        }
     }
 
     @Test
-    fun `floor asks in manual`() {
+    fun `formerly locked tools follow manual mode`() {
         assertFalse(decide("eval_javascript", mode = ApprovalMode.MANUAL))
-    }
-
-    @Test
-    fun `opaque mcp tools still ask in semi and manual`() {
-        assertFalse(decide("mcp__server__tool", mode = ApprovalMode.SEMI))
         assertFalse(decide("mcp__server__tool", mode = ApprovalMode.MANUAL))
     }
 
@@ -119,9 +114,8 @@ class ToolApprovalPolicyTest {
     }
 
     @Test
-    fun `a chat grant cannot waive the floor outside auto`() {
-        // In AUTO the floor is waived wholesale, so the grant is moot; the grant also cannot
-        // make the floor ask (it only ever suppresses prompts).
+    fun `a chat grant does not override manual mode`() {
+        // Grants can suppress prompts in Semi but do not change Manual mode's behavior.
         assertTrue(decide("eval_javascript", allowedForChat = true, mode = ApprovalMode.AUTO))
         assertFalse(decide("mcp__server__tool", allowedForChat = true, mode = ApprovalMode.MANUAL))
     }

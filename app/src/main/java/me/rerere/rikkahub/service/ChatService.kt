@@ -46,6 +46,7 @@ import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.ProviderManager
+import me.rerere.ai.provider.TextGenerationResult
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.ui.ToolApprovalState
 import me.rerere.ai.ui.UIMessage
@@ -164,6 +165,15 @@ private const val AUTO_CONTINUE_MAX_CHAIN = 3
 private const val COMPACTION_REQUEST_TIMEOUT_MS = 3 * 60_000L
 private const val COMPACTION_TOTAL_TIMEOUT_MS = 8 * 60_000L
 private const val COMPACTION_MAX_REQUEST_OUTPUT_TOKENS = 16_384
+
+/**
+ * Floor for the API-side output cap of a single compaction request. The prose target
+ * ("Target approximately N tokens") is prompt guidance only; the request cap must stay well
+ * above it because reasoning models spend their output budget on `reasoning_content` before
+ * emitting `content` — a cap equal to the prose target made thinking models return blank
+ * summaries (finish_reason=length) and fail the whole compaction.
+ */
+private const val COMPACTION_MIN_REQUEST_OUTPUT_TOKENS = 2_048
 private const val MAX_PARALLEL_COMPACTION_REQUESTS = 4
 private const val MAX_FULL_CONTEXT_MAP_GROUPS = 8
 /**
@@ -1916,14 +1926,11 @@ class ChatService(
                 settings = settings,
                 model = model,
                 processingStatus = session.processingStatus,
-                // Per-conversation tool-step cap: a sub-agent run registers its `max_trips`
-                // here for exactly its own lifetime (see ConversationToolStepLimits). Every
-                // other conversation uses the assistant's own "Tool call iterations" setting
-                // (Assistant → Basic): 0 = unlimited, > 0 = the cap itself, so long tool
-                // chains are only cut off when the owner asks for it.
+                // A sub-agent run can register a per-conversation `max_trips` override;
+                // ordinary turns use the app-wide limit from Generations settings.
                 maxSteps = me.rerere.rikkahub.data.ai.limits.ConversationToolStepLimits
                     .get(conversation.id)
-                    ?: assistant.maxToolSteps,
+                    ?: me.rerere.rikkahub.data.ai.limits.ToolRuntimeLimits.maxToolSteps,
                 // Read once per call so the surface that wrote the addendum (Telegram bot,
                 // anything else) gets its runtime context into the system prompt without
                 // having to plumb a parameter all the way through sendMessage. Returns null
@@ -3342,19 +3349,60 @@ class ChatService(
                 )
             }
 
-            val result = withTimeout(COMPACTION_REQUEST_TIMEOUT_MS) {
-                withContext(UsageCallContext(purpose = UsagePurpose.COMPACTION, conversationId = conversation.id.toString())) { providerHandler.generateText(
-                    providerSetting = provider,
-                    messages = listOf(UIMessage.user(prompt)),
-                    params = backgroundTextGenerationParams(model, conversation.id).copy(
-                        maxTokens = requestedTargetTokens,
-                    ),
-                ) }
+            // The prose target belongs in the prompt ("Target approximately N tokens"), not in
+            // the API-side cap: reasoning models spend the output budget on reasoning_content
+            // before writing content, so capping the request at the target itself made them
+            // return blank summaries. Keep the request cap at a comfortable multiple of the
+            // target and trim prose later if the model overshoots.
+            val requestOutputCap = (requestedTargetTokens * 4)
+                .coerceAtLeast(COMPACTION_MIN_REQUEST_OUTPUT_TOKENS)
+                .coerceAtMost(COMPACTION_MAX_REQUEST_OUTPUT_TOKENS)
+
+            suspend fun requestSummary(cap: Int): TextGenerationResult =
+                withTimeout(COMPACTION_REQUEST_TIMEOUT_MS) {
+                    withContext(UsageCallContext(purpose = UsagePurpose.COMPACTION, conversationId = conversation.id.toString())) { providerHandler.generateText(
+                        providerSetting = provider,
+                        messages = listOf(UIMessage.user(prompt)),
+                        params = backgroundTextGenerationParams(model, conversation.id).copy(
+                            maxTokens = cap,
+                        ),
+                    ) }
+                }
+
+            val result = try {
+                requestSummary(requestOutputCap)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // CancellationException IS an IllegalStateException subtype on the JVM: without
+                // this rethrow the retry below would swallow "user pressed stop" and the
+                // per-request timeout, and run the whole summarizer request a second time.
+                throw e
+            } catch (e: IllegalStateException) {
+                // Blank content usually means the model spent the whole cap on reasoning.
+                // One raised-cap retry gives it room to finish thinking and write the summary.
+                Log.w(
+                    TAG,
+                    "Compaction request returned blank output; retrying once with a raised output cap",
+                    e,
+                )
+                requestSummary(COMPACTION_MAX_REQUEST_OUTPUT_TOKENS)
             }
 
-            return result.message.toText().trim()
-                .takeIf { it.isNotBlank() }
-                ?: throw IllegalStateException("Failed to generate compressed summary")
+            val summary = result.message.toText().trim()
+            if (summary.isNotBlank()) return summary
+            // Recover summaries that a reasoning model parked in reasoning_content instead of
+            // content — still a faithful compression of the source, just misrouted.
+            val reasoningFallback = result.message.parts
+                .filterIsInstance<UIMessagePart.Reasoning>()
+                .joinToString("\n") { it.reasoning }
+                .trim()
+            if (reasoningFallback.isNotBlank()) return reasoningFallback
+
+            throw IllegalStateException(
+                "Failed to generate compressed summary " +
+                    "(finish_reason=${result.finishReason ?: "unknown"}, " +
+                    "content=${result.message.toText().length} chars, " +
+                    "reasoning=${reasoningFallback.length} chars)",
+            )
         }
 
         // Ordinary compression is a map pass over a small number of large groups. The full

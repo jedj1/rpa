@@ -7,29 +7,20 @@ package me.rerere.rikkahub.data.ai.tools
  * into the build. Instead every tool is routed through the runtime decision
  * ([ToolApprovalPolicy.shouldAutoApprove] via `ChatService.isToolAutoApproved`) and the user
  * says which tools must ask by putting them on a **blacklist** (Settings → Tool approvals).
- * By default that blacklist is empty: nothing asks. Two things cannot be waived by leaving
- * them off the blacklist, because they are not the user's to waive at the call site:
- *
- *  - [NO_ALWAYS_ALLOW] — a small, hard floor of privilege-escalation surfaces. Never
- *    auto-approved, cannot be removed from the asking set, no "always" shortcut.
- *  - Every `mcp__*` relayed tool — an MCP server's surface is opaque to us, so a call to one
- *    always asks (again, no blanket grant).
+ * By default that blacklist is empty: nothing asks. [NO_ALWAYS_ALLOW] and relayed MCP names
+ * remain metadata for headless/sub-agent safety checks, but do not override interactive mode.
  *
  * [DANGEROUS_TOOLS] is the curated list of side-effecting / privacy-reading tools. It no
  * longer gates anything; it is what the Settings screen offers as a one-tap "add the usual
  * suspects to the blacklist" starting point, so the safe behaviour is one tap away without
  * being forced on anyone.
  *
- * The command-level [HardlineCommandGuard] floor is separate and still unconditional: even a
- * blacklist miss and YOLO cannot push `rm -rf /` through.
+ * The command-level [HardlineCommandGuard] remains unconditional: even Auto cannot push
+ * `rm -rf /` through.
  */
 object ToolApprovalDefaults {
 
-    /**
-     * The `mcp__` namespace prefix `buildMcpToolName` puts on every relayed MCP tool. Kept
-     * here as well as at the call sites so the approval floor and the hardline floor agree on
-     * what "this is an opaque MCP call" means.
-     */
+    /** The `mcp__` namespace prefix used for identifying relayed MCP tools. */
     const val MCP_TOOL_PREFIX: String = "mcp__"
 
     /**
@@ -224,14 +215,14 @@ object ToolApprovalDefaults {
         // Skill import (Phase 16) — pulls a markdown / JSON skill from an arbitrary URL
         // (or from raw text the LLM already fetched via ssh / curl / MCP) and installs
         // it. Whatever is in the skill rides along with the assistant's tool surface,
-        // so this is privilege-escalation-adjacent. NO_ALWAYS_ALLOW below.
+        // so this is privilege-escalation-adjacent. It is also refused in unattended runs.
         "skill_install_from_url",
         "skill_install_from_text",
 
         // JS skills (Phase 18) — run a skill's JavaScript inside a hidden WebView.
         // The script can issue arbitrary network requests on behalf of the user, so
         // every invocation gets per-call approval. Eligible for "Always allow" once a
-        // particular skill is trusted (NOT in NO_ALWAYS_ALLOW — the skill's body has
+        // particular skill is trusted (not refused headless — the skill's body has
         // already been reviewed at install time).
         "run_js",
 
@@ -277,14 +268,14 @@ object ToolApprovalDefaults {
         // list_granted_directories, list_zip_contents) are deliberately NOT in this set.
         "send_sms",                 // sends a real SMS — costs money / leaves the device
         "set_wallpaper",            // changes a visible device setting
-        "keystore_generate_key",    // creates a hardware key (NO_ALWAYS_ALLOW below)
+        "keystore_generate_key",    // creates a hardware key
         "keystore_sign",            // signs arbitrary data with the user's key
         "keystore_encrypt",         // encrypts with the user's key
-        "keystore_decrypt",         // decrypts ciphertext (NO_ALWAYS_ALLOW below)
+        "keystore_decrypt",         // decrypts ciphertext
         "keystore_delete_key",      // destroys a key
         "nfc_read_tag",             // opens a foreground reader session
-        "nfc_write_tag",            // writes NDEF to a physical tag (NO_ALWAYS_ALLOW below)
-        "grant_directory_access",   // persistent read+write to a whole tree (NO_ALWAYS_ALLOW below)
+        "nfc_write_tag",            // writes NDEF to a physical tag
+        "grant_directory_access",   // persistent read+write to a whole tree
         "zip_files",                // writes an archive to disk / a granted tree
         "unzip_file",               // writes extracted files to disk / a granted tree
 
@@ -302,38 +293,20 @@ object ToolApprovalDefaults {
     )
 
     /**
-     * The hard floor: tools that require a fresh confirmation on **every single call**, no
-     * matter what. Reserved for tools that are inherently privilege-escalation surfaces —
-     * adding an MCP server is exactly that, since a hostile server can exfiltrate anything
-     * reachable through the assistant's tool set.
-     *
-     * In SEMI / MANUAL these are neither removable from the asking set (leaving them off
-     * the blacklist does not waive them) nor eligible for the per-call shortcut. Only AUTO —
-     * which waives the set entirely — and the command floor [HardlineCommandGuard] sit above
-     * this set.
+     * Tools that must be refused in unattended/headless agent surfaces. Interactive approval
+     * mode and blacklist settings still govern these tools like every other tool.
      */
     val NO_ALWAYS_ALLOW: Set<String> = setOf(
         "mcp_add",
         "mcp_update",
-        // eval_javascript runs arbitrary code in the QuickJS engine. Even with a wall-clock
-        // timeout + a bounded native heap/stack, the code itself is attacker-controllable, so
-        // a blanket "Always Allow" would hand unattended cron / Telegram paths a standing
-        // arbitrary-code primitive. Require a per-call confirmation every time.
+        // eval_javascript is refused in unattended paths because it executes caller-supplied code.
         "eval_javascript",
-        // Phase 16 — skill_install_from_url + skill_install_from_text. The skill body is
-        // fetched from an arbitrary URL (or supplied as raw text via any other tool, e.g.
-        // ssh_exec / termux_run_command for authenticated servers) and installed against
-        // the assistant's tool surface. We require per-call approval every single time so
-        // the user reviews the URL / source-label + skill name.
+        // Skill installs are refused by headless policy; interactive mode governs prompts.
         "skill_install_from_url",
         "skill_install_from_text",
-        // Phase 21 / Pass 2 — browser_eval_js runs arbitrary JavaScript in a real WebView
-        // with the user's cookies, localStorage, and authenticated fetch surface. Even
-        // after HARDLINE filters out shell-shaped strings + obvious dynamic-eval patterns,
-        // the residual surface is too broad to ever blanket-allow. Every invocation gets
-        // an explicit per-call approval card, no exceptions.
+        // browser_eval_js is refused by unattended policy; interactive mode governs prompts.
         "browser_eval_js",
-        // Phase 25 — privilege-escalation surfaces that must confirm every single call:
+        // Phase 25 — privileged tools refused by unattended policy:
         //  - keystore_generate_key: mints a hardware key that later sign/encrypt calls trust
         //  - keystore_decrypt: turns ciphertext back into plaintext the model then reads
         //  - nfc_write_tag: permanently rewrites a physical tag's contents
@@ -345,12 +318,7 @@ object ToolApprovalDefaults {
         "grant_directory_access",
     )
 
-    /**
-     * True when [toolName] is on the non-waivable floor: a member of [NO_ALWAYS_ALLOW] or an
-     * opaque relayed MCP tool (`mcp__*`). Such a tool asks on every call regardless of the
-     * user's blacklist; the only exception is Auto mode, which waives relayed `mcp__*` calls
-     * (拍板 2026-10-16) but never the named [NO_ALWAYS_ALLOW] set.
-     */
+    /** True when [toolName] is on the stricter unattended/headless safety set. */
     fun isHardFloor(toolName: String): Boolean =
         toolName in NO_ALWAYS_ALLOW || toolName.startsWith(MCP_TOOL_PREFIX)
 }

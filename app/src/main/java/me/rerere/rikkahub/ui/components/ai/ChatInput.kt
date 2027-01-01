@@ -193,12 +193,15 @@ fun ChatInput(
     fun sendMessage() {
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
+        val interject = onInterjectClick
         when {
-            // P0 stop-fix: the button renders as Stop whenever loading (showStop = loading),
-            // so tap must ALWAYS cancel — including with a draft typed. Previously stop only
-            // fired on an empty draft, which left users typing a follow-up with no reachable
-            // way to end the generation (reported as "end generation hangs").
-            loading -> onCancelClick()
+            // Empty draft while generating: the tap IS the stop button.
+            loading && state.isEmpty() -> onCancelClick()
+            // Generating with a draft: tap interjects — joins the running turn
+            // immediately, the way mid-generation sends always worked. A dedicated
+            // stop icon sits left of the send arrow (see below) so Stop never
+            // disappears; unwired callers queue via onSendClick as before.
+            loading && interject != null -> interject()
             else -> onSendClick()
         }
     }
@@ -206,14 +209,7 @@ fun ChatInput(
     fun sendMessageWithoutAnswer() {
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
-        val interject = onInterjectClick
-        when {
-            // Long-press while generating = interject into the running turn (its old slot,
-            // tap, is now always Stop). Falls back to cancel when interjection is unwired.
-            loading && interject != null -> interject()
-            loading -> onCancelClick()
-            else -> onLongSendClick()
-        }
+        if (loading && state.isEmpty()) onCancelClick() else onLongSendClick()
     }
 
     val asr = LocalASRState.current
@@ -476,10 +472,29 @@ fun ChatInput(
                                     AsrButton(state = asrState, onClick = onAsrClick)
                                 }
 
-                                // Two-faced slot: Stop while a generation runs (tap always
-                                // cancels, long-press interjects), otherwise the voice entry /
-                                // send arrow. While a dictation recording is live the microphone
-                                // stays (the transcript itself would otherwise flip the slot).
+                                // Dedicated stop while generating with a draft: the send slot
+                                // stays an interject arrow (tap joins the running turn), so
+                                // Stop lives on its own icon — visible in every state. Restores
+                                // what 987decb9's always-Stop slot had erased: mid-generation
+                                // sends became impossible with a draft typed.
+                                if (loading && !state.isEmpty()) {
+                                    ActionIconButton(onClick = onCancelClick) {
+                                        Icon(
+                                            imageVector = HugeIcons.Cancel01,
+                                            contentDescription = stringResource(R.string.stop),
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+
+                                // Two-faced slot: while generating with an empty draft it is
+                                // Stop (tap cancels); once a draft exists it is the send
+                                // arrow — tap sends, or mid-generation it interjects into the
+                                // running turn. The dedicated stop chip above keeps Stop one
+                                // tap away in the draft case too. While a dictation recording
+                                // is live the microphone stays (the transcript itself would
+                                // otherwise flip the slot).
                                 val voiceAvailable =
                                     !voiceState.isActive && (asrState.isAvailable || asrState.isRecording)
                                 when {
@@ -716,11 +731,11 @@ private fun SendButton(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // P0 stop-fix: while a generation is running, the button is ALWAYS Stop. Previously
-    // it was Stop only when the input was empty, so a user typing a follow-up message had
-    // no visible way to end the generation — reported as "end generation hangs".
-    // Interject (the long-press action) covers the send-while-generating need instead.
-    val showStop = loading
+    // Stop while generating with an EMPTY draft (tap cancels). With a draft typed the slot
+    // stays a send arrow whose tap INTERJECTS (joins the running turn — the long-standing
+    // mid-generation behavior), and a dedicated stop icon beside the arrow (see the
+    // two-faced slot) keeps Stop visible and one tap away in every state.
+    val showStop = loading && empty
     val containerColor = when {
         showStop -> MaterialTheme.colorScheme.errorContainer
         empty -> MaterialTheme.colorScheme.surfaceContainerHigh

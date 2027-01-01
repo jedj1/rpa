@@ -42,6 +42,11 @@ import me.rerere.ai.provider.Provider
 import me.rerere.ai.provider.ProviderManager
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
+import me.rerere.ai.provider.effectiveAbilities
+import me.rerere.ai.provider.effectiveInputModalities
+import me.rerere.ai.provider.effectiveOutputModalities
+import me.rerere.ai.provider.resolveReasoningLevel
+import me.rerere.ai.provider.normalizeReasoningLevel
 import me.rerere.ai.provider.providers.openai.ResponseStreamErrorException
 import me.rerere.ai.registry.ModelRegistry
 import me.rerere.ai.ui.UIMessage
@@ -758,13 +763,8 @@ class GenerationLoop(
 
         val turnStartMs = android.os.SystemClock.elapsedRealtime()
         var loopGuardTripCount = 0
-        // Per-assistant wall-clock budget (Assistant → Basic): 0 = use the global default
-        // (ToolRuntimeLimits.turnBudgetMs, Settings → Termux); 1..1_000_000_000_000 ms =
-        // this assistant's own cap. Unlimited is expressed as the trillion-ms ceiling (~31.7
-        // years) rather than a nullable field, so every read site stays a plain Long compare.
-        val effectiveTurnBudgetMs =
-            if (assistant.turnBudgetMs in 1..1_000_000_000_000L) assistant.turnBudgetMs
-            else ToolRuntimeLimits.turnBudgetMs
+        // The per-turn wall-clock budget is app-wide and configured in Generations settings.
+        val effectiveTurnBudgetMs = ToolRuntimeLimits.turnBudgetMs
 
         // maxSteps <= 0 = unlimited: the turn runs until the model finishes on its own, so a
         // long tool chain is never force-ended by the step cap. (The wall-clock cap and the
@@ -1800,7 +1800,11 @@ class GenerationLoop(
         val preStreamMessages = messages
         var messages: List<UIMessage> = preStreamMessages
         val params = TextGenerationParams(
-            model = model,
+            model = model.copy(
+                abilities = model.effectiveAbilities(),
+                inputModalities = model.effectiveInputModalities(),
+                outputModalities = model.effectiveOutputModalities(),
+            ),
             temperature = assistant.temperature,
             topP = assistant.topP,
             maxTokens = assistant.maxTokens,
@@ -1812,9 +1816,15 @@ class GenerationLoop(
             // Per-conversation thinking-depth override (a sub-agent run's `reasoning_level`),
             // pinned for exactly the run's lifetime; otherwise the model's own level, and
             // finally the assistant's legacy level (migration fallback).
-            reasoningLevel = conversationId?.let { ConversationReasoningOverrides.get(it) }
-                ?: model.reasoningLevel
-                ?: assistant.reasoningLevel,
+            reasoningLevel = normalizeReasoningLevel(
+                level = resolveReasoningLevel(
+                    modelLevel = conversationId?.let { ConversationReasoningOverrides.get(it) }
+                        ?: model.reasoningLevel,
+                    providerDefault = provider.reasoningDefault,
+                    assistantLevel = assistant.reasoningLevel,
+                ),
+                allowed = provider.reasoningLevels,
+            ),
             customHeaders = buildList {
                 addAll(assistant.customHeaders)
                 addAll(model.customHeaders)

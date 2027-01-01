@@ -116,8 +116,12 @@ fun SettingLookAndFeelPage(vm: SettingVM = koinViewModel()) {
                         onClick = {
                             // Ferg is the Ferngeist look: switch the app theme to the Fern
                             // palette too, so fonts and color arrive together (one tap).
+                            // Dynamic color must go OFF at the same time: it defaults on and,
+                            // on Android 12+, the wallpaper palette branch in RikkahubTheme
+                            // wins before themeId is consulted — the Fern scheme would never
+                            // render. Re-enable it any time from Settings → Theme.
                             vm.updateSettings { current ->
-                                current.copy(themeId = "ferg")
+                                current.copy(themeId = "ferg", dynamicColor = false)
                             }
                             updateUiStyle { it.copy(preset = UiStylePreset.FERG) }
                         },

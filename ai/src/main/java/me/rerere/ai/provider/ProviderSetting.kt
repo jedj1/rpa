@@ -30,6 +30,10 @@ sealed class ProviderSetting {
     abstract val models: List<Model>
     abstract val balanceOption: BalanceOption
     abstract val customHeaders: List<CustomHeader>
+    /** Provider-specific default used when a model has no explicit reasoning override. */
+    abstract val reasoningDefault: me.rerere.ai.core.ReasoningLevel
+    /** Empty means the provider's normal supported-level policy. */
+    abstract val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>
 
     abstract val builtIn: Boolean
     abstract val description: @Composable() () -> Unit
@@ -46,6 +50,8 @@ sealed class ProviderSetting {
         models: List<Model> = this.models,
         balanceOption: BalanceOption = this.balanceOption,
         customHeaders: List<CustomHeader> = this.customHeaders,
+        reasoningDefault: me.rerere.ai.core.ReasoningLevel = this.reasoningDefault,
+        reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = this.reasoningLevels,
         builtIn: Boolean = this.builtIn,
         description: @Composable (() -> Unit) = this.description,
         shortDescription: @Composable (() -> Unit) = this.shortDescription,
@@ -60,6 +66,8 @@ sealed class ProviderSetting {
         override var models: List<Model> = emptyList(),
         override val balanceOption: BalanceOption = BalanceOption(),
         override val customHeaders: List<CustomHeader> = emptyList(),
+        override val reasoningDefault: me.rerere.ai.core.ReasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO,
+        override val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = emptyList(),
         @Transient override val builtIn: Boolean = false,
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
@@ -105,6 +113,8 @@ sealed class ProviderSetting {
             models: List<Model>,
             balanceOption: BalanceOption,
             customHeaders: List<CustomHeader>,
+            reasoningDefault: me.rerere.ai.core.ReasoningLevel,
+            reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>,
             builtIn: Boolean,
             description: @Composable (() -> Unit),
             shortDescription: @Composable (() -> Unit),
@@ -115,6 +125,8 @@ sealed class ProviderSetting {
                 name = name,
                 models = models,
                 customHeaders = customHeaders,
+                reasoningDefault = reasoningDefault,
+                reasoningLevels = reasoningLevels,
                 builtIn = builtIn,
                 description = description,
                 balanceOption = balanceOption,
@@ -132,6 +144,8 @@ sealed class ProviderSetting {
         override var models: List<Model> = emptyList(),
         override val balanceOption: BalanceOption = BalanceOption(),
         override val customHeaders: List<CustomHeader> = emptyList(),
+        override val reasoningDefault: me.rerere.ai.core.ReasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO,
+        override val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = emptyList(),
         @Transient override val builtIn: Boolean = false,
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
@@ -173,6 +187,8 @@ sealed class ProviderSetting {
             models: List<Model>,
             balanceOption: BalanceOption,
             customHeaders: List<CustomHeader>,
+            reasoningDefault: me.rerere.ai.core.ReasoningLevel,
+            reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>,
             builtIn: Boolean,
             description: @Composable (() -> Unit),
             shortDescription: @Composable (() -> Unit),
@@ -183,6 +199,8 @@ sealed class ProviderSetting {
                 name = name,
                 models = models,
                 customHeaders = customHeaders,
+                reasoningDefault = reasoningDefault,
+                reasoningLevels = reasoningLevels,
                 builtIn = builtIn,
                 description = description,
                 shortDescription = shortDescription,
@@ -200,6 +218,8 @@ sealed class ProviderSetting {
         override var models: List<Model> = emptyList(),
         override val balanceOption: BalanceOption = BalanceOption(),
         override val customHeaders: List<CustomHeader> = emptyList(),
+        override val reasoningDefault: me.rerere.ai.core.ReasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO,
+        override val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = emptyList(),
         @Transient override val builtIn: Boolean = false,
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
@@ -237,6 +257,8 @@ sealed class ProviderSetting {
             models: List<Model>,
             balanceOption: BalanceOption,
             customHeaders: List<CustomHeader>,
+            reasoningDefault: me.rerere.ai.core.ReasoningLevel,
+            reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>,
             builtIn: Boolean,
             description: @Composable (() -> Unit),
             shortDescription: @Composable (() -> Unit),
@@ -248,6 +270,8 @@ sealed class ProviderSetting {
                 models = models,
                 balanceOption = balanceOption,
                 customHeaders = customHeaders,
+                reasoningDefault = reasoningDefault,
+                reasoningLevels = reasoningLevels,
                 builtIn = builtIn,
                 description = description,
                 shortDescription = shortDescription,
@@ -264,6 +288,8 @@ sealed class ProviderSetting {
         override var models: List<Model> = AICORE_DEFAULT_MODELS,
         override val balanceOption: BalanceOption = BalanceOption(),
         override val customHeaders: List<CustomHeader> = emptyList(),
+        override val reasoningDefault: me.rerere.ai.core.ReasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO,
+        override val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = emptyList(),
         @Transient override val builtIn: Boolean = true,
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
@@ -293,6 +319,8 @@ sealed class ProviderSetting {
             models: List<Model>,
             balanceOption: BalanceOption,
             customHeaders: List<CustomHeader>,
+            reasoningDefault: me.rerere.ai.core.ReasoningLevel,
+            reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>,
             builtIn: Boolean,
             description: @Composable (() -> Unit),
             shortDescription: @Composable (() -> Unit),
@@ -308,6 +336,10 @@ sealed class ProviderSetting {
                 balanceOption = balanceOption,
 
                 customHeaders = customHeaders,
+
+                reasoningDefault = reasoningDefault,
+
+                reasoningLevels = reasoningLevels,
             )
         }
     }
@@ -321,6 +353,8 @@ sealed class ProviderSetting {
         override var models: List<Model> = emptyList(),
         override val balanceOption: BalanceOption = BalanceOption(),
         override val customHeaders: List<CustomHeader> = emptyList(),
+        override val reasoningDefault: me.rerere.ai.core.ReasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO,
+        override val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = emptyList(),
         @Transient override val builtIn: Boolean = true,
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
@@ -339,6 +373,8 @@ sealed class ProviderSetting {
             models: List<Model>,
             balanceOption: BalanceOption,
             customHeaders: List<CustomHeader>,
+            reasoningDefault: me.rerere.ai.core.ReasoningLevel,
+            reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>,
             builtIn: Boolean,
             description: @Composable (() -> Unit),
             shortDescription: @Composable (() -> Unit),
@@ -348,6 +384,10 @@ sealed class ProviderSetting {
             balanceOption = balanceOption,
 
             customHeaders = customHeaders,
+
+            reasoningDefault = reasoningDefault,
+
+            reasoningLevels = reasoningLevels,
         )
     }
 
@@ -360,6 +400,8 @@ sealed class ProviderSetting {
         override var models: List<Model> = emptyList(),
         override val balanceOption: BalanceOption = BalanceOption(),
         override val customHeaders: List<CustomHeader> = emptyList(),
+        override val reasoningDefault: me.rerere.ai.core.ReasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO,
+        override val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = emptyList(),
         @Transient override val builtIn: Boolean = true,
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
@@ -378,6 +420,8 @@ sealed class ProviderSetting {
             models: List<Model>,
             balanceOption: BalanceOption,
             customHeaders: List<CustomHeader>,
+            reasoningDefault: me.rerere.ai.core.ReasoningLevel,
+            reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>,
             builtIn: Boolean,
             description: @Composable (() -> Unit),
             shortDescription: @Composable (() -> Unit),
@@ -387,6 +431,10 @@ sealed class ProviderSetting {
             balanceOption = balanceOption,
 
             customHeaders = customHeaders,
+
+            reasoningDefault = reasoningDefault,
+
+            reasoningLevels = reasoningLevels,
         )
     }
 
@@ -399,6 +447,8 @@ sealed class ProviderSetting {
         override var models: List<Model> = emptyList(),
         override val balanceOption: BalanceOption = BalanceOption(),
         override val customHeaders: List<CustomHeader> = emptyList(),
+        override val reasoningDefault: me.rerere.ai.core.ReasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO,
+        override val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = emptyList(),
         @Transient override val builtIn: Boolean = true,
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
@@ -425,6 +475,8 @@ sealed class ProviderSetting {
             models: List<Model>,
             balanceOption: BalanceOption,
             customHeaders: List<CustomHeader>,
+            reasoningDefault: me.rerere.ai.core.ReasoningLevel,
+            reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>,
             builtIn: Boolean,
             description: @Composable (() -> Unit),
             shortDescription: @Composable (() -> Unit),
@@ -437,6 +489,10 @@ sealed class ProviderSetting {
                 balanceOption = balanceOption,
 
                 customHeaders = customHeaders,
+
+                reasoningDefault = reasoningDefault,
+
+                reasoningLevels = reasoningLevels,
                 builtIn = builtIn,
                 description = description,
                 shortDescription = shortDescription,
@@ -453,6 +509,8 @@ sealed class ProviderSetting {
         override var models: List<Model> = emptyList(),
         override val balanceOption: BalanceOption = BalanceOption(),
         override val customHeaders: List<CustomHeader> = emptyList(),
+        override val reasoningDefault: me.rerere.ai.core.ReasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO,
+        override val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = emptyList(),
         @Transient override val builtIn: Boolean = true,
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
@@ -479,6 +537,8 @@ sealed class ProviderSetting {
             models: List<Model>,
             balanceOption: BalanceOption,
             customHeaders: List<CustomHeader>,
+            reasoningDefault: me.rerere.ai.core.ReasoningLevel,
+            reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>,
             builtIn: Boolean,
             description: @Composable (() -> Unit),
             shortDescription: @Composable (() -> Unit),
@@ -491,6 +551,10 @@ sealed class ProviderSetting {
                 balanceOption = balanceOption,
 
                 customHeaders = customHeaders,
+
+                reasoningDefault = reasoningDefault,
+
+                reasoningLevels = reasoningLevels,
                 builtIn = builtIn,
                 description = description,
                 shortDescription = shortDescription,
@@ -507,6 +571,8 @@ sealed class ProviderSetting {
         override var models: List<Model> = emptyList(),
         override val balanceOption: BalanceOption = BalanceOption(),
         override val customHeaders: List<CustomHeader> = emptyList(),
+        override val reasoningDefault: me.rerere.ai.core.ReasoningLevel = me.rerere.ai.core.ReasoningLevel.AUTO,
+        override val reasoningLevels: List<me.rerere.ai.core.ReasoningLevel> = emptyList(),
         @Transient override val builtIn: Boolean = true,
         @Transient override val description: @Composable (() -> Unit) = {},
         @Transient override val shortDescription: @Composable (() -> Unit) = {},
@@ -533,6 +599,8 @@ sealed class ProviderSetting {
             models: List<Model>,
             balanceOption: BalanceOption,
             customHeaders: List<CustomHeader>,
+            reasoningDefault: me.rerere.ai.core.ReasoningLevel,
+            reasoningLevels: List<me.rerere.ai.core.ReasoningLevel>,
             builtIn: Boolean,
             description: @Composable (() -> Unit),
             shortDescription: @Composable (() -> Unit),
@@ -545,6 +613,10 @@ sealed class ProviderSetting {
                 balanceOption = balanceOption,
 
                 customHeaders = customHeaders,
+
+                reasoningDefault = reasoningDefault,
+
+                reasoningLevels = reasoningLevels,
                 builtIn = builtIn,
                 description = description,
                 shortDescription = shortDescription,

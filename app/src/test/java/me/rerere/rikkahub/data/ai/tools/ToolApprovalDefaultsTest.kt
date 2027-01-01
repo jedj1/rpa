@@ -5,14 +5,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The static knowledge behind the blacklist-era approval decision: the non-waivable hard floor,
- * the opaque `mcp__*` tools that ride on it, and the curated "recommended blacklist" set the
- * Settings screen offers.
+ * Static tool sets used by interactive blacklist UI and unattended-safety policies.
  */
 class ToolApprovalDefaultsTest {
 
     @Test
-    fun `privilege-escalation tools are on the hard floor`() {
+    fun `privilege-escalation tools are retained for unattended safety policy`() {
         assertTrue(ToolApprovalDefaults.isHardFloor("eval_javascript"))
         assertTrue(ToolApprovalDefaults.isHardFloor("keystore_decrypt"))
         assertTrue(ToolApprovalDefaults.isHardFloor("grant_directory_access"))
@@ -21,15 +19,14 @@ class ToolApprovalDefaultsTest {
     }
 
     @Test
-    fun `opaque mcp relayed tools are on the hard floor`() {
+    fun `opaque mcp relayed tools are identified for unattended safety policy`() {
         assertTrue(ToolApprovalDefaults.isHardFloor("mcp__server__do_something"))
         assertTrue(ToolApprovalDefaults.isHardFloor("mcp__"))
     }
 
     @Test
-    fun `ordinary tools are not on the floor`() {
-        // launch_activity (issue #42) is a normal side-effecting tool now: it asks only when
-        // the user blacklists it, because the built-in "always ask" set is gone.
+    fun `ordinary tools are not in the unattended safety set`() {
+        // launch_activity is a normal side-effecting tool and is controlled by the blacklist.
         assertFalse(ToolApprovalDefaults.isHardFloor("launch_activity"))
         assertFalse(ToolApprovalDefaults.isHardFloor("read_file"))
         assertFalse(ToolApprovalDefaults.isHardFloor(""))

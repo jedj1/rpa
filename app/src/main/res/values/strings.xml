@@ -1569,8 +1569,7 @@
   <string name="setting_page_tool_approvals_revoke">Remove</string>
   <string name="setting_page_tool_approvals_revoke_all">Clear blacklist</string>
   <string name="setting_page_tool_approvals_switch_desc">Ask before running</string>
-  <string name="setting_page_tool_approvals_floor_badge">Always asks — this can\'t be turned off</string>
-  <string name="setting_page_tool_approvals_mcp_note">Tools from MCP servers ask in General and Manual (Auto waives them). A few privilege-escalation tools always ask — those can never be switched off.</string>
+  <string name="setting_page_tool_approvals_mcp_note">In General mode, only tools switched on below ask. Manual asks for every tool; Auto runs without asking.</string>
   <string name="setting_page_tool_approvals_search">Search tools</string>
   <string name="setting_page_tool_approvals_add_recommended">Add common dangerous tools</string>
   <string name="setting_page_tool_approvals_no_match">No tools match.</string>
@@ -1643,10 +1642,10 @@
   <string name="setting_page_tool_approvals_mode_auto">Auto</string>
   <string name="setting_page_tool_approvals_mode_semi">General</string>
   <string name="setting_page_tool_approvals_mode_manual">Manual</string>
-  <string name="setting_page_tool_approvals_auto_desc">Every tool runs without asking — including tools from MCP servers. Only privilege-escalation surfaces (adding MCP servers, skill installs, code eval, keystore, NFC writes) still ask every time.</string>
+  <string name="setting_page_tool_approvals_auto_desc">Every tool runs without asking — including tools from MCP servers and tools switched on in the blacklist.</string>
   <string name="setting_page_tool_approvals_semi_desc">Only tools on your blacklist below ask before running.</string>
   <string name="setting_page_tool_approvals_manual_desc">Every tool call asks for confirmation. Tap "Allow for this chat" on a prompt to reduce friction for trusted tools.</string>
-  <string name="setting_page_tool_approvals_blacklist_ignored">The blacklist is ignored in Auto mode — every tool runs without asking (except the floor).</string>
+  <string name="setting_page_tool_approvals_blacklist_ignored">The blacklist is ignored in Auto mode — every tool runs without asking.</string>
   <string name="setting_page_tool_approvals_blacklist_manual">Every tool asks in Manual mode. The blacklist below only takes effect in General mode.</string>
   <string name="setting_page_tool_approvals_auto_dialog_title">Switch to Auto mode?</string>
   <string name="setting_page_tool_approvals_auto_dialog_body">Every tool — local shell, SSH, file writes, screen automation, Telegram outbound, MCP server tools, and everything on your blacklist — will run without asking you.
@@ -3078,12 +3077,6 @@ HARDLINE protections still apply: rm -rf /, mkfs, shutdown / reboot, dd to block
   <string name="assistant_page_max_concurrent_subagents">Concurrent sub-agents</string>
   <string name="assistant_page_max_concurrent_subagents_desc">How many sub-agent runs this assistant may have in flight at once.</string>
   <string name="assistant_page_max_concurrent_subagents_hint">0 = unlimited, or between %1$d and %2$d.</string>
-  <string name="assistant_page_max_tool_steps">Tool call iterations</string>
-  <string name="assistant_page_max_tool_steps_desc">How many tool rounds one turn may take before it is force-ended. 0 = unlimited, so long actions are never cut off.</string>
-  <string name="assistant_page_max_tool_steps_hint">0 = unlimited, or 1 to 1000000.</string>
-  <string name="assistant_page_turn_budget">Turn budget (ms)</string>
-  <string name="assistant_page_turn_budget_desc">Wall-clock cap on one turn of THIS assistant, model + tools included. 0 = use the global default (Settings → Termux). Range 1 to 1,000,000,000,000 ms.</string>
-  <string name="assistant_page_turn_budget_hint">0 = default · 1..1000000000000 ms</string>
   <string name="assistant_page_sub_agent_model">Sub-agent model</string>
   <string name="assistant_page_sub_agent_model_desc">Model sub-agents run on when a dispatch names none. Point it at a cheaper model to cut orchestration cost; unset inherits the conversation\'s model.</string>
   <string name="assistant_sub_agent_models_title">Sub-agent models</string>
