@@ -114,10 +114,10 @@ class ToolApprovalPolicyTest {
     }
 
     @Test
-    fun `a chat grant does not override manual mode`() {
-        // Grants can suppress prompts in Semi but do not change Manual mode's behavior.
+    fun `a chat grant allows a tool in manual mode`() {
+        // The grant is an explicit allow-for-this-chat decision and is checked before the mode.
         assertTrue(decide("eval_javascript", allowedForChat = true, mode = ApprovalMode.AUTO))
-        assertFalse(decide("mcp__server__tool", allowedForChat = true, mode = ApprovalMode.MANUAL))
+        assertTrue(decide("mcp__server__tool", allowedForChat = true, mode = ApprovalMode.MANUAL))
     }
 
     @Test
