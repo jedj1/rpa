@@ -162,7 +162,16 @@ import me.rerere.rikkahub.data.usage.UsagePurpose
 private const val TAG = "ChatService"
 /** 自动续跑: max consecutive self-sent "Continue" turns before we hand back to the user. */
 private const val AUTO_CONTINUE_MAX_CHAIN = 3
-private const val COMPACTION_REQUEST_TIMEOUT_MS = 3 * 60_000L
+/**
+ * Per-request cap for a single compression call. Kept comfortably below the total so a
+ * multi-group map pass can still finish in time, but long enough for a non-streamed
+ * reasoning-model response: a thinking model can spend minutes on reasoning_content before
+ * writing content, and the request is not streamed (generateText awaits the whole body), so
+ * a short cap made the coroutine cancel the OkHttp call mid-flight — surfacing as
+ * "stream was reset: CANCEL" after the spinner ran and nothing happening. 5 minutes leaves
+ * the 8-minute total budget for the map+reduce passes.
+ */
+private const val COMPACTION_REQUEST_TIMEOUT_MS = 5 * 60_000L
 private const val COMPACTION_TOTAL_TIMEOUT_MS = 8 * 60_000L
 private const val COMPACTION_MAX_REQUEST_OUTPUT_TOKENS = 16_384
 
