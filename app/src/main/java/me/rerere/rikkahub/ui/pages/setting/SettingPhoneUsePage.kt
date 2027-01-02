@@ -107,7 +107,7 @@ fun SettingPhoneUsePage(vm: SettingVM = koinViewModel()) {
                         trailingContent = {
                             Switch(
                                 checked = phoneUse.overlay,
-                                onCheckedChange = { updatePhoneUse { it.copy(overlay = it) } },
+                                onCheckedChange = { checked -> updatePhoneUse { it.copy(overlay = checked) } },
                             )
                         },
                     )
@@ -121,7 +121,7 @@ fun SettingPhoneUsePage(vm: SettingVM = koinViewModel()) {
                         supportingContent = {
                             SettingSlider(
                                 value = phoneUse.cursorSize,
-                                onValueChange = { updatePhoneUse { it.copy(cursorSize = it) } },
+                                onValueChange = { value -> updatePhoneUse { it.copy(cursorSize = value) } },
                                 valueRange = PhoneUseSettings.MIN_CURSOR_SIZE..PhoneUseSettings.MAX_CURSOR_SIZE,
                                 title = stringResource(R.string.phone_use_cursor_size),
                                 valueLabel = { "${(it * 100).roundToInt()}%" },
@@ -135,7 +135,7 @@ fun SettingPhoneUsePage(vm: SettingVM = koinViewModel()) {
                             CursorShapePicker(
                                 selected = phoneUse.cursorShape,
                                 sizeScale = phoneUse.cursorSize,
-                                onSelect = { updatePhoneUse { it.copy(cursorShape = it) } },
+                                onSelect = { shape -> updatePhoneUse { it.copy(cursorShape = shape) } },
                                 onPlaySound = { sounds.play(phoneUse.tapSound, phoneUse.soundVolume) },
                             )
                         },
@@ -146,7 +146,7 @@ fun SettingPhoneUsePage(vm: SettingVM = koinViewModel()) {
                             Select(
                                 options = AgentPlacement.entries,
                                 selectedOption = phoneUse.agentPlacement,
-                                onOptionSelected = { updatePhoneUse { it.copy(agentPlacement = it) } },
+                                onOptionSelected = { selected -> updatePhoneUse { it.copy(agentPlacement = selected) } },
                                 optionToString = {
                                     when (it) {
                                         AgentPlacement.BESIDE_CURSOR -> stringResource(R.string.phone_use_placement_beside)
@@ -164,7 +164,7 @@ fun SettingPhoneUsePage(vm: SettingVM = koinViewModel()) {
                         trailingContent = {
                             Switch(
                                 checked = phoneUse.cursorCaption,
-                                onCheckedChange = { updatePhoneUse { it.copy(cursorCaption = it) } },
+                                onCheckedChange = { checked -> updatePhoneUse { it.copy(cursorCaption = checked) } },
                             )
                         },
                     )
@@ -174,7 +174,7 @@ fun SettingPhoneUsePage(vm: SettingVM = koinViewModel()) {
                         trailingContent = {
                             Switch(
                                 checked = phoneUse.cursorTrail,
-                                onCheckedChange = { updatePhoneUse { it.copy(cursorTrail = it) } },
+                                onCheckedChange = { checked -> updatePhoneUse { it.copy(cursorTrail = checked) } },
                             )
                         },
                     )
@@ -189,9 +189,9 @@ fun SettingPhoneUsePage(vm: SettingVM = koinViewModel()) {
                             Select(
                                 options = TapSound.entries,
                                 selectedOption = phoneUse.tapSound,
-                                onOptionSelected = {
-                                    updatePhoneUse { it.copy(tapSound = it) }
-                                    sounds.play(it, phoneUse.soundVolume)
+                                onOptionSelected = { selected ->
+                                    updatePhoneUse { it.copy(tapSound = selected) }
+                                    sounds.play(selected, phoneUse.soundVolume)
                                 },
                                 optionToString = {
                                     when (it) {
@@ -210,7 +210,7 @@ fun SettingPhoneUsePage(vm: SettingVM = koinViewModel()) {
                         supportingContent = {
                             SettingSlider(
                                 value = phoneUse.soundVolume,
-                                onValueChange = { updatePhoneUse { it.copy(soundVolume = it) } },
+                                onValueChange = { value -> updatePhoneUse { it.copy(soundVolume = value) } },
                                 valueRange = VOLUME_RANGE,
                                 title = stringResource(R.string.phone_use_sound_volume),
                                 valueLabel = { "${(it * 100).roundToInt()}%" },

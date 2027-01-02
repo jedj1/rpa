@@ -125,7 +125,7 @@ fun SettingDigitalAssistantPage(vm: SettingVM = koinViewModel()) {
                             Select(
                                 options = AssistantInvokeLayout.entries,
                                 selectedOption = invoke.layout,
-                                onOptionSelected = { updateInvoke { it.copy(layout = it) } },
+                                onOptionSelected = { selected -> updateInvoke { it.copy(layout = selected) } },
                                 optionToString = {
                                     when (it) {
                                         AssistantInvokeLayout.PANEL -> stringResource(R.string.assistant_invoke_layout_panel)
@@ -142,7 +142,7 @@ fun SettingDigitalAssistantPage(vm: SettingVM = koinViewModel()) {
                         trailingContent = {
                             Switch(
                                 checked = invoke.showOrb,
-                                onCheckedChange = { updateInvoke { it.copy(showOrb = it) } },
+                                onCheckedChange = { checked -> updateInvoke { it.copy(showOrb = checked) } },
                             )
                         },
                     )
@@ -157,7 +157,7 @@ fun SettingDigitalAssistantPage(vm: SettingVM = koinViewModel()) {
                             Select(
                                 options = AssistantInvokeGlow.entries,
                                 selectedOption = invoke.glow,
-                                onOptionSelected = { updateInvoke { it.copy(glow = it) } },
+                                onOptionSelected = { selected -> updateInvoke { it.copy(glow = selected) } },
                                 optionToString = {
                                     when (it) {
                                         AssistantInvokeGlow.OFF -> stringResource(R.string.assistant_invoke_glow_off)
@@ -176,7 +176,7 @@ fun SettingDigitalAssistantPage(vm: SettingVM = koinViewModel()) {
                             trailingContent = {
                                 Switch(
                                     checked = invoke.glowGrid,
-                                    onCheckedChange = { updateInvoke { it.copy(glowGrid = it) } },
+                                    onCheckedChange = { checked -> updateInvoke { it.copy(glowGrid = checked) } },
                                 )
                             },
                         )
@@ -185,7 +185,7 @@ fun SettingDigitalAssistantPage(vm: SettingVM = koinViewModel()) {
                             supportingContent = {
                                 SettingSlider(
                                     value = invoke.glowThickness,
-                                    onValueChange = { updateInvoke { it.copy(glowThickness = it) } },
+                                    onValueChange = { value -> updateInvoke { it.copy(glowThickness = value) } },
                                     valueRange = AssistantInvokeSettings.MIN_GLOW_THICKNESS..AssistantInvokeSettings.MAX_GLOW_THICKNESS,
                                     title = stringResource(R.string.assistant_invoke_thickness),
                                     valueLabel = { "${(it * 100).roundToInt()}%" },
@@ -196,12 +196,13 @@ fun SettingDigitalAssistantPage(vm: SettingVM = koinViewModel()) {
                         item(
                             headlineContent = { Text(stringResource(R.string.assistant_invoke_duration)) },
                             supportingContent = {
+                                val secondsFormat = stringResource(R.string.assistant_invoke_seconds)
                                 SettingSlider(
                                     value = invoke.glowSeconds,
-                                    onValueChange = { updateInvoke { it.copy(glowSeconds = it) } },
+                                    onValueChange = { value -> updateInvoke { it.copy(glowSeconds = value) } },
                                     valueRange = AssistantInvokeSettings.MIN_GLOW_SECONDS..AssistantInvokeSettings.MAX_GLOW_SECONDS,
                                     title = stringResource(R.string.assistant_invoke_duration),
-                                    valueLabel = { stringResource(R.string.assistant_invoke_seconds, it) },
+                                    valueLabel = { secondsFormat.format(it) },
                                     parseInput = { parseIntInRange(it, AssistantInvokeSettings.MIN_GLOW_SECONDS..AssistantInvokeSettings.MAX_GLOW_SECONDS) },
                                 )
                             },

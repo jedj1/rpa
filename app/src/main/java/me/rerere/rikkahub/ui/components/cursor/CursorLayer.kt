@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import me.rerere.rikkahub.data.datastore.AgentAvatarSettings
 import me.rerere.rikkahub.data.datastore.AvatarExpression
+import me.rerere.rikkahub.ui.components.avatar.drawAgentAvatarBody
 import me.rerere.rikkahub.data.datastore.AgentPlacement
 import me.rerere.rikkahub.data.datastore.PhoneUseSettings
 import kotlinx.coroutines.coroutineScope
@@ -148,7 +149,7 @@ fun CursorLayer(
             }
             CursorAgentBadge(
                 isWorking = !cursor.waiting,
-                size = AGENT_SIZE * settings.cursorSize,
+                badgeSize = AGENT_SIZE * settings.cursorSize,
                 avatar = avatar,
                 modifier = Modifier.follow({ position.value }, avatarOffset, screen.value),
             )
@@ -178,7 +179,7 @@ fun CursorLayer(
 @Composable
 private fun CursorAgentBadge(
     isWorking: Boolean,
-    size: Dp,
+    badgeSize: Dp,
     avatar: AgentAvatarSettings,
     modifier: Modifier = Modifier,
 ) {
@@ -190,8 +191,8 @@ private fun CursorAgentBadge(
             blink.animateTo(1f, tween(90))
         }
     }
-    Canvas(modifier.size(size)) {
-        me.rerere.rikkahub.ui.components.avatar.drawAgentAvatarBody(
+    Canvas(modifier.size(badgeSize)) {
+        drawAgentAvatarBody(
             sidePx = this.size.width,
             config = avatar,
             expression = if (isWorking) AvatarExpression.THINKING else AvatarExpression.NEUTRAL,
