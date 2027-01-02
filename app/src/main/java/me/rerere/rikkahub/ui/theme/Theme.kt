@@ -81,11 +81,14 @@ fun RikkahubTheme(
     }
     val extendColors = if (darkTheme) ExtendDarkColors else ExtendLightColors
 
-    // 更新状态栏图标颜色
+    // 更新状态栏图标颜色。仅当视图挂载在真实 Activity 上时（应用主界面、FloatingX 等）。
+    // 通过 WindowManager 直接挂载的 overlay（如 AgentOverlay 的游标层）没有宿主 Activity，
+    // 其 view.context 是 Application context，强转 Activity 会抛 ClassCastException 崩溃。
     val view = LocalView.current
-    if (!view.isInEditMode) {
+    val activity = view.context as? Activity
+    if (!view.isInEditMode && activity != null) {
         DisposableEffect(view, darkTheme) {
-            val window = (view.context as Activity).window
+            val window = activity.window
             val controller = WindowCompat.getInsetsController(window, view)
             val previousLightStatusBars = controller.isAppearanceLightStatusBars
             val previousLightNavigationBars = controller.isAppearanceLightNavigationBars
