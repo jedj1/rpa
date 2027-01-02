@@ -68,8 +68,9 @@ private val levelCount = levels.size
 @Composable
 fun AgentControlCard(
     reasoningLevel: ReasoningLevel,
+    reasoningBudgetTokens: Int? = null,
     showReasoning: Boolean,
-    onUpdateReasoningLevel: (ReasoningLevel) -> Unit,
+    onUpdateReasoning: (ReasoningSelection) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val approvalPrefs = koinInject<ToolApprovalPreferences>()
@@ -111,12 +112,37 @@ fun AgentControlCard(
     }
 
     // The depth word + surge track follow the thumb while dragging, not just after release.
-    val currentIndex = levels.indexOf(reasoningLevel).coerceAtLeast(0)
+    val customBudget = reasoningBudgetTokens?.takeIf { it >= 0 }
+    val displayLevel = customBudget?.let(ReasoningLevel::fromCustomBudgetTokens) ?: reasoningLevel
+    val currentIndex = levels.indexOf(displayLevel).coerceAtLeast(0)
     var sliderValue by remember { mutableFloatStateOf(currentIndex.toFloat()) }
     LaunchedEffect(currentIndex) {
         sliderValue = currentIndex.toFloat()
     }
-    val previewLevel = levels[sliderValue.roundToInt().coerceIn(0, levelCount - 1)]
+    val previewIndex = sliderValue.roundToInt().coerceIn(0, levelCount - 1)
+    val previewLevel = levels[previewIndex]
+    val previewCustomBudget = customBudget.takeIf { previewIndex == currentIndex }
+    var showCustomBudget by remember { mutableStateOf(false) }
+
+    if (showCustomBudget) {
+        CustomReasoningBudgetDialog(
+            currentBudget = customBudget,
+            onDismiss = { showCustomBudget = false },
+            onConfirm = { budget ->
+                showCustomBudget = false
+                onUpdateReasoning(
+                    ReasoningSelection(
+                        level = ReasoningLevel.fromCustomBudgetTokens(budget),
+                        customBudgetTokens = budget,
+                    )
+                )
+            },
+            onClear = {
+                showCustomBudget = false
+                onUpdateReasoning(ReasoningSelection(displayLevel))
+            },
+        )
+    }
 
     Surface(
         modifier = modifier
@@ -154,6 +180,7 @@ fun AgentControlCard(
                     ReasoningIcon(previewLevel, Modifier.size(18.dp))
                     ReasoningLevelWord(
                         level = previewLevel,
+                        customBudgetTokens = previewCustomBudget,
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
@@ -165,7 +192,7 @@ fun AgentControlCard(
                     onValueChangeFinished = {
                         val snappedIndex = sliderValue.roundToInt().coerceIn(0, levelCount - 1)
                         sliderValue = snappedIndex.toFloat()
-                        onUpdateReasoningLevel(levels[snappedIndex])
+                        onUpdateReasoning(ReasoningSelection(levels[snappedIndex]))
                     },
                     valueRange = 0f..(levelCount - 1).toFloat(),
                     steps = levelCount - 2,
@@ -190,6 +217,21 @@ fun AgentControlCard(
                         ReasoningSurgeTrack(sliderState, previewLevel)
                     },
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = { showCustomBudget = true }) {
+                        Text(
+                            text = if (customBudget != null) {
+                                stringResource(R.string.reasoning_custom_short, customBudget)
+                            } else {
+                                stringResource(R.string.reasoning_custom_action)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
             }
         }
     }

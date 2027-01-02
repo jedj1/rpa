@@ -728,8 +728,12 @@ class SubAgentEngine(
             // the assistant cap path both read as "no cap in practice".
             ConversationToolStepLimits.set(conv.id, if (request.maxTrips == 0) Int.MAX_VALUE else request.maxTrips)
             request.reasoningLevel?.let { raw ->
-                ReasoningLevel.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
-                    ?.let { ConversationReasoningOverrides.set(conv.id, it) }
+                val level = when {
+                    raw.equals("default", ignoreCase = true) || raw.equals("auto", ignoreCase = true) ->
+                        ReasoningLevel.AUTO
+                    else -> ReasoningLevel.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+                }
+                level?.let { ConversationReasoningOverrides.set(conv.id, it) }
             }
             // D3 — media first, then the task text, matching the order DashScope's own
             // multimodal examples use.

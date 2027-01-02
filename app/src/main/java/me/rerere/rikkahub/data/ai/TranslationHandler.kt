@@ -55,6 +55,9 @@ class TranslationHandler(
                 params = TextGenerationParams(
                     model = model,
                     reasoningLevel = ReasoningLevel.fromBudgetTokens(settings.translateThinkingBudget),
+                    reasoningBudgetTokens = settings.translateThinkingBudget.takeIf { budget ->
+                        ReasoningLevel.entries.none { it.budgetTokens == budget }
+                    },
                 ),
             ).collect { chunk ->
                 messages = streamChunkHandler.handle(messages, chunk)

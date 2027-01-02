@@ -102,6 +102,7 @@ data class UpdateAssistantModelRequest(
 data class UpdateAssistantReasoningLevelRequest(
     val assistantId: String,
     val reasoningLevel: ReasoningLevel,
+    val reasoningBudgetTokens: Int? = null,
 )
 
 @Serializable

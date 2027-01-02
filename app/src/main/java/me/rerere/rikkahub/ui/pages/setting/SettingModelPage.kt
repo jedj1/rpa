@@ -57,6 +57,7 @@ import me.rerere.rikkahub.ui.pages.setting.termux.SettingTermuxViewModel
 import me.rerere.rikkahub.ui.pages.setting.termux.TimeoutInput
 import me.rerere.rikkahub.ui.components.ai.ModelListSheet
 import me.rerere.rikkahub.ui.components.ai.ReasoningButton
+import me.rerere.rikkahub.ui.components.ai.ReasoningSelection
 import me.rerere.rikkahub.ui.components.ai.rememberModelListState
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.CardGroup
@@ -141,8 +142,14 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
                 providers = settings.providers,
                 onSelect = { vm.updateSettings(settings.copy(fastModelId = it.id)) },
                 reasoningLevel = settings.fastModelReasoningLevel,
-                onUpdateReasoningLevel = {
-                    vm.updateSettings(settings.copy(fastModelReasoningLevel = it))
+                reasoningBudgetTokens = settings.fastModelReasoningBudgetTokens,
+                onUpdateReasoning = { selection ->
+                    vm.updateSettings(
+                        settings.copy(
+                            fastModelReasoningLevel = selection.level,
+                            fastModelReasoningBudgetTokens = selection.customBudgetTokens,
+                        )
+                    )
                 },
             )
         }
@@ -474,7 +481,8 @@ private fun ModelSettingItem(
     providers: List<ProviderSetting>,
     onSelect: (Model) -> Unit,
     reasoningLevel: ReasoningLevel? = null,
-    onUpdateReasoningLevel: ((ReasoningLevel) -> Unit)? = null,
+    reasoningBudgetTokens: Int? = null,
+    onUpdateReasoning: ((ReasoningSelection) -> Unit)? = null,
 ) {
     val state = rememberModelListState(
         modelId = modelId,
@@ -508,13 +516,14 @@ private fun ModelSettingItem(
                     }
                 },
             )
-            if (reasoningLevel != null && onUpdateReasoningLevel != null) {
+            if (reasoningLevel != null && onUpdateReasoning != null) {
                 item(
                     headlineContent = { Text(stringResource(R.string.assistant_page_thinking_budget)) },
                     trailingContent = {
                         ReasoningButton(
                             reasoningLevel = reasoningLevel,
-                            onUpdateReasoningLevel = onUpdateReasoningLevel,
+                            reasoningBudgetTokens = reasoningBudgetTokens,
+                            onUpdateReasoning = onUpdateReasoning,
                         )
                     },
                 )

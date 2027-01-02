@@ -119,6 +119,7 @@ import me.rerere.rikkahub.ui.pages.search.SearchPage
 import me.rerere.rikkahub.ui.pages.setting.SettingAboutPage
 import me.rerere.rikkahub.ui.pages.setting.SettingAccessibilityPage
 import me.rerere.rikkahub.ui.pages.setting.SettingDigitalAssistantPage
+import me.rerere.rikkahub.ui.pages.setting.SettingPhoneUsePage
 import me.rerere.rikkahub.ui.pages.setting.SpriteSettingPage
 import me.rerere.rikkahub.ui.pages.setting.SettingNotificationsPage
 import me.rerere.rikkahub.ui.pages.setting.SettingPermissionsPage
@@ -653,6 +654,10 @@ class RouteActivity : ComponentActivity() {
                                 SettingDigitalAssistantPage()
                             }
 
+                            entry<Screen.SettingPhoneUse> {
+                                SettingPhoneUsePage()
+                            }
+
                             entry<Screen.SettingSprite> {
                                 SpriteSettingPage()
                             }
@@ -966,6 +971,9 @@ sealed interface Screen : NavKey {
 
     @Serializable
     data object SettingDigitalAssistant : Screen
+
+    @Serializable
+    data object SettingPhoneUse : Screen
 
     @Serializable
     data object SettingSprite : Screen

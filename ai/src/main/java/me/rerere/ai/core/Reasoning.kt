@@ -40,5 +40,14 @@ enum class ReasoningLevel(
                 )
             } ?: AUTO
         }
+
+        /** Map a positive custom budget to the nearest enabled preset, never to off. */
+        fun fromCustomBudgetTokens(budgetTokens: Int): ReasoningLevel {
+            if (budgetTokens <= 0) return OFF
+            return entries
+                .filter { it != AUTO && it.isEnabled }
+                .minByOrNull { kotlin.math.abs(it.budgetTokens - budgetTokens) }
+                ?: LOW
+        }
     }
 }

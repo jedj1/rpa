@@ -58,6 +58,7 @@ import me.rerere.rikkahub.data.ai.tools.ToolSurfaceMode
 import me.rerere.rikkahub.subagent.SubAgentDefaults
 import me.rerere.rikkahub.ui.components.ai.ModelSelector
 import me.rerere.rikkahub.ui.components.ai.ReasoningButton
+import me.rerere.rikkahub.ui.components.ai.ReasoningSelection
 import me.rerere.rikkahub.ui.components.nav.BackButton
 import me.rerere.rikkahub.ui.components.ui.FormItem
 import me.rerere.rikkahub.ui.components.ui.Select
@@ -513,8 +514,14 @@ internal fun AssistantBasicContent(
             ) {
                 ReasoningButton(
                     reasoningLevel = assistant.reasoningLevel,
-                    onUpdateReasoningLevel = { level ->
-                        onUpdate(assistant.copy(reasoningLevel = level))
+                    reasoningBudgetTokens = assistant.reasoningBudgetTokens,
+                    onUpdateReasoning = { selection ->
+                        onUpdate(
+                            assistant.copy(
+                                reasoningLevel = selection.level,
+                                reasoningBudgetTokens = selection.customBudgetTokens,
+                            )
+                        )
                     }
                 )
             }

@@ -240,9 +240,11 @@ internal fun backgroundTextGenerationParams(
     model: Model,
     conversationId: Uuid,
     reasoningLevel: ReasoningLevel = ReasoningLevel.OFF,
+    reasoningBudgetTokens: Int? = null,
 ): TextGenerationParams = TextGenerationParams(
     model = model,
     reasoningLevel = reasoningLevel,
+    reasoningBudgetTokens = reasoningBudgetTokens,
     customHeaders = model.customHeaders,
     customBody = model.customBodies,
     sessionId = conversationId.toString(),
@@ -2757,7 +2759,12 @@ class ChatService(
                                 .takeLast(4).joinToString("\n\n") { it.summaryAsText(maxLength = 500) })
                     ),
                 ),
-                params = backgroundTextGenerationParams(model, conversationId, settings.fastModelReasoningLevel),
+                params = backgroundTextGenerationParams(
+                    model,
+                    conversationId,
+                    settings.fastModelReasoningLevel,
+                    settings.fastModelReasoningBudgetTokens,
+                ),
             ) }
 
             applyTitle(result.message.toText().trim().ifBlank { fallback })
@@ -2807,7 +2814,12 @@ class ChatService(
                                 .takeLast(8).joinToString("\n\n") { it.summaryAsText(maxLength = 500) }),
                     )
                 ),
-                params = backgroundTextGenerationParams(model, conversationId, settings.fastModelReasoningLevel),
+                params = backgroundTextGenerationParams(
+                    model,
+                    conversationId,
+                    settings.fastModelReasoningLevel,
+                    settings.fastModelReasoningBudgetTokens,
+                ),
             ) }
             val suggestions =
                 result.message.toText().split("\n").map { it.trim() }

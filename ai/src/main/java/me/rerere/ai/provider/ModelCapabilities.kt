@@ -59,6 +59,17 @@ fun resolveReasoningLevel(
 ): me.rerere.ai.core.ReasoningLevel =
     modelLevel ?: providerDefault.takeIf { it != me.rerere.ai.core.ReasoningLevel.AUTO } ?: assistantLevel
 
+fun resolveReasoningBudgetTokens(
+    modelLevel: me.rerere.ai.core.ReasoningLevel?,
+    modelBudget: Int?,
+    providerDefault: me.rerere.ai.core.ReasoningLevel,
+    assistantBudget: Int?,
+): Int? = when {
+    modelLevel != null -> modelBudget?.takeIf { it >= 0 }
+    providerDefault != me.rerere.ai.core.ReasoningLevel.AUTO -> null
+    else -> assistantBudget?.takeIf { it >= 0 }
+}
+
 fun normalizeReasoningLevel(
     level: me.rerere.ai.core.ReasoningLevel,
     allowed: List<me.rerere.ai.core.ReasoningLevel>,

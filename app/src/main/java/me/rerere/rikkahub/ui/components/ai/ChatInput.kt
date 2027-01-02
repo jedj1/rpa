@@ -154,7 +154,7 @@ fun ChatInput(
     enableSearch: Boolean,
     conversationChatModelId: Uuid? = null,
     onUpdateChatModel: (Model) -> Unit,
-    onUpdateModelReasoningLevel: (Model, ReasoningLevel) -> Unit,
+    onUpdateModelReasoning: (Model, ReasoningSelection) -> Unit,
     onUpdateSearchMode: (SearchMode) -> Unit,
     onUpdateSearchService: (Int) -> Unit,
     onMoreClick: () -> Unit,
@@ -426,7 +426,7 @@ fun ChatInput(
                                     conversationChatModelId = conversationChatModelId,
                                     expanded = expanded,
                                     onUpdateChatModel = onUpdateChatModel,
-                                    onUpdateModelReasoningLevel = onUpdateModelReasoningLevel,
+                                    onUpdateModelReasoning = onUpdateModelReasoning,
                                 )
 
                                 if (cleanLayout) searchButton()
@@ -562,12 +562,18 @@ private fun ModelReasoningChip(
     conversationChatModelId: Uuid? = null,
     expanded: Boolean,
     onUpdateChatModel: (Model) -> Unit,
-    onUpdateModelReasoningLevel: (Model, ReasoningLevel) -> Unit,
+    onUpdateModelReasoning: (Model, ReasoningSelection) -> Unit,
 ) {
     val model = settings.resolveChatModel(conversationChatModelId, assistant.id)
     val effectiveModelId = model?.id
     val showReasoning = model?.abilities?.contains(ModelAbility.REASONING) == true
     val level = model?.reasoningLevel ?: assistant.reasoningLevel
+    val reasoningBudget = if (model?.reasoningLevel != null) {
+        model.reasoningBudgetTokens
+    } else {
+        assistant.reasoningBudgetTokens
+    }
+    val displayLevel = reasoningBudget?.let(ReasoningLevel::fromCustomBudgetTokens) ?: level
     val modelListState = rememberModelListState(
         modelId = effectiveModelId,
         providers = settings.providers,
@@ -607,7 +613,7 @@ private fun ModelReasoningChip(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (showReasoning && level.isEnabled) {
+                if (showReasoning && displayLevel.isEnabled) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -619,7 +625,7 @@ private fun ModelReasoningChip(
                         CompositionLocalProvider(
                             LocalContentColor provides MaterialTheme.colorScheme.primary,
                         ) {
-                            ReasoningIcon(level = level, modifier = Modifier.size(10.dp))
+                            ReasoningIcon(level = displayLevel, modifier = Modifier.size(10.dp))
                         }
                     }
                 }
@@ -643,10 +649,11 @@ private fun ModelReasoningChip(
         header = {
             AgentControlCard(
                 reasoningLevel = level,
+                reasoningBudgetTokens = reasoningBudget,
                 showReasoning = showReasoning,
-                onUpdateReasoningLevel = {
+                onUpdateReasoning = { selection ->
                     if (model != null) {
-                        onUpdateModelReasoningLevel(model, it)
+                        onUpdateModelReasoning(model, selection)
                     }
                 },
             )

@@ -13,6 +13,7 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.ai.AgentTurnTracker
 import me.rerere.rikkahub.data.ai.tools.ToolInvocationContext
 import me.rerere.rikkahub.service.ActionLogEntry
+import me.rerere.rikkahub.service.AgentCursorSession
 
 private const val DEFAULT_SWIPE_MS = 300L
 
@@ -91,7 +92,11 @@ fun swipeTool(
                 val gesture = GestureDescription.Builder()
                     .addStroke(GestureDescription.StrokeDescription(path, 0L, duration))
                     .build()
+                AgentCursorSession.aim(sx.toFloat(), sy.toFloat())
+                AgentCursorSession.press()
                 val ok = svc.dispatchGestureAsync(gesture)
+                AgentCursorSession.release()
+                AgentCursorSession.aim(ex.toFloat(), ey.toFloat())
                 svc.appendLog(
                     ActionLogEntry(
                         type = "swipe",

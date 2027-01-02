@@ -34,6 +34,9 @@ data class Model(
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val reasoningLevel: ReasoningLevel? = null,
+    /** Exact reasoning budget paired with [reasoningLevel]; null uses the level's preset. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val reasoningBudgetTokens: Int? = null,
     // Optional capability/pricing metadata, populated from OpenRouter's /models endpoint.
     val contextLength: Int? = null,
     val supportedParameters: List<String> = emptyList(),

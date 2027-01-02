@@ -64,7 +64,11 @@ fun Route.settingsRoutes(
                 throw NotFoundException("Assistant not found")
             }
 
-            settingsStore.updateAssistantReasoningLevel(assistantId, request.reasoningLevel)
+            settingsStore.updateAssistantReasoning(
+                assistantId = assistantId,
+                reasoningLevel = request.reasoningLevel,
+                reasoningBudgetTokens = request.reasoningBudgetTokens?.takeIf { it >= 0 },
+            )
             call.respond(HttpStatusCode.OK, mapOf("status" to "ok"))
         }
 

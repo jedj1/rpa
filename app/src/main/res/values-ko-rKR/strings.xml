@@ -539,7 +539,7 @@
   <string name="quick_messages_page_empty_hint">오른쪽 하단의 + 버튼을 눌러 빠른 메시지를 추가하세요</string>
   <string name="quick_messages_page_empty_title">빠른 메시지 없음</string>
   <string name="quick_messages_page_untitled">제목 없음</string>
-  <string name="reasoning_auto">자동</string>
+  <string name="reasoning_auto">기본</string>
   <string name="reasoning_auto_desc">모델이 자동으로 사고 수준을 결정하도록 합니다</string>
   <string name="reasoning_custom">사용자 정의 사고 예산</string>
   <string name="reasoning_heavy">높음</string>

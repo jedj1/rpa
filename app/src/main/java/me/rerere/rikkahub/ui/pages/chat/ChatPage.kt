@@ -726,8 +726,8 @@ private fun ChatPageContent(
                     enableSearch = enableWebSearch,
                     conversationChatModelId = conversation.chatModelId,
                     onUpdateChatModel = onUpdateChatModel,
-                    onUpdateModelReasoningLevel = { model, level ->
-                        vm.setModelReasoningLevel(model, level)
+                    onUpdateModelReasoning = { model, selection ->
+                        vm.setModelReasoning(model, selection)
                     },
                     onUpdateSearchMode = onUpdateSearchMode,
                     onUpdateSearchService = onUpdateSearchService,

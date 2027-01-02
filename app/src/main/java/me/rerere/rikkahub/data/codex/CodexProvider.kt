@@ -28,6 +28,7 @@ import me.rerere.ai.provider.Provider
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.provider.TextGenerationResult
+import me.rerere.ai.provider.effectiveReasoningLevel
 import me.rerere.ai.provider.providers.openai.ResponseAPI
 import me.rerere.ai.ui.ImageGenerationItem
 import me.rerere.ai.ui.StreamChunk
@@ -166,7 +167,7 @@ class CodexProvider(
     ): TextGenerationParams {
         val reasoningEffort = params.model.abilities
             .takeIf { it.contains(ModelAbility.REASONING) }
-            ?.let { codexReasoningEffort(params.reasoningLevel) }
+            ?.let { codexReasoningEffort(params.effectiveReasoningLevel) }
         return params.copy(
             customHeaders = params.customHeaders + buildList {
                 add(CustomHeader("ChatGPT-Account-Id", account.chatgptAccountId))

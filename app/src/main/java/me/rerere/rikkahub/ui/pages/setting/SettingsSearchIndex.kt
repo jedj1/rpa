@@ -250,6 +250,17 @@ fun settingsSearchIndex(
     val digitalAssistantParent = R.string.setting_digital_assistant_page_title
     nested(digitalAssistantParent, Screen.SettingDigitalAssistant, device, R.string.setting_assistant_enable_title, R.string.setting_assistant_enable_desc)
     nested(digitalAssistantParent, Screen.SettingDigitalAssistant, device, R.string.setting_assistant_open_system_title, R.string.setting_assistant_open_system_desc)
+    nested(digitalAssistantParent, Screen.SettingDigitalAssistant, device, R.string.assistant_invoke_layout, R.string.assistant_invoke_layout_panel_hint)
+    nested(digitalAssistantParent, Screen.SettingDigitalAssistant, device, R.string.assistant_invoke_glow, R.string.assistant_invoke_glow_hint)
+
+    // Nested: phone use (cursor)
+    val phoneUseParent = R.string.setting_page_phone_use
+    nested(phoneUseParent, Screen.SettingPhoneUse, device, R.string.phone_use_cursor_size)
+    nested(phoneUseParent, Screen.SettingPhoneUse, device, R.string.phone_use_cursor_shape)
+    nested(phoneUseParent, Screen.SettingPhoneUse, device, R.string.phone_use_agent_placement)
+    nested(phoneUseParent, Screen.SettingPhoneUse, device, R.string.phone_use_caption, R.string.phone_use_caption_summary)
+    nested(phoneUseParent, Screen.SettingPhoneUse, device, R.string.phone_use_trail, R.string.phone_use_trail_summary)
+    nested(phoneUseParent, Screen.SettingPhoneUse, device, R.string.phone_use_sound)
 
     if (developerMode) {
         entries += SettingsSearchEntry(

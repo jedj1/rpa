@@ -169,6 +169,10 @@ data class Assistant(
     // Appended last on purpose: a new field may never shift the position of an existing one.
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val contextBudgetReminderPercent: Int = 70,
+    // Exact custom reasoning budget. Null uses [reasoningLevel]'s preset. Optional and
+    // omitted when unused so existing assistant JSON stays byte-identical.
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val reasoningBudgetTokens: Int? = null,
 )
 
 @Serializable

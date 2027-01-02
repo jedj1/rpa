@@ -21,6 +21,7 @@ import { cn } from "~/lib/utils";
 import api from "~/services/api";
 import type { ProviderModel } from "~/types";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
 
 import { PickerErrorAlert } from "./picker-error-alert";
@@ -29,11 +30,31 @@ type ReasoningLevel = "off" | "auto" | "low" | "medium" | "high" | "xhigh" | "ma
 
 const REASONING_LEVELS: ReasoningLevel[] = ["off", "auto", "low", "medium", "high", "xhigh", "max"];
 
+const REASONING_BUDGETS: Record<ReasoningLevel, number> = {
+  off: 0,
+  auto: -1,
+  low: 1_000,
+  medium: 2_000,
+  high: 8_000,
+  xhigh: 16_000,
+  max: 32_000,
+};
+
+function reasoningLevelFromBudget(budget: number): ReasoningLevel {
+  if (budget <= 0) return "off";
+  const enabled = REASONING_LEVELS.filter((level) => level !== "off" && level !== "auto");
+  return enabled.reduce((best, level) =>
+    Math.abs(REASONING_BUDGETS[level] - budget) < Math.abs(REASONING_BUDGETS[best] - budget)
+      ? level
+      : best,
+  );
+}
+
 // Thumb size in px, keep in sync with `size-7` on the thumb below
 const THUMB_SIZE = 28;
 
 interface ReasoningPreset {
-  key: ReasoningLevel;
+  key: ReasoningLevel | "custom";
   label: string;
   description: string;
 }
@@ -161,15 +182,24 @@ export function ReasoningPickerButton({ disabled = false, className }: Reasoning
         label: t("reasoning.presets.max.label"),
         description: t("reasoning.presets.max.description"),
       },
+      {
+        key: "custom",
+        label: t("reasoning.presets.custom.label"),
+        description: t("reasoning.presets.custom.description"),
+      },
     ],
     [t],
   );
 
+  const currentCustomBudget = currentAssistant?.reasoningBudgetTokens ?? null;
   const currentLevel =
-    (currentAssistant?.reasoningLevel as ReasoningLevel | null | undefined) ?? "auto";
+    currentCustomBudget != null
+      ? reasoningLevelFromBudget(currentCustomBudget)
+      : ((currentAssistant?.reasoningLevel as ReasoningLevel | null | undefined) ?? "auto");
   const currentIndex = Math.max(0, REASONING_LEVELS.indexOf(currentLevel));
 
   const [localIndex, setLocalIndex] = React.useState(currentIndex);
+  const [customValue, setCustomValue] = React.useState("");
 
   React.useEffect(() => {
     setLocalIndex(currentIndex);
@@ -184,20 +214,24 @@ export function ReasoningPickerButton({ disabled = false, className }: Reasoning
   React.useEffect(() => {
     if (open) {
       setLocalIndex(currentIndex);
+      setCustomValue(currentCustomBudget?.toString() ?? "");
     }
-  }, [open]);
+  }, [open, currentIndex, currentCustomBudget]);
 
   const updateReasoningLevelMutation = useMutation({
     mutationFn: ({
       assistantId,
       reasoningLevel,
+      reasoningBudgetTokens,
     }: {
       assistantId: string;
       reasoningLevel: ReasoningLevel;
+      reasoningBudgetTokens?: number | null;
     }) =>
       api.post<{ status: string }>("settings/assistant/thinking-budget", {
         assistantId,
         reasoningLevel,
+        reasoningBudgetTokens,
       }),
     onError: (updateError) => {
       setError(extractErrorMessage(updateError, t("reasoning.update_failed")));
@@ -207,8 +241,12 @@ export function ReasoningPickerButton({ disabled = false, className }: Reasoning
   });
 
   const loading = updateReasoningLevelMutation.isPending;
+  const isCustom = currentCustomBudget != null && localIndex === currentIndex;
   const localLevel = REASONING_LEVELS[localIndex] ?? currentLevel;
-  const localPreset = reasoningPresets.find((p) => p.key === localLevel) ?? reasoningPresets[1];
+  const localPreset =
+    isCustom
+      ? (reasoningPresets.find((p) => p.key === "custom") ?? reasoningPresets[1])
+      : (reasoningPresets.find((p) => p.key === localLevel) ?? reasoningPresets[1]);
 
   if (!canReasoning) return null;
 
@@ -256,6 +294,7 @@ export function ReasoningPickerButton({ disabled = false, className }: Reasoning
             updateReasoningLevelMutation.mutate({
               assistantId: currentAssistant.id,
               reasoningLevel: REASONING_LEVELS[index],
+              reasoningBudgetTokens: null,
             });
           }}
         />
@@ -264,7 +303,42 @@ export function ReasoningPickerButton({ disabled = false, className }: Reasoning
         <div className="text-xs text-muted-foreground">
           <span className="font-medium text-foreground">{localPreset.label}</span>
           {" · "}
-          {localPreset.description}
+          {isCustom ? `${currentCustomBudget} tokens. ${localPreset.description}` : localPreset.description}
+        </div>
+
+        <div className="space-y-2 border-t pt-3">
+          <div className="text-xs font-medium text-foreground">{t("reasoning.custom_budget")}</div>
+          <div className="flex items-center gap-2">
+            <Input
+              className="h-8"
+              value={customValue}
+              onChange={(event) => setCustomValue(event.target.value)}
+              placeholder={t("reasoning.custom_budget_placeholder")}
+              inputMode="numeric"
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={disabled || loading}
+              onClick={() => {
+                const parsedValue = Number.parseInt(customValue.trim(), 10);
+                if (Number.isNaN(parsedValue) || parsedValue < 0) {
+                  setError(t("reasoning.invalid_integer"));
+                  return;
+                }
+                if (!currentAssistant) return;
+                updateReasoningLevelMutation.mutate({
+                  assistantId: currentAssistant.id,
+                  reasoningLevel: reasoningLevelFromBudget(parsedValue),
+                  reasoningBudgetTokens: parsedValue,
+                });
+              }}
+            >
+              {t("reasoning.apply")}
+            </Button>
+          </div>
+          <div className="text-xs text-muted-foreground">{t("reasoning.examples")}</div>
         </div>
       </PopoverContent>
     </Popover>

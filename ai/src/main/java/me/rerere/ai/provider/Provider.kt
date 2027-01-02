@@ -88,10 +88,20 @@ data class TextGenerationParams(
      */
     val textToolCallParsing: Boolean = true,
     val reasoningLevel: ReasoningLevel = ReasoningLevel.OFF,
+    /** Optional exact reasoning budget. When set, it overrides [reasoningLevel]'s budget. */
+    val reasoningBudgetTokens: Int? = null,
     val customHeaders: List<CustomHeader> = emptyList(),
     val customBody: List<CustomBody> = emptyList(),
     val sessionId: String? = Uuid.random().toString(),
 )
+
+val TextGenerationParams.effectiveReasoningLevel: ReasoningLevel
+    get() = reasoningBudgetTokens?.takeIf { it >= 0 }
+        ?.let(ReasoningLevel::fromCustomBudgetTokens)
+        ?: reasoningLevel
+
+val TextGenerationParams.effectiveReasoningBudgetTokens: Int
+    get() = reasoningBudgetTokens?.takeIf { it >= 0 } ?: reasoningLevel.budgetTokens
 
 @Serializable
 data class ImageGenerationParams(

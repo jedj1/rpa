@@ -194,6 +194,7 @@ class SettingsStore(
         val SELECT_MODEL = stringPreferencesKey("chat_model")
         val FAST_MODEL = stringPreferencesKey("fast_model")
         val FAST_MODEL_REASONING_LEVEL = stringPreferencesKey("fast_model_reasoning_level")
+        val FAST_MODEL_REASONING_BUDGET_TOKENS = intPreferencesKey("fast_model_reasoning_budget_tokens")
         val TRANSLATE_MODEL = stringPreferencesKey("translate_model")
         val ENABLE_SUGGESTION = booleanPreferencesKey("enable_suggestion")
         val ERROR_CARD_AUTO_DISMISS = booleanPreferencesKey("error_card_auto_dismiss")
@@ -320,6 +321,9 @@ class SettingsStore(
                 preferences[SELECT_MODEL] = settings.chatModelId.toString()
                 preferences[FAST_MODEL] = settings.fastModelId.toString()
                 preferences[FAST_MODEL_REASONING_LEVEL] = settings.fastModelReasoningLevel.name
+                settings.fastModelReasoningBudgetTokens?.let { budget ->
+                    preferences[FAST_MODEL_REASONING_BUDGET_TOKENS] = budget
+                } ?: preferences.remove(FAST_MODEL_REASONING_BUDGET_TOKENS)
                 preferences[TRANSLATE_MODEL] = settings.translateModeId.toString()
                 preferences[ENABLE_SUGGESTION] = settings.enableSuggestion
                 preferences[ERROR_CARD_AUTO_DISMISS] = settings.errorCardAutoDismiss
@@ -447,6 +451,8 @@ class SettingsStore(
                 fastModelReasoningLevel = preferences[FAST_MODEL_REASONING_LEVEL]
                     ?.let { value -> ReasoningLevel.entries.find { it.name == value } }
                     ?: ReasoningLevel.AUTO,
+                fastModelReasoningBudgetTokens = preferences[FAST_MODEL_REASONING_BUDGET_TOKENS]
+                    ?.takeIf { it >= 0 },
                 translateModeId = preferences[TRANSLATE_MODEL]?.let { runCatching { Uuid.parse(it) }.getOrNull() }
                     ?: DEFAULT_AUTO_MODEL_ID,
                 enableSuggestion = preferences[ENABLE_SUGGESTION] != false,
@@ -932,12 +938,19 @@ class SettingsStore(
         }
     }
 
-    suspend fun updateAssistantReasoningLevel(assistantId: Uuid, reasoningLevel: ReasoningLevel) {
+    suspend fun updateAssistantReasoning(
+        assistantId: Uuid,
+        reasoningLevel: ReasoningLevel,
+        reasoningBudgetTokens: Int?,
+    ) {
         update { settings ->
             settings.copy(
                 assistants = settings.assistants.map { assistant ->
                     if (assistant.id == assistantId) {
-                        assistant.copy(reasoningLevel = reasoningLevel)
+                        assistant.copy(
+                            reasoningLevel = reasoningLevel,
+                            reasoningBudgetTokens = reasoningBudgetTokens?.takeIf { it >= 0 },
+                        )
                     } else {
                         assistant
                     }
@@ -946,14 +959,21 @@ class SettingsStore(
         }
     }
 
-    suspend fun updateModelReasoningLevel(modelId: Uuid, reasoningLevel: ReasoningLevel) {
+    suspend fun updateModelReasoning(
+        modelId: Uuid,
+        reasoningLevel: ReasoningLevel,
+        reasoningBudgetTokens: Int?,
+    ) {
         update { settings ->
             settings.copy(
                 providers = settings.providers.map { provider ->
                     provider.copyProvider(
                         models = provider.models.map { model ->
                             if (model.id == modelId) {
-                                model.copy(reasoningLevel = reasoningLevel)
+                                model.copy(
+                                    reasoningLevel = reasoningLevel,
+                                    reasoningBudgetTokens = reasoningBudgetTokens?.takeIf { it >= 0 },
+                                )
                             } else {
                                 model
                             }
@@ -1034,6 +1054,7 @@ data class Settings(
     val chatModelId: Uuid = Uuid.random(),
     val fastModelId: Uuid = Uuid.random(),
     val fastModelReasoningLevel: ReasoningLevel = ReasoningLevel.AUTO,
+    val fastModelReasoningBudgetTokens: Int? = null,
     val imageGenerationModelId: Uuid = Uuid.random(),
     val videoGenerationModelId: Uuid = Uuid.random(),
     val titlePrompt: String = DEFAULT_TITLE_PROMPT,
@@ -1324,6 +1345,10 @@ data class DisplaySetting(
     val enableBounceOverscroll: Boolean = true,
     // Global look & feel: preset + power-user scales. See UiStyleSettings / UiStyleMath.
     val uiStyle: UiStyleSettings = UiStyleSettings(),
+    // Digital-assistant invocation look (layout / orb / edge glow), ported from MD3-Agent.
+    val assistantInvoke: AssistantInvokeSettings = AssistantInvokeSettings(),
+    // Phone-use cursor settings (cursor-only slice of MD3-Agent's phone use).
+    val phoneUse: PhoneUseSettings = PhoneUseSettings(),
 )
 
 @Serializable

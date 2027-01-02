@@ -464,6 +464,20 @@ class ResponseApiRequestMessageTest {
     }
 
     @Test
+    fun `custom reasoning budget maps to the nearest effort`() {
+        val requestBody = invokeBuildRequestBody(
+            providerSetting = ProviderSetting.OpenAI(baseUrl = "https://api.openai.com/v1"),
+            messages = emptyList(),
+            params = createReasoningParams().copy(reasoningBudgetTokens = 8_000),
+        )
+
+        assertEquals(
+            "high",
+            requestBody["reasoning"]?.jsonObject?.get("effort")?.jsonPrimitive?.content,
+        )
+    }
+
+    @Test
     fun `response api should map all adjustable reasoning budgets`() {
         listOf(
             ReasoningLevel.LOW to "low",

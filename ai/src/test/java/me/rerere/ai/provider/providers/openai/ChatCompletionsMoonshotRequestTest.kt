@@ -33,6 +33,8 @@ class ChatCompletionsMoonshotRequestTest {
     private fun buildRequest(
         modelId: String,
         reasoningLevel: ReasoningLevel,
+        baseUrl: String = "https://api.moonshot.cn/v1",
+        reasoningBudgetTokens: Int? = null,
     ): JsonObject {
         val method = ChatCompletionsAPI::class.java.getDeclaredMethod(
             "buildChatCompletionRequest",
@@ -49,8 +51,9 @@ class ChatCompletionsMoonshotRequestTest {
         val params = TextGenerationParams(
             model = model,
             reasoningLevel = reasoningLevel,
+            reasoningBudgetTokens = reasoningBudgetTokens,
         )
-        val providerSetting = ProviderSetting.OpenAI(baseUrl = "https://api.moonshot.cn/v1")
+        val providerSetting = ProviderSetting.OpenAI(baseUrl = baseUrl)
         return method.invoke(
             api,
             listOf(UIMessage.user("hi")),
@@ -79,6 +82,19 @@ class ChatCompletionsMoonshotRequestTest {
     }
 
     // #1586: K2.5 不支持 keep 参数，即使思考开启也不发送
+    @Test
+    fun `openrouter custom budget uses max_tokens`() {
+        val body = buildRequest(
+            modelId = "anthropic/claude-sonnet-4",
+            reasoningLevel = ReasoningLevel.HIGH,
+            baseUrl = "https://openrouter.ai/api/v1",
+            reasoningBudgetTokens = 4_096,
+        )
+        val reasoning = body["reasoning"]!!.jsonObject
+        assertEquals(4_096, reasoning["max_tokens"]?.jsonPrimitive?.content?.toInt())
+        assertEquals(true, reasoning["enabled"]?.jsonPrimitive?.content?.toBoolean())
+    }
+
     @Test
     fun `k2_5 never sends keep`() {
         val body = buildRequest("kimi-k2.5", ReasoningLevel.HIGH)

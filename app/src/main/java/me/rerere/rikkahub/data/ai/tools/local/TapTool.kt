@@ -13,6 +13,7 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.rikkahub.data.ai.AgentTurnTracker
 import me.rerere.rikkahub.data.ai.tools.ToolInvocationContext
 import me.rerere.rikkahub.service.ActionLogEntry
+import me.rerere.rikkahub.service.AgentCursorSession
 
 private const val DEFAULT_LONG_PRESS_MS = 600L
 
@@ -81,7 +82,10 @@ fun tapTool(
                 val gesture = GestureDescription.Builder()
                     .addStroke(GestureDescription.StrokeDescription(path, 0L, 50L))
                     .build()
+                AgentCursorSession.aim(x.toFloat(), y.toFloat())
+                AgentCursorSession.press()
                 val ok = svc.dispatchGestureAsync(gesture)
+                AgentCursorSession.release()
                 svc.appendLog(
                     ActionLogEntry(
                         type = "tap",
@@ -173,7 +177,10 @@ fun longPressTool(
                 val gesture = GestureDescription.Builder()
                     .addStroke(GestureDescription.StrokeDescription(path, 0L, durationRaw))
                     .build()
+                AgentCursorSession.aim(x.toFloat(), y.toFloat())
+                AgentCursorSession.press()
                 val ok = svc.dispatchGestureAsync(gesture)
+                AgentCursorSession.release()
                 svc.appendLog(
                     ActionLogEntry(
                         type = "long_press",

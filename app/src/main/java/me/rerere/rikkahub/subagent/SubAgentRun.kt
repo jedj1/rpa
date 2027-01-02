@@ -80,12 +80,11 @@ object SubAgentDefaults {
     const val REGISTRY_LRU_CAP = 200
 
     /**
-     * Accepted values for `subagent_dispatch`'s `reasoning_level` — the lowercase serial names
-     * of `me.rerere.ai.core.ReasoningLevel`, listed here so [SubAgentRequestValidator] stays
-     * free of the :ai module. The local test harness pins this list against the real enum, so
-     * a new level added upstream fails loudly instead of silently being rejected here.
+     * Canonical values for `subagent_dispatch`'s `reasoning_level`. The old `auto` spelling is
+     * still accepted as an alias for `default` by the validator.
      */
-    val VALID_REASONING_LEVELS = listOf("off", "auto", "low", "medium", "high", "xhigh", "max")
+    val VALID_REASONING_LEVELS = listOf("off", "default", "low", "medium", "high", "xhigh", "max")
+    val ACCEPTED_REASONING_LEVELS = VALID_REASONING_LEVELS + "auto"
     /**
      * How long a dispatch waits for a free concurrency slot before refusing. The engine's own doc
      * has always promised "block up to 30s waiting for a slot"; before the bounded wait existed an
@@ -274,7 +273,7 @@ object SubAgentRequestValidator {
         // Reject rather than coerce: a caller that asked for "ultra" should learn the real
         // vocabulary instead of silently running at the assistant's default depth.
         request.reasoningLevel?.let { level ->
-            if (level !in SubAgentDefaults.VALID_REASONING_LEVELS) {
+            if (level !in SubAgentDefaults.ACCEPTED_REASONING_LEVELS) {
                 return Result.Reject(
                     "invalid_reasoning_level",
                     "reasoning_level must be one of " +

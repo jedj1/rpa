@@ -103,13 +103,14 @@ class SubAgentRequestValidationTest {
         assertTrue(reject.detail.contains("ultra"))
     }
 
-    @Test fun `VALID_REASONING_LEVELS stays in sync with the real ReasoningLevel enum`() {
-        // The validator deliberately avoids depending on the :ai module; this assertion is
-        // the drift alarm between the two lists.
+    @Test fun `reasoning_level exposes the canonical ladder and keeps the legacy alias`() {
         assertEquals(
-            me.rerere.ai.core.ReasoningLevel.entries.map { it.name.lowercase() },
+            listOf("off", "default", "low", "medium", "high", "xhigh", "max"),
             SubAgentDefaults.VALID_REASONING_LEVELS,
         )
+        assertTrue(SubAgentRequestValidator.validate(
+            SubAgentRequest(task = "x", reasoningLevel = "auto")
+        ) is SubAgentRequestValidator.Result.Ok)
     }
 
     @Test fun `retry_on_failure defaults to DEFAULT_RETRY_ON_FAILURE`() {

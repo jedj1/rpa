@@ -43,6 +43,8 @@ import me.rerere.ai.provider.Provider
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationResult
 import me.rerere.ai.provider.TextGenerationParams
+import me.rerere.ai.provider.effectiveReasoningBudgetTokens
+import me.rerere.ai.provider.effectiveReasoningLevel
 import me.rerere.ai.provider.providers.PartGroup
 import me.rerere.ai.provider.providers.google.vertex.ServiceAccountTokenProvider
 import me.rerere.ai.provider.providers.groupPartsByToolBoundary
@@ -446,7 +448,8 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
                     val isGeminiPro =
                         params.model.modelId.contains(Regex("2\\.5.*pro", RegexOption.IGNORE_CASE))
 
-                    when (params.reasoningLevel) {
+                    val level = params.effectiveReasoningLevel
+                    when (level) {
                         ReasoningLevel.AUTO -> {} // 自动模式，不设置参数
 
                         ReasoningLevel.OFF -> {
@@ -460,13 +463,13 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
 
                         else -> {
                             if (ModelRegistry.GEMINI_3_SERIES.match(modelId = params.model.modelId)) {
-                                when (params.reasoningLevel) {
+                                when (level) {
                                     ReasoningLevel.LOW -> put("thinkingLevel", "LOW")
                                     ReasoningLevel.MEDIUM -> put("thinkingLevel", "MEDIUM")
                                     else -> put("thinkingLevel", "HIGH") // HIGH, XHIGH, MAX
                                 }
                             } else {
-                                put("thinkingBudget", params.reasoningLevel.budgetTokens)
+                                put("thinkingBudget", params.effectiveReasoningBudgetTokens)
                             }
                         }
                     }

@@ -18,13 +18,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -47,7 +53,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.rerere.ai.core.ReasoningLevel
@@ -66,25 +74,34 @@ import kotlin.math.sin
 private val levels = ReasoningLevel.entries
 private val levelCount = levels.size
 
+data class ReasoningSelection(
+    val level: ReasoningLevel,
+    val customBudgetTokens: Int? = null,
+)
+
 @Composable
 fun ReasoningButton(
     modifier: Modifier = Modifier,
     onlyIcon: Boolean = false,
     reasoningLevel: ReasoningLevel,
-    onUpdateReasoningLevel: (ReasoningLevel) -> Unit,
+    reasoningBudgetTokens: Int? = null,
+    onUpdateReasoning: (ReasoningSelection) -> Unit,
 ) {
     var showPicker by remember { mutableStateOf(false) }
+    val customBudget = reasoningBudgetTokens?.takeIf { it >= 0 }
+    val displayLevel = customBudget?.let(ReasoningLevel::fromCustomBudgetTokens) ?: reasoningLevel
 
     if (showPicker) {
         ReasoningPicker(
             reasoningLevel = reasoningLevel,
+            reasoningBudgetTokens = customBudget,
             onDismissRequest = { showPicker = false },
-            onUpdateReasoningLevel = onUpdateReasoningLevel
+            onUpdateReasoning = onUpdateReasoning,
         )
     }
 
     ToggleSurface(
-        checked = reasoningLevel.isEnabled,
+        checked = displayLevel.isEnabled,
         onClick = { showPicker = true },
         modifier = modifier,
     ) {
@@ -97,7 +114,7 @@ fun ReasoningButton(
                 modifier = Modifier.size(24.dp),
                 contentAlignment = Alignment.Center
             ) {
-                ReasoningIcon(reasoningLevel)
+                ReasoningIcon(displayLevel)
             }
             if (!onlyIcon) Text(stringResource(R.string.setting_provider_page_reasoning))
         }
@@ -107,10 +124,13 @@ fun ReasoningButton(
 @Composable
 fun ReasoningPicker(
     reasoningLevel: ReasoningLevel,
+    reasoningBudgetTokens: Int? = null,
     onDismissRequest: () -> Unit = {},
-    onUpdateReasoningLevel: (ReasoningLevel) -> Unit,
+    onUpdateReasoning: (ReasoningSelection) -> Unit,
 ) {
-    val currentIndex = levels.indexOf(reasoningLevel).coerceAtLeast(0)
+    val customBudget = reasoningBudgetTokens?.takeIf { it >= 0 }
+    val displayLevel = customBudget?.let(ReasoningLevel::fromCustomBudgetTokens) ?: reasoningLevel
+    val currentIndex = levels.indexOf(displayLevel).coerceAtLeast(0)
     var sliderValue by remember { mutableFloatStateOf(currentIndex.toFloat()) }
 
     LaunchedEffect(currentIndex) {
@@ -124,6 +144,7 @@ fun ReasoningPicker(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -156,7 +177,7 @@ fun ReasoningPicker(
                     else MaterialTheme.colorScheme.onSurface
                 )
                 Icon(
-                    imageVector = when (reasoningLevel) {
+                    imageVector = when (displayLevel) {
                         ReasoningLevel.OFF -> HugeIcons.Idea
                         ReasoningLevel.AUTO -> HugeIcons.Idea01
                         ReasoningLevel.LOW -> ReasoningLow
@@ -171,6 +192,7 @@ fun ReasoningPicker(
                 )
                 ReasoningLevelWord(
                     level = reasoningLevel,
+                    customBudgetTokens = customBudget,
                     style = MaterialTheme.typography.headlineSmall,
                 )
             }
@@ -181,7 +203,7 @@ fun ReasoningPicker(
                 onValueChangeFinished = {
                     val snappedIndex = sliderValue.roundToInt().coerceIn(0, levelCount - 1)
                     sliderValue = snappedIndex.toFloat()
-                    onUpdateReasoningLevel(levels[snappedIndex])
+                    onUpdateReasoning(ReasoningSelection(levels[snappedIndex]))
                 },
                 valueRange = 0f..(levelCount - 1).toFloat(),
                 steps = levelCount - 2,
@@ -203,11 +225,117 @@ fun ReasoningPicker(
                     }
                 },
                 track = { sliderState ->
-                    ReasoningSurgeTrack(sliderState, reasoningLevel)
+                    ReasoningSurgeTrack(sliderState, displayLevel)
                 }
+            )
+
+            CustomReasoningBudgetCard(
+                currentBudget = customBudget,
+                onApply = { budget ->
+                    onUpdateReasoning(
+                        ReasoningSelection(
+                            level = ReasoningLevel.fromCustomBudgetTokens(budget),
+                            customBudgetTokens = budget,
+                        )
+                    )
+                },
+                onClear = {
+                    onUpdateReasoning(ReasoningSelection(displayLevel))
+                },
             )
         }
     }
+}
+
+@Composable
+private fun CustomReasoningBudgetCard(
+    currentBudget: Int?,
+    onApply: (Int) -> Unit,
+    onClear: () -> Unit,
+) {
+    var input by remember(currentBudget) { mutableStateOf(currentBudget?.toString().orEmpty()) }
+    val parsed = input.toIntOrNull()
+    val valid = parsed != null && parsed >= 0
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.reasoning_custom),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it.filter { ch -> ch.isDigit() } },
+            singleLine = true,
+            isError = input.isNotEmpty() && !valid,
+            label = { Text(stringResource(R.string.reasoning_custom_budget_hint)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { parsed?.let(onApply) },
+                enabled = valid,
+            ) {
+                Text(stringResource(R.string.confirm))
+            }
+            if (currentBudget != null) {
+                TextButton(onClick = onClear) {
+                    Text(stringResource(R.string.reasoning_custom_clear))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CustomReasoningBudgetDialog(
+    currentBudget: Int?,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+    onClear: (() -> Unit)? = null,
+) {
+    var input by remember(currentBudget) { mutableStateOf(currentBudget?.toString().orEmpty()) }
+    val parsed = input.toIntOrNull()
+    val valid = parsed != null && parsed >= 0
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.reasoning_custom)) },
+        text = {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it.filter { ch -> ch.isDigit() } },
+                singleLine = true,
+                isError = input.isNotEmpty() && !valid,
+                label = { Text(stringResource(R.string.reasoning_custom_budget_hint)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = valid,
+                onClick = { parsed?.let(onConfirm) },
+            ) {
+                Text(stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            Row {
+                if (currentBudget != null && onClear != null) {
+                    TextButton(onClick = onClear) {
+                        Text(stringResource(R.string.reasoning_custom_clear))
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        },
+    )
 }
 
 @Composable
@@ -292,18 +420,26 @@ internal fun ReasoningLevelWord(
     level: ReasoningLevel,
     style: TextStyle,
     modifier: Modifier = Modifier,
+    customBudgetTokens: Int? = null,
 ) {
-    if (level == ReasoningLevel.MAX) {
+    val displayLevel = customBudgetTokens?.let(ReasoningLevel::fromCustomBudgetTokens) ?: level
+    val text = if (customBudgetTokens != null) {
+        stringResource(R.string.reasoning_custom_short, customBudgetTokens)
+    } else {
+        level.label()
+    }
+
+    if (displayLevel == ReasoningLevel.MAX) {
         Text(
-            text = level.label(),
+            text = text,
             modifier = modifier,
             style = style.copy(brush = reasoningSurgeRainbowBrush("reasoningWordRainbow")),
             fontWeight = FontWeight.Bold,
         )
     } else {
-        val wordColor by animateColorAsState(reasoningLevelColor(level), label = "reasoningWord")
+        val wordColor by animateColorAsState(reasoningLevelColor(displayLevel), label = "reasoningWord")
         Text(
-            text = level.label(),
+            text = text,
             modifier = modifier,
             style = style,
             color = wordColor,
@@ -489,10 +625,11 @@ internal fun ReasoningLevel.label(): String = when (this) {
 @Preview(showBackground = true)
 private fun ReasoningPickerPreview() {
     MaterialTheme {
-        var level by remember { mutableStateOf(ReasoningLevel.AUTO) }
+        var selection by remember { mutableStateOf(ReasoningSelection(ReasoningLevel.AUTO)) }
         ReasoningPicker(
-            reasoningLevel = level,
-            onUpdateReasoningLevel = { level = it }
+            reasoningLevel = selection.level,
+            reasoningBudgetTokens = selection.customBudgetTokens,
+            onUpdateReasoning = { selection = it },
         )
     }
 }

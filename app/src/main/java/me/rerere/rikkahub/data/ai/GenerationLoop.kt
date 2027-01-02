@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import me.rerere.rikkahub.service.AgentOverlay
+import me.rerere.rikkahub.service.AgentCursorSession
 import me.rerere.rikkahub.service.RikkaAccessibilityService
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -36,6 +37,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import me.rerere.ai.core.MessageRole
+import me.rerere.ai.core.ReasoningLevel
 import me.rerere.ai.core.Tool
 import me.rerere.ai.provider.Model
 import me.rerere.ai.provider.Provider
@@ -46,6 +48,7 @@ import me.rerere.ai.provider.effectiveAbilities
 import me.rerere.ai.provider.effectiveInputModalities
 import me.rerere.ai.provider.effectiveOutputModalities
 import me.rerere.ai.provider.resolveReasoningLevel
+import me.rerere.ai.provider.resolveReasoningBudgetTokens
 import me.rerere.ai.provider.normalizeReasoningLevel
 import me.rerere.ai.provider.providers.openai.ResponseStreamErrorException
 import me.rerere.ai.registry.ModelRegistry
@@ -1617,10 +1620,12 @@ class GenerationLoop(
             // Screen-automation observations are per-turn too: they are flushed to the app's
             // cold-memory playbook when the turn ends (ChatService.flushAutomationPlaybook).
             AutomationRecorder.reset()
-            AgentOverlay.show(context)
+            AgentCursorSession.reset()
+            AgentOverlay.show(context, phoneUse = settings.displaySetting.phoneUse, avatar = settings.displaySetting.assistantAvatar)
         }
         .onCompletion {
             AgentOverlay.hide(context)
+            AgentCursorSession.reset()
             handleAutoReturnAfterTurn()
             // Screen-automation screenshots are working artifacts: unless the model asked to
             // keep one (keep=true), drop the files now that the turn is over. Gated on the turn
@@ -1799,6 +1804,29 @@ class GenerationLoop(
 
         val preStreamMessages = messages
         var messages: List<UIMessage> = preStreamMessages
+        val reasoningOverride = conversationId?.let { ConversationReasoningOverrides.get(it) }
+        val modelReasoningLevel = reasoningOverride
+            ?: model.reasoningLevel
+            ?: model.reasoningBudgetTokens?.let(ReasoningLevel::fromCustomBudgetTokens)
+        val modelReasoningBudget = if (reasoningOverride != null) null else model.reasoningBudgetTokens
+        val assistantReasoningLevel = assistant.reasoningBudgetTokens
+            ?.let(ReasoningLevel::fromCustomBudgetTokens)
+            ?: assistant.reasoningLevel
+        val rawReasoningLevel = resolveReasoningLevel(
+            modelLevel = modelReasoningLevel,
+            providerDefault = provider.reasoningDefault,
+            assistantLevel = assistantReasoningLevel,
+        )
+        val rawReasoningBudget = resolveReasoningBudgetTokens(
+            modelLevel = modelReasoningLevel,
+            modelBudget = modelReasoningBudget,
+            providerDefault = provider.reasoningDefault,
+            assistantBudget = assistant.reasoningBudgetTokens,
+        )
+        val normalizedReasoningLevel = normalizeReasoningLevel(
+            level = rawReasoningLevel,
+            allowed = provider.reasoningLevels,
+        )
         val params = TextGenerationParams(
             model = model.copy(
                 abilities = model.effectiveAbilities(),
@@ -1815,16 +1843,10 @@ class GenerationLoop(
             textToolCallParsing = settings.parseTextToolCalls,
             // Per-conversation thinking-depth override (a sub-agent run's `reasoning_level`),
             // pinned for exactly the run's lifetime; otherwise the model's own level, and
-            // finally the assistant's legacy level (migration fallback).
-            reasoningLevel = normalizeReasoningLevel(
-                level = resolveReasoningLevel(
-                    modelLevel = conversationId?.let { ConversationReasoningOverrides.get(it) }
-                        ?: model.reasoningLevel,
-                    providerDefault = provider.reasoningDefault,
-                    assistantLevel = assistant.reasoningLevel,
-                ),
-                allowed = provider.reasoningLevels,
-            ),
+            // finally the assistant's legacy level (migration fallback). A custom budget
+            // follows the same source precedence as the level it was saved with.
+            reasoningLevel = normalizedReasoningLevel,
+            reasoningBudgetTokens = rawReasoningBudget.takeIf { normalizedReasoningLevel == rawReasoningLevel },
             customHeaders = buildList {
                 addAll(assistant.customHeaders)
                 addAll(model.customHeaders)

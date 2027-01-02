@@ -32,26 +32,26 @@
     "custom_budget_placeholder": "输入预算 token 数",
     "invalid_integer": "请输入有效的整数",
     "apply": "应用",
-    "examples": "示例：0（关闭）、-1（自动）、1024、16000、32000",
+    "examples": "示例：0（关闭）、1000（低）、2000（中）、8000（高）、32000（最大）",
     "presets": {
       "off": {
         "label": "关闭",
         "description": "关闭推理功能，模型将直接回答问题。"
       },
       "auto": {
-        "label": "自动",
+        "label": "默认",
         "description": "让模型自动决定推理级别。"
       },
       "low": {
-        "label": "轻度推理",
+        "label": "低",
         "description": "模型将使用少量推理来回答问题。"
       },
       "medium": {
-        "label": "中度推理",
+        "label": "中",
         "description": "模型将使用更多推理来回答问题。"
       },
       "high": {
-        "label": "重度推理",
+        "label": "高",
         "description": "模型将使用大量推理来回答问题。"
       },
       "xhigh": {
@@ -61,6 +61,10 @@
       "max": {
         "label": "最大",
         "description": "模型将使用最大推理预算来回答问题。"
+      },
+      "custom": {
+        "label": "自定义",
+        "description": "使用自定义推理 Token 预算。"
       }
     }
   },

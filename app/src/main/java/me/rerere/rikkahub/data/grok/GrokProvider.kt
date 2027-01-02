@@ -24,6 +24,7 @@ import me.rerere.ai.provider.Provider
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationParams
 import me.rerere.ai.provider.TextGenerationResult
+import me.rerere.ai.provider.effectiveReasoningLevel
 import me.rerere.ai.provider.providers.openai.ResponseAPI
 import me.rerere.ai.ui.ImageAspectRatio
 import me.rerere.ai.ui.ImageGenerationItem
@@ -131,7 +132,7 @@ class GrokProvider(
     private fun withGrokParams(params: TextGenerationParams, account: GrokAccount): TextGenerationParams {
         val reasoningEffort = params.model.abilities
             .takeIf { it.contains(ModelAbility.REASONING) }
-            ?.let { grokReasoningEffort(params.reasoningLevel) }
+            ?.let { grokReasoningEffort(params.effectiveReasoningLevel) }
         return params.copy(
             customHeaders = params.customHeaders + CustomHeader("User-Agent", GrokOAuthManager.USER_AGENT),
             customBody = params.customBody + listOfNotNull(

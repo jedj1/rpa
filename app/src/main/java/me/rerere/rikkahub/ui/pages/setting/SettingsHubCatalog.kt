@@ -30,6 +30,7 @@ enum class SettingsHubItemId {
     TOOL_APPROVALS,
     ACCESSIBILITY,
     DIGITAL_ASSISTANT,
+    PHONE_USE,
     SPRITE,
     NOTIF_ACCESS,
     PERMISSIONS,
@@ -214,6 +215,12 @@ val settingsHubItems: Map<SettingsHubItemId, SettingsHubItemDef> = listOf(
         reorganized = SettingsHubItemCopy(R.string.setting_page_digital_assistant, R.string.setting_page_digital_assistant_desc),
     ),
     SettingsHubItemDef(
+        id = SettingsHubItemId.PHONE_USE,
+        route = Screen.SettingPhoneUse,
+        classic = SettingsHubItemCopy(R.string.setting_page_phone_use, R.string.setting_page_phone_use_desc),
+        reorganized = SettingsHubItemCopy(R.string.setting_page_phone_use, R.string.setting_page_phone_use_desc),
+    ),
+    SettingsHubItemDef(
         id = SettingsHubItemId.SPRITE,
         route = Screen.SettingSprite,
         classic = SettingsHubItemCopy(R.string.setting_page_sprite, R.string.setting_page_sprite_desc),
@@ -364,6 +371,7 @@ private val classicSections: List<SettingsHubSectionDef> = listOf(
         items = listOf(
             SettingsHubItemId.ACCESSIBILITY,
             SettingsHubItemId.DIGITAL_ASSISTANT,
+            SettingsHubItemId.PHONE_USE,
             SettingsHubItemId.SPRITE,
             SettingsHubItemId.NOTIF_ACCESS,
             SettingsHubItemId.PERMISSIONS,
@@ -450,6 +458,7 @@ private val reorganizedSections: List<SettingsHubSectionDef> = listOf(
         items = listOf(
             SettingsHubItemId.ACCESSIBILITY,
             SettingsHubItemId.DIGITAL_ASSISTANT,
+            SettingsHubItemId.PHONE_USE,
             SettingsHubItemId.SPRITE,
             SettingsHubItemId.NOTIF_ACCESS,
             SettingsHubItemId.PERMISSIONS,

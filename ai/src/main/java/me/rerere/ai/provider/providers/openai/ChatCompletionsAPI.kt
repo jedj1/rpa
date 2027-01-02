@@ -38,6 +38,8 @@ import me.rerere.ai.provider.ModelAbility
 import me.rerere.ai.provider.ProviderSetting
 import me.rerere.ai.provider.TextGenerationResult
 import me.rerere.ai.provider.TextGenerationParams
+import me.rerere.ai.provider.effectiveReasoningBudgetTokens
+import me.rerere.ai.provider.effectiveReasoningLevel
 import me.rerere.ai.provider.stream.SseEvent
 import me.rerere.ai.provider.providers.PartGroup
 import me.rerere.ai.provider.providers.groupPartsByToolBoundary
@@ -347,14 +349,19 @@ class ChatCompletionsAPI(
             }
 
             if (params.model.abilities.contains(ModelAbility.REASONING)) {
-                val level = params.reasoningLevel
+                val level = params.effectiveReasoningLevel
+                val customBudget = params.reasoningBudgetTokens?.takeIf { it >= 0 }
                 when (host) {
                     "openrouter.ai" -> {
                         // https://openrouter.ai/docs/use-cases/reasoning-tokens
                         put("reasoning", buildJsonObject {
-                            when (level) {
-                                ReasoningLevel.OFF -> put("effort", "none")
-                                ReasoningLevel.AUTO -> put("enabled", true)
+                            when {
+                                customBudget != null -> {
+                                    put("enabled", customBudget > 0)
+                                    if (customBudget > 0) put("max_tokens", customBudget)
+                                }
+                                level == ReasoningLevel.OFF -> put("effort", "none")
+                                level == ReasoningLevel.AUTO -> put("enabled", true)
                                 else -> put("effort", level.effort)
                             }
                         })
@@ -364,7 +371,9 @@ class ChatCompletionsAPI(
                         // 阿里云百炼
                         // https://bailian.console.aliyun.com/console?tab=doc#/doc/?type=model&url=https%3A%2F%2Fhelp.aliyun.com%2Fdocument_detail%2F2870973.html&renderType=iframe
                         put("enable_thinking", level.isEnabled)
-                        if (level != ReasoningLevel.AUTO) put("thinking_budget", level.budgetTokens)
+                        if (level != ReasoningLevel.AUTO) {
+                            put("thinking_budget", params.effectiveReasoningBudgetTokens)
+                        }
                     }
 
                     "ark.cn-beijing.volces.com" -> {

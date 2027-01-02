@@ -28,7 +28,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import me.rerere.ai.core.MessageRole
-import me.rerere.ai.core.ReasoningLevel
 import me.rerere.ai.provider.Model
 import me.rerere.ai.ui.UIMessage
 import me.rerere.ai.ui.UIMessagePart
@@ -44,6 +43,7 @@ import me.rerere.rikkahub.data.usage.UsageLedger
 import me.rerere.rikkahub.data.usage.UsageTurnViewFactory
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
+import me.rerere.rikkahub.ui.components.ai.ReasoningSelection
 import me.rerere.rikkahub.data.model.Avatar
 import me.rerere.rikkahub.data.model.Conversation
 import me.rerere.rikkahub.data.model.TemporaryChatRegistry
@@ -281,9 +281,13 @@ class ChatVM(
         }
     }
 
-    fun setModelReasoningLevel(model: Model, reasoningLevel: ReasoningLevel) {
+    fun setModelReasoning(model: Model, selection: ReasoningSelection) {
         viewModelScope.launch {
-            settingsStore.updateModelReasoningLevel(model.id, reasoningLevel)
+            settingsStore.updateModelReasoning(
+                modelId = model.id,
+                reasoningLevel = selection.level,
+                reasoningBudgetTokens = selection.customBudgetTokens,
+            )
         }
     }
 

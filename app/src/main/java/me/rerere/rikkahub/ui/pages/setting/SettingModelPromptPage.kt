@@ -34,6 +34,7 @@ import me.rerere.rikkahub.data.ai.prompts.DEFAULT_TITLE_PROMPT
 import me.rerere.rikkahub.data.ai.prompts.DEFAULT_TRANSLATION_PROMPT
 import me.rerere.rikkahub.data.datastore.Settings
 import me.rerere.rikkahub.ui.components.ai.ReasoningButton
+import me.rerere.rikkahub.ui.components.ai.ReasoningSelection
 import me.rerere.rikkahub.ui.components.ui.CardGroup
 import me.rerere.rikkahub.utils.plus
 
@@ -52,7 +53,17 @@ internal fun PromptSettingsPage(settings: Settings, vm: SettingVM, contentPaddin
                 onPromptChange = { vm.updateSettings(settings.copy(translatePrompt = it)) },
                 onResetPrompt = { vm.updateSettings(settings.copy(translatePrompt = DEFAULT_TRANSLATION_PROMPT)) },
                 reasoningLevel = ReasoningLevel.fromBudgetTokens(settings.translateThinkingBudget),
-                onUpdateReasoningLevel = { vm.updateSettings(settings.copy(translateThinkingBudget = it.budgetTokens)) },
+                reasoningBudgetTokens = settings.translateThinkingBudget.takeIf { budget ->
+                    ReasoningLevel.entries.none { it.budgetTokens == budget }
+                },
+                onUpdateReasoning = { selection ->
+                    vm.updateSettings(
+                        settings.copy(
+                            translateThinkingBudget = selection.customBudgetTokens
+                                ?: selection.level.budgetTokens
+                        )
+                    )
+                },
             )
         }
         item {
@@ -102,7 +113,8 @@ private fun PromptSettingItem(
     onPromptChange: (String) -> Unit,
     onResetPrompt: () -> Unit,
     reasoningLevel: ReasoningLevel? = null,
-    onUpdateReasoningLevel: ((ReasoningLevel) -> Unit)? = null,
+    reasoningBudgetTokens: Int? = null,
+    onUpdateReasoning: ((ReasoningSelection) -> Unit)? = null,
 ) {
     var showEditor by remember { mutableStateOf(false) }
 
@@ -118,13 +130,14 @@ private fun PromptSettingItem(
                 )
             },
         )
-        if (reasoningLevel != null && onUpdateReasoningLevel != null) {
+        if (reasoningLevel != null && onUpdateReasoning != null) {
             item(
                 headlineContent = { Text(stringResource(R.string.assistant_page_thinking_budget)) },
                 trailingContent = {
                     ReasoningButton(
                         reasoningLevel = reasoningLevel,
-                        onUpdateReasoningLevel = onUpdateReasoningLevel,
+                        reasoningBudgetTokens = reasoningBudgetTokens,
+                        onUpdateReasoning = onUpdateReasoning,
                     )
                 },
             )

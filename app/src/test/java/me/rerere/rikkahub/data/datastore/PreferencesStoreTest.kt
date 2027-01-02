@@ -54,6 +54,21 @@ class PreferencesStoreTest {
      * with an unknown-enum-constant error.
      */
     @Test
+    fun `assistant custom reasoning budget survives serialization`() {
+        val original = Assistant(
+            reasoningLevel = ReasoningLevel.HIGH,
+            reasoningBudgetTokens = 1_234,
+        )
+
+        val decoded = JsonInstant.decodeFromString<Assistant>(
+            JsonInstant.encodeToString(original)
+        )
+
+        assertEquals(ReasoningLevel.HIGH, decoded.reasoningLevel)
+        assertEquals(1_234, decoded.reasoningBudgetTokens)
+    }
+
+    @Test
     fun `assistant decodes a reasoningLevel of max, as exported by upstream RikkaHub`() {
         val fullJson = JsonInstant.encodeToString(Assistant())
         val withMaxReasoning = JsonObject(

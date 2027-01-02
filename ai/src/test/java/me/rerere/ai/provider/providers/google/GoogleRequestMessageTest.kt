@@ -507,6 +507,24 @@ class GoogleRequestMessageTest {
     }
 
     @Test
+    fun `custom reasoning budget is sent as thinkingBudget for budget-based Gemini models`() {
+        val messages = listOf(UIMessage.user("hello"))
+        val params = TextGenerationParams(
+            model = Model(
+                modelId = "gemini-2.5-flash",
+                abilities = listOf(ModelAbility.REASONING)
+            ),
+            reasoningLevel = ReasoningLevel.HIGH,
+            reasoningBudgetTokens = 4_321,
+        )
+
+        val request = invokeBuildCompletionRequestBody(messages, params)
+        val thinkingConfig = request["generationConfig"]!!.jsonObject["thinkingConfig"]!!.jsonObject
+
+        assertEquals(4_321, thinkingConfig["thinkingBudget"]?.jsonPrimitive?.content?.toInt())
+    }
+
+    @Test
     fun `AUTO reasoning level omits thinkingLevel for Gemini 3 series models`() {
         val messages = listOf(UIMessage.user("hello"))
         val params = TextGenerationParams(
