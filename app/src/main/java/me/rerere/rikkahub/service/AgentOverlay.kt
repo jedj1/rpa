@@ -18,6 +18,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import me.rerere.rikkahub.data.datastore.AgentAvatarSettings
 import me.rerere.rikkahub.data.datastore.PhoneUseSettings
 import me.rerere.rikkahub.ui.components.cursor.CursorAcknowledgements
@@ -39,7 +51,7 @@ object AgentOverlay {
     private const val TAG = "AgentOverlay"
 
     @Volatile private var view: TextView? = null
-    @Volatile private var cursorView: ComposeView? = null
+    @Volatile private var cursorHost: CursorHost? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     fun canShow(context: Context): Boolean = Settings.canDrawOverlays(context)
@@ -133,18 +145,14 @@ object AgentOverlay {
 
     @SuppressLint("RtlHardcoded")
     private fun showCursorInternal(app: Context, phoneUse: PhoneUseSettings, avatar: AgentAvatarSettings) {
-        val existing = cursorView
+        val existing = cursorHost
         if (existing != null) {
-            existing.setContent { CursorOverlayContent(phoneUse, avatar) }
+            existing.view.setContent { CursorOverlayContent(phoneUse, avatar) }
             return
         }
         val wm = app.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         val dm = app.resources.displayMetrics
-        val composeView = ComposeView(app).apply {
-            setContent {
-                CursorOverlayContent(phoneUse, avatar)
-            }
-        }
+        val host = CursorHost(app, phoneUse, avatar)
         val params = WindowManager.LayoutParams(
             dm.widthPixels,
             dm.heightPixels,
@@ -161,22 +169,24 @@ object AgentOverlay {
             }
         }
         try {
-            wm.addView(composeView, params)
-            cursorView = composeView
+            wm.addView(host.view, params)
+            host.resume()
+            cursorHost = host
         } catch (t: Throwable) {
             Log.w(TAG, "cursor addView failed", t)
         }
     }
 
     private fun hideCursorInternal(app: Context) {
-        val v = cursorView ?: return
-        cursorView = null
+        val host = cursorHost ?: return
+        cursorHost = null
         val wm = app.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         try {
-            wm.removeViewImmediate(v)
+            wm.removeViewImmediate(host.view)
         } catch (t: Throwable) {
             Log.w(TAG, "cursor removeView failed", t)
         }
+        host.destroy()
     }
 
     private fun overlayType(): Int =
@@ -186,6 +196,50 @@ object AgentOverlay {
             @Suppress("DEPRECATION")
             WindowManager.LayoutParams.TYPE_PHONE
         }
+
+    /**
+     * Owns the lifecycle/view-model-store/saved-state of the cursor ComposeView. A
+     * ComposeView attached directly to a WindowManager overlay has no hosting Activity,
+     * so without an explicit owner Compose's setContent throws
+     * "ViewTreeLifecycleOwner not found" on attach. Mirrors MD3-Agent's OverlayWindow.Host.
+     */
+    private class CursorHost(
+        context: Context,
+        phoneUse: PhoneUseSettings,
+        avatar: AgentAvatarSettings,
+    ) : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
+        private val registry = LifecycleRegistry(this)
+        private val savedState = SavedStateRegistryController.create(this)
+
+        override val lifecycle: Lifecycle get() = registry
+        override val viewModelStore = ViewModelStore()
+        override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
+
+        val view = ComposeView(context).apply {
+            setViewTreeLifecycleOwner(this@CursorHost)
+            setViewTreeViewModelStoreOwner(this@CursorHost)
+            setViewTreeSavedStateRegistryOwner(this@CursorHost)
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            setContent { CursorOverlayContent(phoneUse, avatar) }
+        }
+
+        init {
+            savedState.performRestore(null)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        }
+
+        fun resume() {
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        }
+
+        fun destroy() {
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+            registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+            viewModelStore.clear()
+        }
+    }
 }
 
 @Composable
